@@ -56,18 +56,46 @@ File? _resolveLocalImageFile(String? url) {
 
 final Set<String> _existingLocalPaths = <String>{};
 
+/// Imishong Tunes placeholder: Coral Arcs symbol on coral, shown whenever
+/// artwork is missing or fails to load. No flower, no name inside.
 Widget _placeholderImage(String placeholderPath, BoxFit fit) {
-  return Image(
-    image: AssetImage(placeholderPath),
-    fit: fit,
-  );
+  return const _ImishongPlaceholder();
 }
 
 Widget _lazyLoadingPlaceholder(BoxFit fit) {
-  return Image(
-    image: const AssetImage("assets/icons/lazy_loading.png"),
-    fit: fit,
-  );
+  return const _ImishongPlaceholder();
+}
+
+class _ImishongPlaceholder extends StatelessWidget {
+  const _ImishongPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: const Color(0xFFFF3B5C),
+      child: CustomPaint(painter: _ArcsPainter(), size: Size.infinite),
+    );
+  }
+}
+
+class _ArcsPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.shortestSide * 0.055
+      ..strokeCap = StrokeCap.round;
+    final center = Offset(size.width * 0.5, size.height * 0.52);
+    for (var i = 0; i < 3; i++) {
+      final r = size.shortestSide * (0.13 + i * 0.11);
+      canvas.drawArc(
+          Rect.fromCircle(center: center, radius: r), 2.36, 3.46, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 Widget _buildLocalFileImage({
