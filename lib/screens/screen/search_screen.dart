@@ -1,5 +1,7 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:ui' as ui;
+import 'package:Bloomee/core/feed/feed_engine.dart';
+import 'package:Bloomee/core/feed/taste_profile.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -156,6 +158,8 @@ class _SearchScreenState extends State<SearchScreen> {
     _setSearchFieldText(normalizedQuery);
     _filterNotifier.value = filter;
     _closeSuggestionPanel();
+    FeedEngine.instance
+        .signal(SignalType.search, normalizedQuery, normalizedQuery);
     _contentBloc.add(SearchContent(query: normalizedQuery, filter: filter));
   }
 
