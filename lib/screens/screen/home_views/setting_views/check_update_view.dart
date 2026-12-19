@@ -4,9 +4,31 @@ import 'package:Bloomee/core/theme/app_theme.dart';
 import 'package:Bloomee/utils/url_launcher.dart';
 import 'package:Bloomee/l10n/app_localizations.dart';
 import 'package:icons_plus/icons_plus.dart';
+import 'package:open_filex/open_filex.dart';
 
-class CheckUpdateView extends StatelessWidget {
+class CheckUpdateView extends StatefulWidget {
   const CheckUpdateView({super.key});
+
+  @override
+  State<CheckUpdateView> createState() => _CheckUpdateViewState();
+}
+
+class _CheckUpdateViewState extends State<CheckUpdateView> {
+  double? _downloadProgress;
+
+  Future<void> _downloadAndInstall(String url) async {
+    setState(() => _downloadProgress = 0);
+    try {
+      final path = await downloadUpdateApk(url, onProgress: (progress) {
+        if (mounted) setState(() => _downloadProgress = progress);
+      });
+      if (mounted) setState(() => _downloadProgress = null);
+      await OpenFilex.open(path);
+    } catch (_) {
+      if (mounted) setState(() => _downloadProgress = null);
+      launch_Url(Uri.parse(url));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -113,16 +135,19 @@ class CheckUpdateView extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: FilledButton(
-                        onPressed: () {
-                          launch_Url(
-                              Uri.parse("https://bloomee.sourceforge.io/"));
-                        },
+                        onPressed: _downloadProgress != null
+                            ? null
+                            : () => _downloadAndInstall(
+                                snapshot.data?["download_url"] ?? ''),
                         child: SizedBox(
                           width: 150,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.open_in_browser_rounded,
+                              Icon(
+                                  _downloadProgress != null
+                                      ? Icons.downloading_rounded
+                                      : Icons.system_update_rounded,
                                   size: 25),
                               Text(
                                 l10n.updateDownloadNow,

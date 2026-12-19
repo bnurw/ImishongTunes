@@ -7,6 +7,7 @@ import 'package:Bloomee/services/db/db_provider.dart';
 import 'package:Bloomee/services/db/dao/settings_dao.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
 
 bool isUpdateAvailable(
     String currentVer, String currentBuild, String newVer, String newBuild,
@@ -242,10 +243,9 @@ Future<Map<String, dynamic>> _checkForUpdates() async {
     try {
       updates = await githubUpdate();
     } catch (e) {
-      log('GitHub check failed, trying SourceForge: $e', name: 'UpdaterTools');
-      try {
-        updates = await sourceforgeUpdate();
-      } catch (e2) {
+      log('GitHub check failed: $e', name: 'UpdaterTools');
+      {
+        final e2 = e;
         log('SourceForge check failed: $e2', name: 'UpdaterTools');
         // Final fallback: return structured failure map with current info
         try {
@@ -301,7 +301,7 @@ Future<Map<String, dynamic>> _checkForUpdates() async {
 Future<String?> fetchChangelog(
     {Duration timeout = const Duration(seconds: 6)}) async {
   const changelogUrl =
-      'https://hemantkarya.github.io/BloomeeTunes/CHANGELOG.md';
+      'https://raw.githubusercontent.com/bnurw/ImishongTunes/main/CHANGELOG.md';
   try {
     final response = await http.get(Uri.parse(changelogUrl)).timeout(timeout);
     if (response.statusCode == 200) {
@@ -326,7 +326,7 @@ String? extractUpUrl(Map<String, dynamic> data) {
       if (Platform.isWindows) {
         return element["browser_download_url"].toString();
       }
-    } else if (element["browser_download_url"].toString().contains("android")) {
+    } else if (element["browser_download_url"].toString().endsWith(".apk")) {
       if (Platform.isAndroid) {
         return element["browser_download_url"].toString();
       }
@@ -335,4 +335,28 @@ String? extractUpUrl(Map<String, dynamic> data) {
     }
   }
   return null;
+}
+
+
+/// Downloads the update APK inside the app and returns its file path.
+/// [onProgress] receives 0..1 while downloading.
+Future<String> downloadUpdateApk(String url,
+    {void Function(double progress)? onProgress}) async {
+  final request = http.Request('GET', Uri.parse(url));
+  final response = await http.Client().send(request);
+  if (response.statusCode != 200) {
+    throw Exception('Download failed: ${response.statusCode}');
+  }
+  final dir = await getTemporaryDirectory();
+  final file = File('${dir.path}/imishong-tunes-update.apk');
+  final sink = file.openWrite();
+  var received = 0;
+  final total = response.contentLength ?? 0;
+  await for (final chunk in response.stream) {
+    sink.add(chunk);
+    received += chunk.length;
+    if (total > 0) onProgress?.call(received / total);
+  }
+  await sink.close();
+  return file.path;
 }
