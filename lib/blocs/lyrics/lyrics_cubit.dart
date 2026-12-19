@@ -163,7 +163,7 @@ class LyricsCubit extends Cubit<LyricsState> {
 
   /// Gate 2: LRCLIB direct (synced). Gate 3: lyrics.ovh (plain).
   Future<Lyrics?> _tryBuiltinLyricsGates(Track track) async {
-    final title = _sanitizeTitle(track.title);
+    final title = _sanitizeTitle(rawTitle: track.title, artistNames: track.artists.map((a) => a.name).toList());
     final artist = track.artists.isNotEmpty ? track.artists.first.name : '';
     if (title.isEmpty || artist.isEmpty) return null;
     try {
