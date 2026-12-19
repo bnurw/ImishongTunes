@@ -376,6 +376,15 @@ class LyricsCubit extends Cubit<LyricsState> {
     String? album,
   }) {
     var title = rawTitle.replaceAll(RegExp(r'\s+'), ' ').trim();
+    // Streaming titles carry suffixes like "Ghoomar (From Padmaavat)" or
+    // "[Official Video]" that lyrics providers do not have; strip them so
+    // the lookup matches the plain song title.
+    title = title
+        .replaceAll(
+            RegExp(r'\(\s*from\b[^)]*\)', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'\[[^\]]*\]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     if (title.isEmpty) return rawTitle;
 
     final parts = title
