@@ -75,19 +75,55 @@ class SongCardWidget extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     double dragDx = 0;
+    final dragOffset = ValueNotifier<double>(0);
     return GestureDetector(
-      onHorizontalDragStart: (_) => dragDx = 0,
-      onHorizontalDragUpdate: (details) => dragDx += details.delta.dx,
+      onHorizontalDragStart: (_) {
+        dragDx = 0;
+        dragOffset.value = 0;
+      },
+      onHorizontalDragUpdate: (details) {
+        dragDx += details.delta.dx;
+        dragOffset.value = dragDx.clamp(0, 72);
+      },
       onHorizontalDragEnd: (details) {
-        // Limited swipe: only a deliberate 64-180px right-to-left drag, like replying to a message
-        // plays the song, so casual touches do not confuse the UI.
+        // Limited swipe: only a deliberate 64-180px left-to-right drag,
+        // like replying to a message, plays the song.
         final velocity = details.primaryVelocity ?? 0;
-        if (dragDx <= -64 && dragDx >= -180 && velocity < -250 && velocity > -2500) {
+        if (dragDx >= 64 && dragDx <= 180 && velocity > 250 && velocity < 2500) {
           HapticFeedback.selectionClick();
           onTap?.call();
         }
+        dragOffset.value = 0;
       },
-      child: AnimatedContainer(
+      onHorizontalDragCancel: () => dragOffset.value = 0,
+      child: ValueListenableBuilder<double>(
+        valueListenable: dragOffset,
+        builder: (context, offset, child) => Stack(
+          children: [
+            if (offset > 8)
+              Positioned(
+                left: 10,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: Opacity(
+                    opacity: (offset / 64).clamp(0, 1),
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: Default_Theme.accentColor2,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(MingCute.right_fill,
+                          color: Colors.white, size: 14),
+                    ),
+                  ),
+                ),
+              ),
+            Transform.translate(offset: Offset(offset, 0), child: child),
+          ],
+        ),
+        child: AnimatedContainer(
       duration: const Duration(milliseconds: 350),
       curve: Curves.easeOutCubic,
       height: 66,
@@ -310,6 +346,7 @@ class SongCardWidget extends StatelessWidget {
           ),
         ),
       ),
+        ),
       ),
     );
   }
