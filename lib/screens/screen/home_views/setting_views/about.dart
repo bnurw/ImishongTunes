@@ -47,7 +47,7 @@ class About extends StatelessWidget {
                 'you the freedom to enjoy music your way.',
           ),
           _section(
-            icon: MingCute.heart_fill,
+            icon: MingCute.music_2_fill,
             title: 'Our Mission',
             body:
                 'We believe music should be simple, accessible and enjoyable '
@@ -67,7 +67,7 @@ class About extends StatelessWidget {
                 '• Expand your music experience whenever you want.',
           ),
           _section(
-            icon: MingCute.refresh_2_fill,
+            icon: MingCute.plugin_2_fill,
             title: 'Continuous Improvements',
             body:
                 'Imishong Tunes is continuously evolving. We regularly work '
@@ -105,7 +105,7 @@ class About extends StatelessWidget {
                 '• Alfa — Engineering, Architecture & Development.',
           ),
           _section(
-            icon: MingCute.heart_fill,
+            icon: MingCute.music_2_fill,
             title: 'Thank You',
             body:
                 'Thank you for being part of the Imishong Tunes journey.\n\n'
