@@ -1,3 +1,32 @@
+## [3.1.3] - 2026-12-20
+
+### Welcome to Imishong Tunes
+- **A new identity**: Bloomee is now Imishong Tunes — new name, new Coral Arcs logo, new About page. Built for Music. Made for You.
+- **Update notification**: When a new version is released, you will get an update notification inside the app. Download and install the update without leaving Imishong Tunes. If you cancel, the update will still be there next time — no need to download again.
+
+### Added
+- **Long-press image preview**: Long-press any cover image to see it big with a blurred background. Tap anywhere to close.
+- **Download All**: Download a full playlist or album with one button. The whole playlist stays in your Library, ready to play offline. When everything is downloaded, the button becomes an offline check.
+- **Lyrics, three ways**: Lyrics now come through three gates — plugin, LRCLIB and a backup source — so more songs show lyrics, including synced karaoke lyrics.
+- **Swipe to play**: Swipe a song row left to right to play it, with a coral indicator.
+- **Swipe mini player down** to stop and dismiss it.
+- **Premium Retry** buttons when charts or the home feed fail to load.
+- **Our own plugin mirror and announcement feed**, so Imishong Tunes keeps working independently.
+
+### Changed
+- **Delete** moved into the song menu, under Available Offline — no trash button on rows or playlists.
+- **Offline** scroll position now resumes where you left it.
+- **Search bar** has a frosted blur behind it, easier on the eyes.
+- **Lyrics** scroll smoother, with lines fading by distance and a blurred top in fullscreen.
+- **Chart cards** show the top song artwork instead of a generic logo.
+- **Local files** no longer show streaming-only menu actions.
+- Missing artwork now shows the Imishong Tunes symbol instead of the old flower.
+
+### Fixed
+- Lyrics for titles like "Ghoomar (From Padmaavat)" now match and load.
+- Lyrics that are not found are remembered for 6 hours; Retry always tries again.
+- Cancelled updates can resume without re-downloading.
+
 ## [3.1.2] - 2026-11-23
 
 ### Added
