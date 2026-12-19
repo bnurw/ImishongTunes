@@ -749,7 +749,7 @@ class _FullscreenSyncedLyricsState extends State<FullscreenSyncedLyrics> {
         _scrollController.scrollTo(
             index: target,
             alignment: 0.35,
-            duration: const Duration(milliseconds: 280),
+            duration: const Duration(milliseconds: 450),
             curve: Curves.easeOutCubic);
       }
     });
@@ -824,7 +824,7 @@ class _FullscreenSyncedLyricsState extends State<FullscreenSyncedLyrics> {
                           child: AnimatedDefaultTextStyle(
                             duration: MediaQuery.disableAnimationsOf(context)
                                 ? Duration.zero
-                                : const Duration(milliseconds: 160),
+                                : const Duration(milliseconds: 320),
                             style: Default_Theme.secondoryTextStyle.copyWith(
                               fontSize: widget.isDesktop ? 34 : 26,
                               fontWeight: FontWeight.w600,
@@ -832,9 +832,10 @@ class _FullscreenSyncedLyricsState extends State<FullscreenSyncedLyrics> {
                               color: Colors.white.withValues(
                                   alpha: active
                                       ? 1
-                                      : index < _currentIndex
-                                          ? 0.4
-                                          : 0.55),
+                                      : (0.62 -
+                                              (index - _currentIndex).abs() *
+                                                  0.09)
+                                          .clamp(0.22, 0.62)),
                             ),
                             child: Text(lines[index].text),
                           ),
