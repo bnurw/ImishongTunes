@@ -74,10 +74,15 @@ class SongCardWidget extends StatelessWidget {
       BuildContext context, BloomeePlayerCubit playerCubit, bool isPlaying) {
     final l10n = AppLocalizations.of(context)!;
 
+    double dragDx = 0;
     return GestureDetector(
+      onHorizontalDragStart: (_) => dragDx = 0,
+      onHorizontalDragUpdate: (details) => dragDx += details.delta.dx,
       onHorizontalDragEnd: (details) {
-        // Swipe left-to-right on a song plays it.
-        if ((details.primaryVelocity ?? 0) > 350) {
+        // Limited swipe: only a deliberate 64-180px right-to-left drag, like replying to a message
+        // plays the song, so casual touches do not confuse the UI.
+        final velocity = details.primaryVelocity ?? 0;
+        if (dragDx <= -64 && dragDx >= -180 && velocity < -250 && velocity > -2500) {
           HapticFeedback.selectionClick();
           onTap?.call();
         }
