@@ -93,6 +93,17 @@ class MiniPlayerCubit extends Cubit<MiniPlayerState> {
   final BloomeePlayerCubit _playerCubit;
   StreamSubscription? _sub;
 
+  /// Track dismissed by swiping the mini player down. It stays hidden
+  /// until playback of a track starts again.
+  String? _dismissedTrackId;
+
+  /// Hide the mini player (swipe-down dismiss). Playback is stopped by
+  /// the widget; this only suppresses re-showing the same stopped track.
+  void dismiss() {
+    _dismissedTrackId = state.track?.id;
+    emit(const MiniPlayerState.hidden());
+  }
+
   MiniPlayerCubit({required BloomeePlayerCubit playerCubit})
       : _playerCubit = playerCubit,
         super(const MiniPlayerState.hidden()) {
@@ -119,6 +130,14 @@ class MiniPlayerCubit extends Cubit<MiniPlayerState> {
       }
 
       final track = mediaItemToTrack(media);
+
+      if (_dismissedTrackId != null) {
+        if (playing) {
+          _dismissedTrackId = null;
+        } else if (track.id == _dismissedTrackId) {
+          return;
+        }
+      }
 
       emit(MiniPlayerState(
         track: track,

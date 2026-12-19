@@ -64,6 +64,7 @@ class MiniPlayerCard extends StatefulWidget {
 class _MiniPlayerCardState extends State<MiniPlayerCard>
     with TickerProviderStateMixin {
   double _dragOffset = 0;
+  double _dragOffsetY = 0;
   double _snapStartOffset = 0;
   late final AnimationController _snapController;
   late final AnimationController _waveController;
@@ -146,11 +147,27 @@ class _MiniPlayerCardState extends State<MiniPlayerCard>
     _snapController.forward(from: 0);
   }
 
+  void _onVerticalDragUpdate(DragUpdateDetails details) {
+    setState(() {
+      // Follow the finger downwards only; upward stays for open-player.
+      _dragOffsetY = (_dragOffsetY + details.delta.dy).clamp(0.0, 140.0);
+    });
+  }
+
   void _onVerticalDragEnd(DragEndDetails details) {
-    if ((details.primaryVelocity ?? 0) < -200) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (_dragOffsetY > 56 || velocity > 500) {
+      // Swipe down: stop playback and dismiss the mini player.
+      HapticFeedback.mediumImpact();
+      context.read<BloomeePlayerCubit>().bloomeePlayer.stop();
+      context.read<MiniPlayerCubit>().dismiss();
+      return;
+    }
+    if (velocity < -200) {
       HapticFeedback.lightImpact();
       context.read<PlayerOverlayCubit>().showPlayer();
     }
+    setState(() => _dragOffsetY = 0);
   }
 
   @override
@@ -166,9 +183,10 @@ class _MiniPlayerCardState extends State<MiniPlayerCard>
       },
       onHorizontalDragUpdate: _onHorizontalDragUpdate,
       onHorizontalDragEnd: _onHorizontalDragEnd,
+      onVerticalDragUpdate: _onVerticalDragUpdate,
       onVerticalDragEnd: _onVerticalDragEnd,
       child: Transform.translate(
-        offset: Offset(_dragOffset, 0),
+        offset: Offset(_dragOffset, _dragOffsetY),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: ClipRRect(
