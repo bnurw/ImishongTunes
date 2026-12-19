@@ -5,6 +5,8 @@ import 'package:Bloomee/utils/url_launcher.dart';
 import 'package:Bloomee/l10n/app_localizations.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:open_filex/open_filex.dart';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 
 class CheckUpdateView extends StatefulWidget {
   const CheckUpdateView({super.key});
@@ -15,6 +17,21 @@ class CheckUpdateView extends StatefulWidget {
 
 class _CheckUpdateViewState extends State<CheckUpdateView> {
   double? _downloadProgress;
+  String? _cachedApkPath;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkCachedApk();
+  }
+
+  Future<void> _checkCachedApk() async {
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/imishong-tunes-update.apk');
+    if (await file.exists() && await file.length() > 0 && mounted) {
+      setState(() => _cachedApkPath = file.path);
+    }
+  }
 
   Future<void> _downloadAndInstall(String url) async {
     setState(() => _downloadProgress = 0);
@@ -22,7 +39,12 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
       final path = await downloadUpdateApk(url, onProgress: (progress) {
         if (mounted) setState(() => _downloadProgress = progress);
       });
-      if (mounted) setState(() => _downloadProgress = null);
+      if (mounted) {
+        setState(() {
+          _downloadProgress = null;
+          _cachedApkPath = path;
+        });
+      }
       await OpenFilex.open(path);
     } catch (_) {
       if (mounted) setState(() => _downloadProgress = null);
@@ -137,8 +159,10 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
                       child: FilledButton(
                         onPressed: _downloadProgress != null
                             ? null
-                            : () => _downloadAndInstall(
-                                snapshot.data?["download_url"] ?? ''),
+                            : _cachedApkPath != null
+                                ? () => OpenFilex.open(_cachedApkPath!)
+                                : () => _downloadAndInstall(
+                                    snapshot.data?["download_url"] ?? ''),
                         child: SizedBox(
                           width: 150,
                           child: Row(

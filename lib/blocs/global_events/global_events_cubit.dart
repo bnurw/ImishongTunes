@@ -35,11 +35,8 @@ class GlobalEventsCubit extends Cubit<GlobalEventsState> {
     }
 
     final version = '${updates['newVer']}+${updates['newBuild']}';
-    if (await _settingsDao.getSettingStr(SettingKeys.updatePrompted) ==
-        version) {
-      return;
-    }
-    await _settingsDao.putSettingStr(SettingKeys.updatePrompted, version);
+    // Remind on every launch until the update is installed, so cancelling
+    // the installer never loses the update. Once per launch only.
     log('Update available: $version', name: 'GlobalEventsCubit');
     if (isClosed) return;
     emit(UpdateAvailable(
