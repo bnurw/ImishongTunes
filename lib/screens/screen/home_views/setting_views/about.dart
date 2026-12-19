@@ -36,41 +36,80 @@ class About extends StatelessWidget {
           const SizedBox(height: 28),
           _section(
             icon: MingCute.music_2_fill,
-            title: 'Imishong Tunes',
+            title: 'About Imishong Tunes',
             body:
-                'A premium, ad-free music player from the Imishong family. '
-                'Your local library and plugin-powered streaming in one place — '
-                'karaoke lyrics, equalizer, global charts and playlists, '
-                'built for people who simply love music.',
+                'Imishong Tunes is a modern music player designed to bring '
+                'your entire music experience together. Enjoy your local '
+                'music library and discover more through a flexible, '
+                'plugin-powered streaming system.\n\n'
+                'With powerful playback features, custom playlists, an '
+                'equalizer, lyrics support and more, Imishong Tunes gives '
+                'you the freedom to enjoy music your way.',
           ),
           _section(
-            icon: MingCute.group_fill,
-            title: 'Our Team',
+            icon: MingCute.heart_fill,
+            title: 'Our Mission',
             body:
-                'Imishong Tunes is crafted step by step by a small, dedicated team:\n\n'
-                '• Nur — Product Owner. Vision, design direction and every '
-                'product decision.\n'
-                '• Alfa — Engineering. Architecture, implementation, testing '
-                'and delivery.\n\n'
-                'Every feature is reviewed, tested and refined before it '
-                'reaches you — one careful step at a time.',
+                'We believe music should be simple, accessible and enjoyable '
+                'for everyone. Our mission is to build a powerful music '
+                'platform that keeps evolving with new ideas, features and '
+                'improvements.',
+          ),
+          _section(
+            icon: MingCute.plugin_2_fill,
+            title: 'Free Plugin Ecosystem',
+            body:
+                'Discover more music through our community-powered plugin '
+                'ecosystem.\n\n'
+                '• Free plugin integration.\n'
+                '• Explore additional music sources.\n'
+                '• Install, manage or remove plugins.\n'
+                '• Expand your music experience whenever you want.',
+          ),
+          _section(
+            icon: MingCute.refresh_2_fill,
+            title: 'Continuous Improvements',
+            body:
+                'Imishong Tunes is continuously evolving. We regularly work '
+                'on:\n\n'
+                '• New features and improvements.\n'
+                '• Performance optimization.\n'
+                '• Bug fixes and stability.\n'
+                '• Plugin compatibility updates.\n'
+                '• Better user experience.\n\n'
+                'Our goal is to make every update better than the last.',
           ),
           _section(
             icon: MingCute.eye_close_line,
             title: 'Your Privacy',
             body:
-                'We do not track you. Imishong Tunes has no ads, no analytics '
-                'trackers and no account requirement. Your library, playlists, '
-                'history and settings stay on your device. '
-                'What you listen to is your business — only yours.',
+                'Your privacy matters. We aim to keep your personal music '
+                'library, playlists, listening history and app settings '
+                'under your control.',
           ),
           _section(
             icon: MingCute.github_fill,
             title: 'Open Source',
             body:
-                'Imishong Tunes is open source under the GPL-2.0 license. '
-                'Plugins are community-powered and fully in your control — '
-                'install, remove or replace them any time.',
+                'Imishong Tunes is an open-source project licensed under '
+                'GPL-2.0. We believe in transparency, community '
+                'contributions and giving users more control over their '
+                'music experience.',
+          ),
+          _section(
+            icon: MingCute.group_fill,
+            title: 'Our Team',
+            body:
+                'Built with dedication by a small team:\n\n'
+                '• Nur — Product Owner, Vision & Design Direction.\n'
+                '• Alfa — Engineering, Architecture & Development.',
+          ),
+          _section(
+            icon: MingCute.heart_fill,
+            title: 'Thank You',
+            body:
+                'Thank you for being part of the Imishong Tunes journey.\n\n'
+                'More Music. More Freedom. Always Evolving.',
           ),
           const SizedBox(height: 8),
           _linkButton(
@@ -128,7 +167,7 @@ class About extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Built for music. Made for you.',
+          'Built for Music. Made for You.',
           style: TextStyle(color: _muted, fontSize: 15),
         ),
       ],
