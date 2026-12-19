@@ -16,6 +16,7 @@ import 'package:Bloomee/src/rust/api/plugin/models.dart' as plugin_models;
 import 'package:Bloomee/src/rust/api/plugin/types.dart';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:http/http.dart' as http;
 
 part 'lyrics_state.dart';
 
@@ -98,10 +99,6 @@ class LyricsCubit extends Cubit<LyricsState> {
     final priority = await _loadPriority();
     if (_isStale(requestId)) return;
 
-    if (priority.isEmpty) {
-      emit(LyricsNoPlugin(track));
-      return;
-    }
 
     final profile = _buildTrackProfile(track);
 
@@ -149,9 +146,80 @@ class LyricsCubit extends Cubit<LyricsState> {
       }
     }
 
+    // Gate 2 + 3: built-in sources when plugins miss.
+    final builtin = await _tryBuiltinLyricsGates(track);
+    if (_isStale(requestId)) return;
+    if (builtin != null) {
+      _notFoundAt.remove(track.id);
+      emit(LyricsLoaded(builtin, track));
+      _autoSave(builtin);
+      return;
+    }
+
     if (_isStale(requestId)) return;
     _notFoundAt[track.id] = DateTime.now();
     emit(LyricsError(track));
+  }
+
+  /// Gate 2: LRCLIB direct (synced). Gate 3: lyrics.ovh (plain).
+  Future<Lyrics?> _tryBuiltinLyricsGates(Track track) async {
+    final title = _sanitizeTitle(track.title);
+    final artist = track.artists.isNotEmpty ? track.artists.first.name : '';
+    if (title.isEmpty || artist.isEmpty) return null;
+    try {
+      final uri = Uri.https('lrclib.net', '/api/search', {
+        'track_name': title,
+        'artist_name': artist,
+      });
+      final res = await http.get(uri, headers: {
+        'User-Agent': 'ImishongTunes (https://github.com/bnurw/ImishongTunes)'
+      }).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        final list = jsonDecode(res.body) as List<dynamic>;
+        for (final item in list) {
+          final m = item as Map<String, dynamic>;
+          final synced = m['syncedLyrics'] as String?;
+          final plain = m['plainLyrics'] as String?;
+          if ((synced != null && synced.isNotEmpty) ||
+              (plain != null && plain.isNotEmpty)) {
+            return Lyrics(
+              id: 'lrclib-${m['id']}',
+              artist: artist,
+              title: title,
+              lyricsPlain: plain ?? '',
+              lyricsSynced: synced,
+              provider: LyricsProvider.plugin,
+              mediaID: track.id,
+            );
+          }
+        }
+      }
+    } catch (e) {
+      log('LRCLIB gate failed: $e', name: 'LyricsCubit');
+    }
+    try {
+      final uri = Uri.https('api.lyrics.ovh',
+          '/v1/${Uri.encodeComponent(artist)}/${Uri.encodeComponent(title)}');
+      final res = await http.get(uri).timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200) {
+        final plain =
+            (jsonDecode(res.body) as Map<String, dynamic>)['lyrics']
+                as String?;
+        if (plain != null && plain.trim().isNotEmpty) {
+          return Lyrics(
+            id: 'lyricsovh-${track.id}',
+            artist: artist,
+            title: title,
+            lyricsPlain: plain,
+            provider: LyricsProvider.plugin,
+            mediaID: track.id,
+          );
+        }
+      }
+    } catch (e) {
+      log('lyrics.ovh gate failed: $e', name: 'LyricsCubit');
+    }
+    return null;
   }
 
   Future<Lyrics?> _tryGetLyricsByMetadataVariants({
