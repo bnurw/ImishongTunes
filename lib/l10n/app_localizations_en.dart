@@ -841,7 +841,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateCheckTitle => 'Check for Updates';
 
   @override
-  String get updateUpToDate => 'Bloomee is up to date';
+  String get updateUpToDate => 'Imishong Tunes is up to date';
 
   @override
   String get updateViewPreRelease => 'View Latest Pre-Release';
