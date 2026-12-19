@@ -1,4 +1,5 @@
 import 'package:Bloomee/services/backup/incoming_backup_service.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/screens/widgets/startup_failure_app.dart';
 import 'dart:async';
 import 'dart:io' as io;
@@ -137,6 +138,8 @@ Future<void> setupPlayerCubit() async {
 
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Personalized feed engine (on-device, non-blocking).
+  FeedEngine.instance.init();
   GestureBinding.instance.resamplingEnabled = true;
   await DesktopWindow.initialize();
   try {
