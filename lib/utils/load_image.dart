@@ -149,6 +149,7 @@ class LoadImageCached extends StatefulWidget {
   final double? width;
   final double? height;
   final BorderRadius? borderRadius;
+  final bool expandable;
 
   const LoadImageCached({
     Key? key,
@@ -159,6 +160,7 @@ class LoadImageCached extends StatefulWidget {
     this.width,
     this.height,
     this.borderRadius,
+    this.expandable = true,
   }) : super(key: key);
 
   /// Creates a LoadImageCached that automatically fills all available space
@@ -213,6 +215,7 @@ class _LoadImageCachedState extends State<LoadImageCached> {
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.88),
       builder: (dialogContext) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(dialogContext).pop(),
         child: Center(
           child: Padding(
@@ -223,6 +226,7 @@ class _LoadImageCachedState extends State<LoadImageCached> {
                 imageUrl: widget.imageUrl,
                 fallbackUrl: widget.fallbackUrl,
                 fit: BoxFit.contain,
+                expandable: false,
               ),
             ),
           ),
@@ -233,7 +237,8 @@ class _LoadImageCachedState extends State<LoadImageCached> {
 
   Widget build(BuildContext context) {
     final content = GestureDetector(
-      onLongPress: () => _expand(context),
+      onLongPress: widget.expandable ? () => _expand(context) : null,
+      behavior: HitTestBehavior.opaque,
       child: _buildImageContent(),
     );
 
