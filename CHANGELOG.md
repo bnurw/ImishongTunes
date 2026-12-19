@@ -4,7 +4,7 @@
 
 **A New Identity. A Better Music Experience.**
 
-Welcome to Imishong Tunes — formerly known as Bloomee.
+Welcome to Imishong Tunes.
 
 A fresh identity, a new Coral Arcs logo and a renewed vision. Everything you love about music, brought together in one place.
 
