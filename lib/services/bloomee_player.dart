@@ -1010,6 +1010,12 @@ class BloomeeMusicPlayer extends BaseAudioHandler
   @override
   Future<void> playMediaItem(MediaItem mi,
       {bool doPlay = true, Duration? initialPosition}) async {
+    // Tapping the already-playing song again must not restart it.
+    if (initialPosition == null &&
+        mediaItem.valueOrNull?.id == mi.id &&
+        playbackState.value.playing) {
+      return;
+    }
     _errorHandler.resetCircuitBreaker();
     _shouldResumeAfterInterruption = false;
     await _enqueuePlayTrack(mediaItemToTrack(mi),
