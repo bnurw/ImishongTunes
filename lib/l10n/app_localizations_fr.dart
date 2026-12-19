@@ -9,7 +9,7 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get onboardingTitle => 'Bienvenue sur Bloomee';
+  String get onboardingTitle => 'Bienvenue sur Imishong Tunes';
 
   @override
   String get onboardingSubtitle => 'Choisissez votre langue et votre région.';
@@ -805,7 +805,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Enregistrer automatiquement les paroles pendant la lecture.';
 
   @override
-  String get storageResetApp => 'Réinitialiser Bloomee';
+  String get storageResetApp => 'Réinitialiser Imishong Tunes';
 
   @override
   String get storageResetConfirmTitle => 'Confirmer la réinitialisation';
@@ -840,7 +840,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get updateCheckSubtitle =>
-      'Vérifier si une nouvelle version de Bloomee est disponible.';
+      'Vérifier si une nouvelle version de Imishong Tunes est disponible.';
 
   @override
   String get updateAutoNotify => 'Signaler les mises à jour';
@@ -853,7 +853,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get updateCheckTitle => 'Rechercher des mises à jour';
 
   @override
-  String get updateUpToDate => 'Bloomee est à jour';
+  String get updateUpToDate => 'Imishong Tunes est à jour';
 
   @override
   String get updateViewPreRelease => 'Voir la dernière préversion';
@@ -865,7 +865,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get updateNewVersionAvailable =>
-      'Une nouvelle version de Bloomee est disponible';
+      'Une nouvelle version de Imishong Tunes est disponible';
 
   @override
   String updateVersion(String ver, String build) {
@@ -1159,13 +1159,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aboutTipQuote =>
-      'Vous appréciez Bloomee ? Vous pouvez soutenir son développement.';
+      'Vous appréciez Imishong Tunes ? Vous pouvez soutenir son développement.';
 
   @override
   String get aboutTipButton => 'Soutenir le projet';
 
   @override
-  String get aboutTipDesc => 'Votre contribution aide à améliorer Bloomee.';
+  String get aboutTipDesc => 'Votre contribution aide à améliorer Imishong Tunes.';
 
   @override
   String get aboutGitHub => 'GitHub';
@@ -1236,13 +1236,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'actualisation des métadonnées n\'est pas disponible pour cette source';
 
   @override
-  String get songInfoSearchTitle => 'Rechercher ce morceau dans Bloomee';
+  String get songInfoSearchTitle => 'Rechercher ce morceau dans Imishong Tunes';
 
   @override
-  String get songInfoSearchArtist => 'Rechercher cet artiste dans Bloomee';
+  String get songInfoSearchArtist => 'Rechercher cet artiste dans Imishong Tunes';
 
   @override
-  String get songInfoSearchAlbum => 'Rechercher cet album dans Bloomee';
+  String get songInfoSearchAlbum => 'Rechercher cet album dans Imishong Tunes';
 
   @override
   String get eqTitle => 'Égaliseur';
@@ -1335,7 +1335,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune extension d\'importation de contenu active.\nInstallez-en une pour importer des playlists d\'autres services.';
 
   @override
-  String get importBloomeeFiles => 'Importer des fichiers Bloomee';
+  String get importImishong TunesFiles => 'Importer des fichiers Imishong Tunes';
 
   @override
   String get importM3UFiles => 'Importer une playlist M3U';
@@ -1355,7 +1355,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get importNoteMessage =>
-      'Seuls les fichiers créés par Bloomee peuvent être importés.\nLes fichiers d\'autres sources ne fonctionneront pas. Continuer quand même ?';
+      'Seuls les fichiers créés par Imishong Tunes peuvent être importés.\nLes fichiers d\'autres sources ne fonctionneront pas. Continuer quand même ?';
 
   @override
   String get importTitle => 'Importer';
@@ -1702,7 +1702,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String updateAvailableBody(String ver, String build) {
-    return 'Une nouvelle version de Bloomee est disponible.\n\nVersion : $ver+$build';
+    return 'Une nouvelle version de Imishong Tunes est disponible.\n\nVersion : $ver+$build';
   }
 
   @override
@@ -1716,7 +1716,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get pluginBootstrapTitle => 'Configuration de Bloomee';
+  String get pluginBootstrapTitle => 'Configuration de Imishong Tunes';
 
   @override
   String pluginBootstrapProgress(int percent) {
@@ -1774,7 +1774,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get backupResetPending =>
-      'Réinitialisation programmée. Fermez puis rouvrez Bloomee pour la terminer.';
+      'Réinitialisation programmée. Fermez puis rouvrez Imishong Tunes pour la terminer.';
 
   @override
   String backupPreviewCounts(int playlists, int tracks) {
@@ -1789,7 +1789,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get backupRefreshFailed =>
-      'Les données ont été importées. Fermez puis rouvrez Bloomee pour actualiser toutes les préférences.';
+      'Les données ont été importées. Fermez puis rouvrez Imishong Tunes pour actualiser toutes les préférences.';
 
   @override
   String get backupRecoveryCopies => 'Copies de récupération';
@@ -1849,7 +1849,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get backupStartupFailed => 'Impossible de démarrer Bloomee';
+  String get backupStartupFailed => 'Impossible de démarrer Imishong Tunes';
 
   @override
   String get backupStartupFailedDetails =>
@@ -1963,7 +1963,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pluginBootstrapInternetBody =>
-      'Bloomee a besoin d\'une connexion Internet lors de la configuration initiale pour détecter votre pays et configurer le moteur d\'extensions.';
+      'Imishong Tunes a besoin d\'une connexion Internet lors de la configuration initiale pour détecter votre pays et configurer le moteur d\'extensions.';
 
   @override
   String get buttonExit => 'Quitter';
@@ -2248,7 +2248,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get discordPreviewEmpty => 'Lancez un titre pour voir votre carte.';
 
   @override
-  String get discordKindListening => 'Écoute Bloomee';
+  String get discordKindListening => 'Écoute Imishong Tunes';
 
   @override
   String get discordWhenPaused => 'En pause';
@@ -2390,7 +2390,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'La lecture continue, fenêtre réduite dans le Dock.';
 
   @override
-  String get windowCloseQuit => 'Quitter Bloomee';
+  String get windowCloseQuit => 'Quitter Imishong Tunes';
 
   @override
   String get windowCloseQuitSubtitle =>
@@ -2405,11 +2405,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get windowTrayFootnote =>
-      'Cliquez sur l\'icône pour rouvrir Bloomee, ou faites un clic droit pour les commandes de lecture.';
+      'Cliquez sur l\'icône pour rouvrir Imishong Tunes, ou faites un clic droit pour les commandes de lecture.';
 
   @override
   String get windowTrayFootnoteMac =>
-      'Cliquez sur l\'icône de la barre des menus pour les commandes ou pour rouvrir Bloomee.';
+      'Cliquez sur l\'icône de la barre des menus pour les commandes ou pour rouvrir Imishong Tunes.';
 
   @override
   String get windowTrayFootnoteLinux =>
@@ -2431,13 +2431,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get trayPrevious => 'Précédent';
 
   @override
-  String get trayShowWindow => 'Afficher Bloomee';
+  String get trayShowWindow => 'Afficher Imishong Tunes';
 
   @override
-  String get trayHideWindow => 'Masquer Bloomee';
+  String get trayHideWindow => 'Masquer Imishong Tunes';
 
   @override
-  String get trayQuit => 'Quitter Bloomee';
+  String get trayQuit => 'Quitter Imishong Tunes';
 
   @override
   String get feedKindAnnouncement => 'Actualités';
@@ -2456,7 +2456,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String feedUpdateTitle(String version) {
-    return 'Bloomee $version est disponible';
+    return 'Imishong Tunes $version est disponible';
   }
 
   @override

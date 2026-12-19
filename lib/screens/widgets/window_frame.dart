@@ -390,7 +390,7 @@ class _CaptionTitle extends StatelessWidget {
           const SizedBox(width: 10),
           Flexible(
             child: Text(
-              'Bloomee',
+              'Imishong Tunes',
               maxLines: 1,
               overflow: TextOverflow.fade,
               softWrap: false,

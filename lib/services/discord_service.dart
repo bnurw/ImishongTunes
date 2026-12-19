@@ -238,7 +238,7 @@ class DiscordService {
     );
   }
 
-  static const getBloomeeLabel = 'Get Bloomee 🌸';
+  static const getBloomeeLabel = 'Get Imishong Tunes';
 
   /// Artist names for the second line. Some sources pad the artist list
   /// with the album or release year ("Artist, Album, 2025"); those, blanks

@@ -9,7 +9,7 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
-  String get onboardingTitle => 'Bloomee\'ye hoş geldiniz';
+  String get onboardingTitle => 'Imishong Tunes\'ye hoş geldiniz';
 
   @override
   String get onboardingSubtitle => 'Dilinizi ve bölgenizi seçin.';
@@ -784,7 +784,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Şarkı çalarken sözlerini otomatik kaydet.';
 
   @override
-  String get storageResetApp => 'Bloomee\'yi sıfırla';
+  String get storageResetApp => 'Imishong Tunes\'yi sıfırla';
 
   @override
   String get storageResetConfirmTitle => 'Sıfırlamayı onayla';
@@ -819,7 +819,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get updateCheckSubtitle =>
-      'Yeni bir Bloomee sürümü olup olmadığını denetleyin.';
+      'Yeni bir Imishong Tunes sürümü olup olmadığını denetleyin.';
 
   @override
   String get updateAutoNotify => 'Güncellemeleri bildir';
@@ -832,7 +832,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get updateCheckTitle => 'Güncellemeleri denetle';
 
   @override
-  String get updateUpToDate => 'Bloomee güncel';
+  String get updateUpToDate => 'Imishong Tunes güncel';
 
   @override
   String get updateViewPreRelease => 'En son ön sürümü görüntüle';
@@ -843,7 +843,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get updateNewVersionAvailable => 'Yeni bir Bloomee sürümü mevcut';
+  String get updateNewVersionAvailable => 'Yeni bir Imishong Tunes sürümü mevcut';
 
   @override
   String updateVersion(String ver, String build) {
@@ -1128,14 +1128,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get aboutTipQuote =>
-      'Bloomee\'yi beğeniyor musunuz? Geliştirmeye destek olabilirsiniz.';
+      'Imishong Tunes\'yi beğeniyor musunuz? Geliştirmeye destek olabilirsiniz.';
 
   @override
   String get aboutTipButton => 'Destek ol';
 
   @override
   String get aboutTipDesc =>
-      'Katkınız Bloomee\'nin geliştirilmesine yardımcı olur.';
+      'Katkınız Imishong Tunes\'nin geliştirilmesine yardımcı olur.';
 
   @override
   String get aboutGitHub => 'GitHub';
@@ -1205,13 +1205,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu kaynak için parça bilgileri güncellenemiyor';
 
   @override
-  String get songInfoSearchTitle => 'Bu şarkıyı Bloomee\'de ara';
+  String get songInfoSearchTitle => 'Bu şarkıyı Imishong Tunes\'de ara';
 
   @override
-  String get songInfoSearchArtist => 'Bu sanatçıyı Bloomee\'de ara';
+  String get songInfoSearchArtist => 'Bu sanatçıyı Imishong Tunes\'de ara';
 
   @override
-  String get songInfoSearchAlbum => 'Bu albümü Bloomee\'de ara';
+  String get songInfoSearchAlbum => 'Bu albümü Imishong Tunes\'de ara';
 
   @override
   String get eqTitle => 'Ekolayzır';
@@ -1296,7 +1296,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Etkin içerik içe aktarıcısı yok.\nDiğer hizmetlerden çalma listesi almak için bir içe aktarma eklentisi yükleyin.';
 
   @override
-  String get importBloomeeFiles => 'Bloomee dosyalarını içe aktar';
+  String get importImishong TunesFiles => 'Imishong Tunes dosyalarını içe aktar';
 
   @override
   String get importM3UFiles => 'M3U çalma listesini içe aktar';
@@ -1315,7 +1315,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get importNoteMessage =>
-      'Yalnızca Bloomee\'nin oluşturduğu dosyalar içe aktarılabilir.\nBaşka bir kaynaktan alınan dosyalar çalışmaz. Yine de devam edilsin mi?';
+      'Yalnızca Imishong Tunes\'nin oluşturduğu dosyalar içe aktarılabilir.\nBaşka bir kaynaktan alınan dosyalar çalışmaz. Yine de devam edilsin mi?';
 
   @override
   String get importTitle => 'İçe aktar';
@@ -1626,7 +1626,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String updateAvailableBody(String ver, String build) {
-    return 'Yeni bir Bloomee sürümü mevcut.\n\nSürüm: $ver+$build';
+    return 'Yeni bir Imishong Tunes sürümü mevcut.\n\nSürüm: $ver+$build';
   }
 
   @override
@@ -1640,7 +1640,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get pluginBootstrapTitle => 'Bloomee hazırlanıyor';
+  String get pluginBootstrapTitle => 'Imishong Tunes hazırlanıyor';
 
   @override
   String pluginBootstrapProgress(int percent) {
@@ -1697,7 +1697,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get backupResetPending =>
-      'Sıfırlama planlandı. Tamamlamak için Bloomee\'yi kapatıp yeniden açın.';
+      'Sıfırlama planlandı. Tamamlamak için Imishong Tunes\'yi kapatıp yeniden açın.';
 
   @override
   String backupPreviewCounts(int playlists, int tracks) {
@@ -1712,7 +1712,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get backupRefreshFailed =>
-      'Veriler içe aktarıldı. Tüm tercihleri yenilemek için Bloomee\'yi kapatıp yeniden açın.';
+      'Veriler içe aktarıldı. Tüm tercihleri yenilemek için Imishong Tunes\'yi kapatıp yeniden açın.';
 
   @override
   String get backupRecoveryCopies => 'Kurtarma kopyaları';
@@ -1771,7 +1771,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get backupStartupFailed => 'Bloomee başlatılamadı';
+  String get backupStartupFailed => 'Imishong Tunes başlatılamadı';
 
   @override
   String get backupStartupFailedDetails =>
@@ -1883,7 +1883,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginBootstrapInternetBody =>
-      'Bloomee, ülkenizi algılamak ve eklenti altyapısını hazırlamak için ilk kurulumda internet bağlantısına ihtiyaç duyar.';
+      'Imishong Tunes, ülkenizi algılamak ve eklenti altyapısını hazırlamak için ilk kurulumda internet bağlantısına ihtiyaç duyar.';
 
   @override
   String get buttonExit => 'Çıkış';
@@ -2167,7 +2167,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get discordPreviewEmpty => 'Kartını görmek için bir şarkı çal.';
 
   @override
-  String get discordKindListening => 'Bloomee dinliyor';
+  String get discordKindListening => 'Imishong Tunes dinliyor';
 
   @override
   String get discordWhenPaused => 'Duraklatınca';
@@ -2305,7 +2305,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Pencere Dock\'a küçültülür, çalmaya devam eder.';
 
   @override
-  String get windowCloseQuit => 'Bloomee\'den çık';
+  String get windowCloseQuit => 'Imishong Tunes\'den çık';
 
   @override
   String get windowCloseQuitSubtitle =>
@@ -2320,11 +2320,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get windowTrayFootnote =>
-      'Bloomee\'ye dönmek için tepsi simgesine tıklayın, çalma kontrolleri için sağ tıklayın.';
+      'Imishong Tunes\'ye dönmek için tepsi simgesine tıklayın, çalma kontrolleri için sağ tıklayın.';
 
   @override
   String get windowTrayFootnoteMac =>
-      'Çalma kontrolleri veya Bloomee\'ye dönmek için menü çubuğu simgesine tıklayın.';
+      'Çalma kontrolleri veya Imishong Tunes\'ye dönmek için menü çubuğu simgesine tıklayın.';
 
   @override
   String get windowTrayFootnoteLinux =>
@@ -2346,13 +2346,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get trayPrevious => 'Önceki';
 
   @override
-  String get trayShowWindow => 'Bloomee\'yi göster';
+  String get trayShowWindow => 'Imishong Tunes\'yi göster';
 
   @override
-  String get trayHideWindow => 'Bloomee\'yi gizle';
+  String get trayHideWindow => 'Imishong Tunes\'yi gizle';
 
   @override
-  String get trayQuit => 'Bloomee\'den çık';
+  String get trayQuit => 'Imishong Tunes\'den çık';
 
   @override
   String get feedKindAnnouncement => 'Haberler';
@@ -2371,7 +2371,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String feedUpdateTitle(String version) {
-    return 'Bloomee $version kullanılabilir';
+    return 'Imishong Tunes $version kullanılabilir';
   }
 
   @override

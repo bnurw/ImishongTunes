@@ -9,7 +9,7 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get onboardingTitle => '欢迎使用 Bloomee';
+  String get onboardingTitle => '欢迎使用 Imishong Tunes';
 
   @override
   String get onboardingSubtitle => '让我们开始设置您的语言和地区。';
@@ -744,7 +744,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get storageAutoLyricsSubtitle => '播放歌曲时自动保存歌词。';
 
   @override
-  String get storageResetApp => '重置 Bloomee 应用';
+  String get storageResetApp => '重置 Imishong Tunes 应用';
 
   @override
   String get storageResetConfirmTitle => '确认重置';
@@ -777,7 +777,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateCheckForUpdates => '检查更新';
 
   @override
-  String get updateCheckSubtitle => '查看是否有新版本的 Bloomee 可用。';
+  String get updateCheckSubtitle => '查看是否有新版本的 Imishong Tunes 可用。';
 
   @override
   String get updateAutoNotify => '自动更新通知';
@@ -789,7 +789,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateCheckTitle => '检查更新';
 
   @override
-  String get updateUpToDate => 'Bloomee🌸 已经是最新版本！';
+  String get updateUpToDate => 'Imishong Tunes🌸 已经是最新版本！';
 
   @override
   String get updateViewPreRelease => '查看最新预发布版';
@@ -800,7 +800,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get updateNewVersionAvailable => 'Bloomee🌸 新版本现已可用！';
+  String get updateNewVersionAvailable => 'Imishong Tunes🌸 新版本现已可用！';
 
   @override
   String updateVersion(String ver, String build) {
@@ -1080,13 +1080,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutCreativeHighlights => '更新与创作亮点';
 
   @override
-  String get aboutTipQuote => '喜欢 Bloomee 吗？小小的打赏能让它持续绽放。🌸';
+  String get aboutTipQuote => '喜欢 Imishong Tunes 吗？小小的打赏能让它持续绽放。🌸';
 
   @override
   String get aboutTipButton => '我要赞赏';
 
   @override
-  String get aboutTipDesc => '我希望 Bloomee 越来越好。';
+  String get aboutTipDesc => '我希望 Imishong Tunes 越来越好。';
 
   @override
   String get aboutGitHub => 'GitHub';
@@ -1155,13 +1155,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get songInfoMetadataUnavailable => '此来源不支持刷新元数据';
 
   @override
-  String get songInfoSearchTitle => '在 Bloomee 中搜索此歌曲';
+  String get songInfoSearchTitle => '在 Imishong Tunes 中搜索此歌曲';
 
   @override
-  String get songInfoSearchArtist => '在 Bloomee 中搜索此艺人';
+  String get songInfoSearchArtist => '在 Imishong Tunes 中搜索此艺人';
 
   @override
-  String get songInfoSearchAlbum => '在 Bloomee 中搜索此专辑';
+  String get songInfoSearchAlbum => '在 Imishong Tunes 中搜索此专辑';
 
   @override
   String get eqTitle => '均衡器';
@@ -1243,7 +1243,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importNoPluginsLoaded => '未加载内容导入插件。\n请安装导入插件以从外部服务导入歌单。';
 
   @override
-  String get importBloomeeFiles => '导入 Bloomee 文件';
+  String get importImishong TunesFiles => '导入 Imishong Tunes 文件';
 
   @override
   String get importM3UFiles => '导入 M3U 歌单';
@@ -1262,7 +1262,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get importNoteMessage =>
-      '您只能导入由 Bloomee 创建的文件。\n如果文件来自其他来源，将无法工作。是否仍要继续？';
+      '您只能导入由 Imishong Tunes 创建的文件。\n如果文件来自其他来源，将无法工作。是否仍要继续？';
 
   @override
   String get importTitle => '导入';
@@ -1560,7 +1560,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String updateAvailableBody(String ver, String build) {
-    return 'Bloomee🌸 新版本现已可用！\n\n版本：$ver+$build';
+    return 'Imishong Tunes🌸 新版本现已可用！\n\n版本：$ver+$build';
   }
 
   @override
@@ -1574,7 +1574,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get pluginBootstrapTitle => '正在设置 Bloomee';
+  String get pluginBootstrapTitle => '正在设置 Imishong Tunes';
 
   @override
   String pluginBootstrapProgress(int percent) {
@@ -1629,7 +1629,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '下次启动应用时重置数据库中的所有数据。已下载的音频文件和已安装的插件文件仍会保留在设备上。操作前会创建一份私有恢复副本。';
 
   @override
-  String get backupResetPending => '已安排重置。请关闭并重新打开 Bloomee 以完成重置。';
+  String get backupResetPending => '已安排重置。请关闭并重新打开 Imishong Tunes 以完成重置。';
 
   @override
   String backupPreviewCounts(int playlists, int tracks) {
@@ -1643,7 +1643,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get backupRefreshFailed => '数据已导入。请关闭并重新打开 Bloomee 以刷新所有偏好设置。';
+  String get backupRefreshFailed => '数据已导入。请关闭并重新打开 Imishong Tunes 以刷新所有偏好设置。';
 
   @override
   String get backupRecoveryCopies => '恢复副本';
@@ -1699,7 +1699,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get backupStartupFailed => 'Bloomee 无法启动';
+  String get backupStartupFailed => 'Imishong Tunes 无法启动';
 
   @override
   String get backupStartupFailedDetails =>
@@ -1805,7 +1805,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginBootstrapInternetBody =>
-      'Bloomee 首次设置时需要联网以检测所在国家或地区并配置插件引擎。';
+      'Imishong Tunes 首次设置时需要联网以检测所在国家或地区并配置插件引擎。';
 
   @override
   String get buttonExit => '退出';
@@ -2082,7 +2082,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discordPreviewEmpty => '播放一首歌即可预览你的卡片。';
 
   @override
-  String get discordKindListening => '正在收听 Bloomee';
+  String get discordKindListening => '正在收听 Imishong Tunes';
 
   @override
   String get discordWhenPaused => '暂停时';
@@ -2208,7 +2208,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get windowCloseMinimizeSubtitleMac => '窗口最小化到程序坞，继续播放。';
 
   @override
-  String get windowCloseQuit => '退出 Bloomee';
+  String get windowCloseQuit => '退出 Imishong Tunes';
 
   @override
   String get windowCloseQuitSubtitle => '停止播放并完全关闭应用。';
@@ -2220,10 +2220,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get windowTrayMenuSection => '托盘菜单';
 
   @override
-  String get windowTrayFootnote => '单击托盘图标返回 Bloomee，右键单击可控制播放。';
+  String get windowTrayFootnote => '单击托盘图标返回 Imishong Tunes，右键单击可控制播放。';
 
   @override
-  String get windowTrayFootnoteMac => '单击菜单栏图标可控制播放或返回 Bloomee。';
+  String get windowTrayFootnoteMac => '单击菜单栏图标可控制播放或返回 Imishong Tunes。';
 
   @override
   String get windowTrayFootnoteLinux =>
@@ -2245,13 +2245,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trayPrevious => '上一首';
 
   @override
-  String get trayShowWindow => '显示 Bloomee';
+  String get trayShowWindow => '显示 Imishong Tunes';
 
   @override
-  String get trayHideWindow => '隐藏 Bloomee';
+  String get trayHideWindow => '隐藏 Imishong Tunes';
 
   @override
-  String get trayQuit => '退出 Bloomee';
+  String get trayQuit => '退出 Imishong Tunes';
 
   @override
   String get feedKindAnnouncement => '动态';
@@ -2270,7 +2270,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String feedUpdateTitle(String version) {
-    return 'Bloomee $version 已发布';
+    return 'Imishong Tunes $version 已发布';
   }
 
   @override

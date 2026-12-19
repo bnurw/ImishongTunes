@@ -212,7 +212,7 @@ class BackupRepository {
                 p.join((await getTemporaryDirectory()).path, 'bloomee_exports'))
             .create(recursive: true);
         final name = playlistName == null
-            ? 'Bloomee_Backup'
+            ? 'ImishongTunes_Backup'
             : BackupFiles.safeName(playlistName);
         final target = File(p.join(directory.path, '${name}_${_id()}.json'));
         final temporary = File('${target.path}.partial');
