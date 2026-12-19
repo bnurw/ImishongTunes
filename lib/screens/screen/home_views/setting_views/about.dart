@@ -6,6 +6,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// About Imishong Tunes: who we are, our team, privacy, open source.
+const Color kBackgroundColor = Color(0xFF0B0710);
+
 class About extends StatelessWidget {
   const About({super.key});
 
