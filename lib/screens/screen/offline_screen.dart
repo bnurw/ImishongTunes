@@ -23,7 +23,10 @@ class OfflineScreen extends StatefulWidget {
   State<OfflineScreen> createState() => _OfflineScreenState();
 }
 
-class _OfflineScreenState extends State<OfflineScreen> {
+class _OfflineScreenState extends State<OfflineScreen>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   bool _isSearch = false;
   final TextEditingController _searchController = TextEditingController();
   List<Track> _filteredSongs = [];
@@ -69,6 +72,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       child: Scaffold(
@@ -79,6 +83,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
               _filteredSongs = state.downloaded;
             }
             return CustomScrollView(
+              key: const PageStorageKey('offline-scroll'),
               slivers: [
                 customDiscoverSliverBar(context, l10n),
                 if (state.downloads.isEmpty && state.downloaded.isEmpty)
