@@ -364,6 +364,7 @@ class _FullscreenLyricsViewState extends State<FullscreenLyricsView> {
                                             ],
                                           ),
                                         ),
+                                        child: const SizedBox.expand(),
                                           ),
                                         ),
                                       ),
