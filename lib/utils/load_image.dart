@@ -208,8 +208,34 @@ class _LoadImageCachedState extends State<LoadImageCached> {
   }
 
   @override
+  void _expand(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.88),
+      builder: (dialogContext) => GestureDetector(
+        onTap: () => Navigator.of(dialogContext).pop(),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: LoadImageCached(
+                imageUrl: widget.imageUrl,
+                fallbackUrl: widget.fallbackUrl,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget build(BuildContext context) {
-    final content = _buildImageContent();
+    final content = GestureDetector(
+      onLongPress: () => _expand(context),
+      child: _buildImageContent(),
+    );
 
     // Wrap with explicit size if provided — this is the key to deterministic rendering
     if (widget.width != null || widget.height != null) {
