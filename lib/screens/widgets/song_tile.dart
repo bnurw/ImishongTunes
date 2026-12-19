@@ -98,7 +98,7 @@ class SongCardWidget extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
             child: Row(
               children: [
-                if (index != null || isPlaying)
+                if (index != null)
                   SizedBox(
                     width: 36,
                     child: Center(
@@ -133,19 +133,37 @@ class SongCardWidget extends StatelessWidget {
                   ),
 
                 // ── Thumbnail ──
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox(
-                    width: isWide ? 86 : 50,
-                    height: 50,
-                    child: LoadImageCached(
+                Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: SizedBox(
+                        width: isWide ? 86 : 50,
+                        height: 50,
+                        child: LoadImageCached(
                       imageUrl: song.thumbnail.urlLow ?? song.thumbnail.url,
                       fallbackUrl: song.thumbnail.urlLow ?? song.thumbnail.url,
                       fit: BoxFit.cover,
-                      width: isWide ? 86 : 50,
-                      height: 50,
+                          width: isWide ? 86 : 50,
+                          height: 50,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (isPlaying)
+                      Positioned(
+                        left: 4,
+                        bottom: 4,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            color: Default_Theme.accentColor2,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(MingCute.right_fill,
+                              color: Colors.white, size: 10),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(width: 14),
 
