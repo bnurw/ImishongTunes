@@ -535,11 +535,20 @@ class _PlaylistHeaderContent extends StatelessWidget {
               : AppLocalizations.of(context)!.tooltipSaveToLibrary,
           onTap: onToggleSave,
         ),
-        _PremiumCircularButton(
-          icon: Icons.download_rounded,
-          isActive: false,
+        BlocBuilder<DownloaderCubit, DownloaderState>(
+          builder: (context, dlState) {
+            final allDownloaded = tracks.isNotEmpty &&
+                tracks.every(
+                    (t) => context.read<DownloaderCubit>().isDownloaded(t.id));
+            return _PremiumCircularButton(
+              icon: allDownloaded
+                  ? Icons.offline_pin_rounded
+                  : Icons.download_rounded,
+              isActive: allDownloaded,
           tooltip: AppLocalizations.of(context)!.dialogDownloadAll,
-          onTap: tracks.isEmpty ? () {} : () => _downloadAll(context),
+              onTap: tracks.isEmpty ? () {} : () => _downloadAll(context),
+            );
+          },
         ),
         if (url != null)
           _PremiumCircularButton(

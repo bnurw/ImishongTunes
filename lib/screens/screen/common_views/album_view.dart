@@ -551,13 +551,22 @@ class _AlbumHeaderContent extends StatelessWidget {
               : l10n.tooltipSaveToLibrary,
           onTap: onToggleSave,
         ),
-        _PremiumCircularButton(
-          icon: Icons.download_rounded,
-          isActive: false,
+        BlocBuilder<DownloaderCubit, DownloaderState>(
+          builder: (context, dlState) {
+            final allDownloaded = tracks.isNotEmpty &&
+                tracks.every(
+                    (t) => context.read<DownloaderCubit>().isDownloaded(t.id));
+            return _PremiumCircularButton(
+              icon: allDownloaded
+                  ? Icons.offline_pin_rounded
+                  : Icons.download_rounded,
+              isActive: allDownloaded,
           tooltip: l10n.dialogDownloadAll,
-          onTap: tracks.isEmpty
-              ? () {}
-              : () => _downloadAllTracks(context, tracks, title),
+              onTap: tracks.isEmpty
+                  ? () {}
+                  : () => _downloadAllTracks(context, tracks, title),
+            );
+          },
         ),
         if (url != null)
           _PremiumCircularButton(
