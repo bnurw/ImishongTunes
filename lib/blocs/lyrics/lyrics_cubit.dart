@@ -29,6 +29,12 @@ class LyricsCubit extends Cubit<LyricsState> {
   static const double _kLyricsSearchMinConfidence = 0.56;
   int _requestSerial = 0;
 
+  /// Tracks whose lyrics were not found online, with the time of the miss.
+  /// Prevents re-searching every plugin on every play; a manual Retry
+  /// (force) or 6 hours passing tries again, so lyrics that appear
+  /// online later are still found.
+  static final Map<String, DateTime> _notFoundAt = {};
+
   LyricsCubit(
     BloomeePlayerCubit playerCubit, {
     required LyricsDAO lyricsDao,
@@ -56,7 +62,7 @@ class LyricsCubit extends Cubit<LyricsState> {
 
   bool _isStale(int requestId) => isClosed || requestId != _requestSerial;
 
-  Future<void> getLyrics(Track track) async {
+  Future<void> getLyrics(Track track, {bool force = false}) async {
     if (isClosed) return;
     if (state is LyricsLoading && state.track.id == track.id) return;
     if (state.track.id == track.id && state is LyricsLoaded) {
@@ -78,6 +84,15 @@ class LyricsCubit extends Cubit<LyricsState> {
       emit(LyricsLoaded(cached, track));
       log('Lyrics loaded for ID: ${track.id} [Offline]', name: 'LyricsCubit');
       return;
+    }
+
+    if (!force) {
+      final missedAt = _notFoundAt[track.id];
+      if (missedAt != null &&
+          DateTime.now().difference(missedAt) < const Duration(hours: 6)) {
+        emit(LyricsError(track));
+        return;
+      }
     }
 
     final priority = await _loadPriority();
@@ -102,6 +117,7 @@ class LyricsCubit extends Cubit<LyricsState> {
         if (_isStale(requestId)) return;
 
         if (direct != null) {
+          _notFoundAt.remove(track.id);
           emit(LyricsLoaded(direct, track));
           _autoSave(direct);
           log(
@@ -119,6 +135,7 @@ class LyricsCubit extends Cubit<LyricsState> {
         if (_isStale(requestId)) return;
 
         if (searched != null) {
+          _notFoundAt.remove(track.id);
           emit(LyricsLoaded(searched, track));
           _autoSave(searched);
           log(
@@ -133,6 +150,7 @@ class LyricsCubit extends Cubit<LyricsState> {
     }
 
     if (_isStale(requestId)) return;
+    _notFoundAt[track.id] = DateTime.now();
     emit(LyricsError(track));
   }
 

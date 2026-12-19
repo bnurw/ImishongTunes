@@ -461,7 +461,7 @@ class _FullscreenLyricsViewState extends State<FullscreenLyricsView> {
                 const SizedBox(height: 16),
                 TextButton.icon(
                   onPressed: () =>
-                      context.read<LyricsCubit>().getLyrics(state.track),
+                      context.read<LyricsCubit>().getLyrics(state.track, force: true),
                   icon: const Icon(Icons.refresh_rounded, size: 20),
                   label: const Text('Retry'),
                 ),
