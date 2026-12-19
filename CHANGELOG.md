@@ -1,32 +1,13 @@
 ## [3.1.3] - 2026-12-20
 
 ### Welcome to Imishong Tunes
-
-**A New Identity. A Better Music Experience.**
-
-Welcome to Imishong Tunes.
-
-A fresh identity, a new Coral Arcs logo and a renewed vision. Everything you love about music, brought together in one place.
-
-**Discover What's New**
-
-Explore the latest features, improvements and fixes in this release.
-
-**Music Without Limits**
-
-Enjoy your local music library and expand your experience through our plugin-powered music ecosystem.
-
-**Your Music, Your Way**
-
-Play, download, organize and enjoy your favourite music online or offline.
-
-**Always Evolving**
-
-Get notified about new versions directly inside the app. Stay up to date with new features, improvements and fixes.
-
-**Built for Music. Made for You.**
-
-Welcome to the Imishong Tunes family.
+- **A New Identity. A Better Music Experience.** Welcome to Imishong Tunes.
+- A fresh identity, a new Coral Arcs logo and a renewed vision. Everything you love about music, brought together in one place.
+- **Discover What's New** — explore the latest features, improvements and fixes in this release.
+- **Music Without Limits** — your local library, expanded through our plugin-powered music ecosystem.
+- **Your Music, Your Way** — play, download, organize and enjoy your favourite music online or offline.
+- **Always Evolving** — get notified about new versions directly inside the app.
+- **Built for Music. Made for You.** Welcome to the Imishong Tunes family.
 
 ### Added
 - **Long-press image preview**: Long-press any cover image to see it big with a blurred background. Tap anywhere to close.

@@ -294,7 +294,16 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
               ));
             }),
       ),
-      body: Align(
+      body: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+        builder: (context, t, child) => Opacity(
+          opacity: t,
+          child: Transform.translate(
+              offset: Offset(0, 24 * (1 - t)), child: child),
+        ),
+        child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 800),
@@ -425,7 +434,7 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
                     ],
                   );
                 },
-              ))),
+              )))),
     );
   }
 }
