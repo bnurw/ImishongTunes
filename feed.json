@@ -1,0 +1,14 @@
+[
+  {
+    "id": "welcome",
+    "kind": "announcement",
+    "title": {
+      "en": "Welcome to Imishong Tunes",
+      "bn": "Imishong Tunes-এ স্বাগতম"
+    },
+    "body": {
+      "en": "Premium ad-free music. Your library, your tunes.",
+      "bn": "Premium ad-free music. আপনার library, আপনার গান।"
+    }
+  }
+]

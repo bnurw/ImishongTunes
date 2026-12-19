@@ -17,7 +17,7 @@ import 'package:path_provider/path_provider.dart';
 /// - A response that is not a feed never replaces the cached copy.
 class FeedService {
   static const defaultUrl =
-      'https://hemantkarya.github.io/BloomeeTunes/feed.json';
+      'https://raw.githubusercontent.com/bnurw/ImishongTunes/main/feed.json';
 
   /// `--dart-define=BLOOMEE_FEED=<url or file path>` previews another feed,
   /// e.g. `ghpage/feed.json` while editing it. Drafts are shown then.
