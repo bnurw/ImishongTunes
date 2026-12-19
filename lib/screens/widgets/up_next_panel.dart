@@ -900,6 +900,14 @@ class _SongListSliverState extends State<_SongListSliver> {
               _lastPlayingId = currentId;
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) _scrollToCurrentSong(queue, currentId);
+                // Sheet layout settles after opening; retry so resume
+                // lands on the playing song instead of the top.
+                Future.delayed(const Duration(milliseconds: 350), () {
+                  if (mounted) {
+                    _hasPositionedCurrentSong = false;
+                    _scrollToCurrentSong(queue, currentId);
+                  }
+                });
               });
             }
 
