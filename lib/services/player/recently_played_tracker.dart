@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:Bloomee/core/feed/feed_engine.dart';
+import 'package:Bloomee/core/feed/taste_profile.dart';
 import 'dart:developer';
 
 import 'package:Bloomee/core/models/exported.dart';
@@ -107,6 +109,12 @@ class RecentlyPlayedTracker {
         final trackDao = TrackDAO(DBProvider.db);
         final historyDao = HistoryDAO(DBProvider.db, trackDao);
         await historyDao.recordPlay(track);
+        FeedEngine.instance.signal(
+          SignalType.playComplete, track.id,
+          track.artists.isNotEmpty ? track.artists.first.name : 'Unknown',
+          listenedRatio: durationMs != null && durationMs > 0
+              ? currMs / durationMs : 1,
+        );
         log('Tracked play for ${track.id}', name: 'RecentlyPlayedTracker');
       } catch (e) {
         log('Failed to record play: $e', name: 'RecentlyPlayedTracker');
