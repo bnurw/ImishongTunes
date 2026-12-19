@@ -8,13 +8,13 @@
 #### Built with Flutter & Rust
 
 <p>
-  <a href="https://github.com/bnurw/BloomeeTunes/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/bnurw/BloomeeTunes?display_name=release&style=for-the-badge&color=f01d7c"></a>
-  <img alt="GitHub License" src="https://img.shields.io/github/license/bnurw/BloomeeTunes?style=for-the-badge&color=1881cc">
-  <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/bnurw/BloomeeTunes/checkout.yml?style=for-the-badge">
+  <a href="https://github.com/bnurw/ImishongTunes/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/bnurw/ImishongTunes?display_name=release&style=for-the-badge&color=f01d7c"></a>
+  <img alt="GitHub License" src="https://img.shields.io/github/license/bnurw/ImishongTunes?style=for-the-badge&color=1881cc">
+  <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/bnurw/ImishongTunes/checkout.yml?style=for-the-badge">
 </p>
 
 <p>
-  <a href="https://github.com/bnurw/BloomeeTunes/releases/latest"><img alt="GitHub Downloads (all assets, all releases)" src="https://img.shields.io/github/downloads/bnurw/BloomeeTunes/total?style=for-the-badge&label=DOWNLOADS(GH)"></a>
+  <a href="https://github.com/bnurw/ImishongTunes/releases/latest"><img alt="GitHub Downloads (all assets, all releases)" src="https://img.shields.io/github/downloads/bnurw/ImishongTunes/total?style=for-the-badge&label=DOWNLOADS(GH)"></a>
 </p>
 
 <p>
@@ -23,7 +23,6 @@
   <img alt="Linux" src="https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black">
 </p>
 
-<a href="https://trendshift.io/repositories/11533" target="_blank"><img src="https://trendshift.io/api/badge/repositories/11533" alt="Imishong Tunes on Trendshift" width="250" height="55"/></a>
 
 <br>
 <br>
@@ -35,7 +34,7 @@ Seamlessly mix your **local device music** with an infinite universe of streams 
 
 <br>
 
-### [📥 Download](https://github.com/bnurw/BloomeeTunes/releases/latest)
+### [📥 Download](https://github.com/bnurw/ImishongTunes/releases/latest)
 
 </div>
 
@@ -83,12 +82,6 @@ Seamlessly mix your **local device music** with an infinite universe of streams 
 > [!WARNING]
 > **SECURITY WARNING: BEWARE OF FAKE WEBSITES!**
 >
-> **Imishong Tunes** is based on [BloomeeTunes](https://github.com/HemantKArya/BloomeeTunes) by HemantKArya, licensed under GPL-2.0. For the original upstream Bloomee app, the ONLY official websites maintained by its author are:
->
-> - https://tunes.bloomeex.org
-> - https://hemantkarya.github.io/BloomeeTunes/
->
-> These two URLs are the only official and safe sites for the upstream Bloomee app. Imishong Tunes releases are published only from this repository. Do not trust other websites claiming to be official — unofficial sites may distribute modified APKs or malware. I am **not responsible** for any damage, privacy loss, or issues caused by downloading the app from third-party sources.
 
 ---
 
@@ -162,7 +155,7 @@ Seamlessly mix your **local device music** with an infinite universe of streams 
 <br>
 
 <p align="center">
-  <a href="https://github.com/bnurw/BloomeeTunes/releases/latest">
+  <a href="https://github.com/bnurw/ImishongTunes/releases/latest">
     <img alt="GitHub Releases" src="https://img.shields.io/badge/GitHub_Releases-100000?style=for-the-badge&logo=github&logoColor=white" height="40"/>
   </a>
 </p>
@@ -173,7 +166,7 @@ Seamlessly mix your **local device music** with an infinite universe of streams 
 
 ## 💖 Support the Development
 
-Imishong Tunes builds on the BloomeeTunes open-source project (GPL-2.0, by HemantKArya) to give everyone a premium, ad-free music experience.
+Imishong Tunes is a premium, ad-free music experience. Licensed under GPL-2.0 — see the LICENSE file.
 
 Every contribution, big or small, keeps the music playing. ☕🎶
 
