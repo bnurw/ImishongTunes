@@ -346,8 +346,27 @@ class _FloatingSearchBarSliver extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       titleSpacing: 16,
       toolbarHeight: 70,
-      // The bar floats over scrolling results, so it uses a near-opaque fill
-      // instead of a BackdropFilter (which would re-blur every scroll frame).
+      // Premium frosted bar: content melts into a soft blur behind the
+      // search field so focus stays on the bar, not on passing artwork.
+      flexibleSpace: ClipRect(
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Default_Theme.themeColor.withValues(alpha: 0.72),
+                  Default_Theme.themeColor.withValues(alpha: 0.35),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
       title: Focus(
         onKeyEvent: handleKeyEvent,
         child: ClipRRect(
@@ -356,7 +375,7 @@ class _FloatingSearchBarSliver extends StatelessWidget {
             decoration: BoxDecoration(
               color: Color.alphaBlend(Colors.white.withValues(alpha: 0.05),
                       Default_Theme.themeColor)
-                  .withValues(alpha: 0.96),
+                  .withValues(alpha: 0.82),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                   color: Colors.white.withValues(alpha: 0.08), width: 1),
