@@ -74,7 +74,15 @@ class SongCardWidget extends StatelessWidget {
       BuildContext context, BloomeePlayerCubit playerCubit, bool isPlaying) {
     final l10n = AppLocalizations.of(context)!;
 
-    return AnimatedContainer(
+    return GestureDetector(
+      onHorizontalDragEnd: (details) {
+        // Swipe left-to-right on a song plays it.
+        if ((details.primaryVelocity ?? 0) > 350) {
+          HapticFeedback.selectionClick();
+          onTap?.call();
+        }
+      },
+      child: AnimatedContainer(
       duration: const Duration(milliseconds: 350),
       curve: Curves.easeOutCubic,
       height: 66,
@@ -296,6 +304,7 @@ class SongCardWidget extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
