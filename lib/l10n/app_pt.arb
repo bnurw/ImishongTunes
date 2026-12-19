@@ -619,7 +619,7 @@
   },
   "importSongsTitle": "Importar músicas",
   "importNoPluginsLoaded": "Nenhum plugin importador de conteúdo ativo.\nInstale um para importar playlists de outros serviços.",
-  "importImishong TunesFiles": "Importar arquivos do Imishong Tunes",
+  "importBloomeeFiles": "Importar arquivos do Imishong Tunes",
   "importM3UFiles": "Importar playlist M3U",
   "importM3UNameDialogTitle": "Nome da playlist",
   "importM3UNameHint": "Digite um nome para esta playlist",

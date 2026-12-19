@@ -454,7 +454,7 @@
 
   "importSongsTitle": "Songs importieren",
   "importNoPluginsLoaded": "Keine Importer-Plugins geladen.\nInstalliere ein Plugin, um Playlists externer Dienste zu importieren.",
-  "importImishong TunesFiles": "Imishong Tunes-Dateien importieren",
+  "importBloomeeFiles": "Imishong Tunes-Dateien importieren",
   "importM3UFiles": "M3U-Playlist importieren",
   "importM3UNameDialogTitle": "Playlist-Name",
   "importM3UNameHint": "Gib einen Namen für diese Playlist ein",

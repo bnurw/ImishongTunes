@@ -454,7 +454,7 @@
 
   "importSongsTitle": "Importar canciones",
   "importNoPluginsLoaded": "No hay complementos importadores cargados.\nInstala uno para importar desde servicios externos.",
-  "importImishong TunesFiles": "Importar archivos Imishong Tunes",
+  "importBloomeeFiles": "Importar archivos Imishong Tunes",
   "importM3UFiles": "Importar lista M3U",
   "importM3UNameDialogTitle": "Nombre de la lista",
   "importM3UNameHint": "Ponle un nombre a esta lista",
