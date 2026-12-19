@@ -54,7 +54,7 @@ class About extends StatelessWidget {
                 'reaches you — one careful step at a time.',
           ),
           _section(
-            icon: MingCute.shield_fill,
+            icon: MingCute.eye_close_line,
             title: 'Your Privacy',
             body:
                 'We do not track you. Imishong Tunes has no ads, no analytics '
@@ -63,7 +63,7 @@ class About extends StatelessWidget {
                 'What you listen to is your business — only yours.',
           ),
           _section(
-            icon: MingCute.code_fill,
+            icon: MingCute.github_fill,
             title: 'Open Source',
             body:
                 'Imishong Tunes is open source under the GPL-2.0 license. '
