@@ -1,5 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -211,10 +212,30 @@ class _LoadImageCachedState extends State<LoadImageCached> {
 
   @override
   void _expand(BuildContext context) {
-    showDialog<void>(
+    showGeneralDialog<void>(
       context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.88),
-      builder: (dialogContext) => GestureDetector(
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss',
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      transitionDuration: const Duration(milliseconds: 260),
+      transitionBuilder: (context, animation, secondary, child) {
+        final curved =
+            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+        return BackdropFilter(
+          filter: ui.ImageFilter.blur(
+            sigmaX: 18 * curved.value,
+            sigmaY: 18 * curved.value,
+          ),
+          child: FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1).animate(curved),
+              child: child,
+            ),
+          ),
+        );
+      },
+      pageBuilder: (dialogContext, animation, secondary) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(dialogContext).pop(),
         child: Center(
