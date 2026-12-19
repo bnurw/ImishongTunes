@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:Bloomee/blocs/lyrics/lyrics_cubit.dart';
 import 'package:Bloomee/blocs/media_player/bloomee_player_cubit.dart';
@@ -348,7 +349,11 @@ class _FullscreenLyricsViewState extends State<FullscreenLyricsView> {
                                     right: 0,
                                     height: 120,
                                     child: IgnorePointer(
-                                      child: DecoratedBox(
+                                      child: ClipRect(
+                                        child: BackdropFilter(
+                                          filter: ui.ImageFilter.blur(
+                                              sigmaX: 14, sigmaY: 14),
+                                          child: DecoratedBox(
                                         decoration: BoxDecoration(
                                           gradient: LinearGradient(
                                             begin: Alignment.topCenter,
@@ -357,6 +362,8 @@ class _FullscreenLyricsViewState extends State<FullscreenLyricsView> {
                                               Colors.black.withValues(alpha: 0.55),
                                               Colors.transparent,
                                             ],
+                                          ),
+                                        ),
                                           ),
                                         ),
                                       ),
