@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:Bloomee/blocs/player_overlay/player_overlay_cubit.dart';
 import 'package:Bloomee/screens/widgets/player_overlay_wrapper.dart';
 import 'package:Bloomee/screens/widgets/mini_player_widget.dart';
@@ -115,10 +116,16 @@ class GlobalFooter extends StatelessWidget {
                   const MiniPlayerWidget(),
                   if (isMobile)
                     Container(
-                      color: Colors.transparent,
                       margin: const EdgeInsets.symmetric(
                           vertical: 5, horizontal: 10),
-                      child: HorizontalNavBar(navigationShell: navigationShell),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(28),
+                        child: BackdropFilter(
+                          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                          child: HorizontalNavBar(
+                              navigationShell: navigationShell),
+                        ),
+                      ),
                     ),
                 ],
               ),
