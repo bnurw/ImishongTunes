@@ -288,7 +288,7 @@ class _TrackOptionsBottomSheet extends StatelessWidget {
                           if (!isDownloaded) return const SizedBox.shrink();
                           return _CompactTile(
                             icon: MingCute.delete_2_line,
-                            title: l10n.menuDelete,
+                            title: l10n.menuDeleteTrack,
                             iconColor: Colors.redAccent,
                             onTap: (sheetCtx) {
                               sheetCtx
