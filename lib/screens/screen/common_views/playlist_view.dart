@@ -589,6 +589,15 @@ Future<void> _downloadAllTracks(
     ),
   );
   if (confirmed != true || !context.mounted) return;
+  // Keep the full playlist inside Downloads/Library: create a local
+  // playlist with the same name and add every track to it, so tapping
+  // it later plays the whole playlist (downloaded songs offline).
+  final library = context.read<LibraryItemsCubit>();
+  await library.createPlaylist(title);
+  for (final track in tracks) {
+    await library.addToPlaylist(track, title, showSnackbar: false);
+  }
+  if (!context.mounted) return;
   final downloader = context.read<DownloaderCubit>();
   for (final track in tracks) {
     try {
