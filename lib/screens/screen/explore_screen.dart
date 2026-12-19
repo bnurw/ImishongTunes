@@ -413,8 +413,7 @@ class CustomDiscoverBar extends StatelessWidget {
                 color: Color(0xFFFF3B5C),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.music_note_rounded,
-                  color: Colors.white, size: 16),
+              child: CustomPaint(painter: _ImishongArcsPainter()),
             ),
           ),
           _BarIcon(
@@ -496,4 +495,26 @@ class NotificationIcon extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// Imishong Tunes symbol: white offset arcs (no text, no music glyph).
+class _ImishongArcsPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.09
+      ..strokeCap = StrokeCap.round;
+    final center = Offset(size.width * 0.5, size.height * 0.52);
+    for (var i = 0; i < 3; i++) {
+      final r = size.width * (0.16 + i * 0.13);
+      canvas.drawArc(Rect.fromCircle(center: center, radius: r), 2.36, 3.46,
+          false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
