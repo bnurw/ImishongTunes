@@ -1,0 +1,8 @@
+{
+  "repositories": [
+    {
+      "url": "https://github.com/bnurw/ImishongTunes-Plugins/releases/latest/download/bex-factory.json",
+      "install": true
+    }
+  ]
+}

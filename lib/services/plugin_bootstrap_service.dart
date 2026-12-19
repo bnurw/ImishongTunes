@@ -58,7 +58,7 @@ class PluginBootstrapProgress {
 
 class PluginBootstrapService {
   static const String hostedRepositoriesUrl =
-      'https://hemantkarya.github.io/BloomeeTunes/repositories.json';
+      'https://raw.githubusercontent.com/bnurw/ImishongTunes/main/repositories.json';
 
   static const int maxRetries = 3;
 
