@@ -407,6 +407,12 @@ class _FullscreenLyricsViewState extends State<FullscreenLyricsView> {
                     style: Default_Theme.secondoryTextStyle
                         .copyWith(fontSize: 18, color: Colors.white70)),
                 const SizedBox(height: 16),
+                TextButton.icon(
+                  onPressed: () =>
+                      context.read<LyricsCubit>().getLyrics(state.track),
+                  icon: const Icon(Icons.refresh_rounded, size: 20),
+                  label: const Text('Retry'),
+                ),
                 if (!_lyricsOnly)
                   TextButton.icon(
                     onPressed: _openSettings,
