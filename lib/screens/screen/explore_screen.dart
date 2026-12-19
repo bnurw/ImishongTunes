@@ -398,11 +398,24 @@ class CustomDiscoverBar extends StatelessWidget {
           ),
           const Spacer(),
           const NotificationIcon(),
-          _BarIcon(
-            icon: MingCute.flower_4_fill,
-            size: 28,
+          IconButton(
             tooltip: l10n.settingsAbout,
-            page: const About(),
+            padding: const EdgeInsets.all(5),
+            constraints: const BoxConstraints(),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const About()),
+            ),
+            icon: Container(
+              width: 28,
+              height: 28,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFF3B5C),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.music_note_rounded,
+                  color: Colors.white, size: 16),
+            ),
           ),
           _BarIcon(
             icon: MingCute.stopwatch_line,
