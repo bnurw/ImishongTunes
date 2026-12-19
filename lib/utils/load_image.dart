@@ -210,7 +210,6 @@ class _LoadImageCachedState extends State<LoadImageCached> {
     return (widget.width! * dpr).ceil().clamp(100, 1500);
   }
 
-  @override
   void _expand(BuildContext context) {
     showGeneralDialog<void>(
       context: context,
