@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:Bloomee/core/feed/feed_engine.dart';
 
 import 'package:Bloomee/blocs/explore/cubit/explore_cubits.dart';
 import 'package:Bloomee/blocs/internet_connectivity/cubit/connectivity_cubit.dart';
@@ -219,9 +220,17 @@ class _RecentlyShelf extends StatelessWidget {
         return Padding(
           padding: _trackShelfSpacing,
           child: HomeTrackShelf(
-            label: l10n.exploreRecently,
+            label: 'Quick Picks',
             queueTitle: 'Recently',
-            tracks: state.tracks,
+            tracks: ([...state.tracks]..sort((a, b) =>
+                    (FeedEngine.instance.profile.artistAffinity[
+                                b.artists.isNotEmpty ? b.artists.first.name : ''] ??
+                            0)
+                        .compareTo(FeedEngine.instance.profile.artistAffinity[
+                                a.artists.isNotEmpty ? a.artists.first.name : ''] ??
+                            0)))
+                .take(12)
+                .toList(),
             metrics: metrics,
             onLabelTap: () => Navigator.push(
               context,
