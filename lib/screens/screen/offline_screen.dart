@@ -107,7 +107,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
                         ..._filteredSongs.map((song) => SongCardWidget(
                               song: song,
                               showOptions: true,
-                              delDownBtn: true,
+                              delDownBtn: false,
                               onTap: () {
                                 final selectedIndex =
                                     state.downloaded.indexWhere(

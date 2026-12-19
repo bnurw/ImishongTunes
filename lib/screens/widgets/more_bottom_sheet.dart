@@ -280,6 +280,25 @@ class _TrackOptionsBottomSheet extends StatelessWidget {
                           );
                         },
                       ),
+                      if (!isLocal)
+                      BlocBuilder<DownloaderCubit, DownloaderState>(
+                        builder: (ctx, state) {
+                          final isDownloaded =
+                              ctx.read<DownloaderCubit>().isDownloaded(song.id);
+                          if (!isDownloaded) return const SizedBox.shrink();
+                          return _CompactTile(
+                            icon: MingCute.delete_2_line,
+                            title: l10n.menuDelete,
+                            iconColor: Colors.redAccent,
+                            onTap: (sheetCtx) {
+                              sheetCtx
+                                  .read<DownloaderCubit>()
+                                  .removeDownload(song);
+                              Navigator.pop(sheetCtx);
+                            },
+                          );
+                        },
+                      ),
                       if (hasWebUrl)
                       _CompactTile(
                         icon: MingCute.share_forward_line,
