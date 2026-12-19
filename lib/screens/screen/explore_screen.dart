@@ -295,8 +295,59 @@ class _HomeSections extends StatelessWidget {
           return _message(l10n.emptyRefreshingSource, MingCute.warning_line);
         }
         if (state.homeSectionsStatus == DetailStatus.error) {
-          return _message(
-              state.error ?? l10n.exploreFailedToLoad, MingCute.sweats_line);
+          return SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+              child: Column(
+                children: [
+                  SignBoardWidget(
+                      message: state.error ?? l10n.exploreFailedToLoad,
+                      icon: MingCute.sweats_line),
+                  const SizedBox(height: 18),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => bloc.add(GetHomeSections(
+                          pluginId: state.activePluginId,
+                          bypassCache: true)),
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 12),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFF3B5C), Color(0xFFFF6B81)],
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFFF3B5C)
+                                  .withValues(alpha: 0.35),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.refresh_rounded,
+                                color: Colors.white, size: 18),
+                            SizedBox(width: 8),
+                            Text('Retry',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
         }
         if (state.homeSectionsStatus == DetailStatus.loading) {
           return BlocBuilder<ConnectivityCubit, ConnectivityState>(
