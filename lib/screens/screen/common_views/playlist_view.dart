@@ -1,6 +1,7 @@
 import 'package:Bloomee/l10n/app_localizations.dart';
 import 'dart:ui';
 
+import 'package:Bloomee/blocs/downloader/cubit/downloader_cubit.dart';
 import 'package:Bloomee/blocs/media_player/bloomee_player_cubit.dart';
 import 'package:Bloomee/core/di/service_locator.dart';
 import 'package:Bloomee/core/events/global_event_bus.dart';
@@ -507,6 +508,9 @@ class _PlaylistHeaderContent extends StatelessWidget {
     );
   }
 
+  void _downloadAll(BuildContext context) =>
+      _downloadAllTracks(context, tracks, title);
+
   Widget _buildActions(BuildContext context, {required bool isCentered}) {
     return Wrap(
       alignment: isCentered ? WrapAlignment.center : WrapAlignment.start,
@@ -531,6 +535,12 @@ class _PlaylistHeaderContent extends StatelessWidget {
               : AppLocalizations.of(context)!.tooltipSaveToLibrary,
           onTap: onToggleSave,
         ),
+        _PremiumCircularButton(
+          icon: Icons.download_rounded,
+          isActive: false,
+          tooltip: AppLocalizations.of(context)!.dialogDownloadAll,
+          onTap: tracks.isEmpty ? () {} : () => _downloadAll(context),
+        ),
         if (url != null)
           _PremiumCircularButton(
             icon: MingCute.external_link_line,
@@ -545,6 +555,47 @@ class _PlaylistHeaderContent extends StatelessWidget {
       ],
     );
   }
+}
+
+Future<void> _downloadAllTracks(
+    BuildContext context, List<Track> tracks, String title) async {
+  final l10n = AppLocalizations.of(context)!;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: Default_Theme.themeColor,
+      title: Text(l10n.dialogDownloadPlaylist,
+          style: const TextStyle(color: Colors.white)),
+      content: Text(l10n.dialogDownloadPlaylistMessage(tracks.length, title),
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.7))),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.buttonCancel,
+                style:
+                    TextStyle(color: Colors.white.withValues(alpha: 0.7)))),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Default_Theme.accentColor2,
+            foregroundColor: Colors.white,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.dialogDownloadAll,
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  final downloader = context.read<DownloaderCubit>();
+  for (final track in tracks) {
+    try {
+      downloader.downloadSong(track, showSnackbar: false);
+    } catch (_) {}
+  }
+  SnackbarService.showMessage(l10n.snackbarSongsAddedToQueue(tracks.length));
 }
 
 class _PremiumPlayButton extends StatelessWidget {
