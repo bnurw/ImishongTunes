@@ -168,7 +168,8 @@ class _OfflineScreenState extends State<OfflineScreen> {
       BuildContext context, AppLocalizations l10n) {
     return SliverAppBar(
       floating: true,
-      pinned: true,
+      snap: true,
+      pinned: false,
       surfaceTintColor: Default_Theme.themeColor,
       backgroundColor: Default_Theme.themeColor,
       title: AnimatedSwitcher(
