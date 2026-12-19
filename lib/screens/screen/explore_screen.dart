@@ -278,11 +278,14 @@ class _HomeSections extends StatelessWidget {
 
         if (sections.isNotEmpty) {
           final pluginId = state.activePluginId ?? '';
+          // Infinite home feed: categories keep coming as the user
+          // scrolls; each shelf also loads more items sideways.
           return SliverList.builder(
-            itemCount: sections.length,
             itemBuilder: (context, i) => Padding(
               padding: _sectionSpacing,
-              child: _shelf(sections[i], pluginId, state),
+              child: _shelf(
+                  sections[i % sections.length], pluginId, state,
+                  cycle: i ~/ sections.length),
             ),
           );
         }
@@ -363,10 +366,11 @@ class _HomeSections extends StatelessWidget {
     );
   }
 
-  Widget _shelf(Section section, String pluginId, ContentState state) {
+  Widget _shelf(Section section, String pluginId, ContentState state,
+      {int cycle = 0}) {
     final moreLink = section.moreLink;
     return HomeMediaShelf(
-      key: ValueKey(section.id),
+      key: ValueKey('${section.id}-$cycle'),
       section: section,
       pluginId: pluginId,
       canLoadMore: moreLink != null,
@@ -487,12 +491,10 @@ class _BarIcon extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final Widget page;
-  final double size;
   const _BarIcon({
     required this.icon,
     required this.tooltip,
     required this.page,
-    this.size = 30,
   });
 
   @override
@@ -502,7 +504,7 @@ class _BarIcon extends StatelessWidget {
         constraints: const BoxConstraints(),
         onPressed: () =>
             Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
-        icon: Icon(icon, color: Default_Theme.primaryColor1, size: size),
+        icon: Icon(icon, color: Default_Theme.primaryColor1, size: 30),
       );
 }
 
