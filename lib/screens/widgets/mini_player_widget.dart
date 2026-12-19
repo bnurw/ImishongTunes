@@ -284,8 +284,13 @@ class _BlurredBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Positioned.fill(
-      child: RepaintBoundary(
-        child: AmbientArtworkTexture(imageUrl: imageUrl),
+      child: ClipRect(
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: RepaintBoundary(
+            child: AmbientArtworkTexture(imageUrl: imageUrl),
+          ),
+        ),
       ),
     );
   }
