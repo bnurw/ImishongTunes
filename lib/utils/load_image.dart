@@ -247,6 +247,7 @@ class _LoadImageCachedState extends State<LoadImageCached> {
                 imageUrl: widget.imageUrl,
                 fallbackUrl: widget.fallbackUrl,
                 fit: BoxFit.contain,
+                width: MediaQuery.sizeOf(dialogContext).width,
                 expandable: false,
               ),
             ),
