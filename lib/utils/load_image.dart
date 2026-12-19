@@ -2,6 +2,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -256,11 +257,24 @@ class _LoadImageCachedState extends State<LoadImageCached> {
   }
 
   Widget build(BuildContext context) {
-    final content = GestureDetector(
-      onLongPress: widget.expandable ? () => _expand(context) : null,
-      behavior: HitTestBehavior.opaque,
-      child: _buildImageContent(),
-    );
+    // 350ms long-press: wins over row/menu long-press (500ms) on the image
+    // itself, so preview opens instead of the options menu.
+    final content = widget.expandable
+        ? RawGestureDetector(
+            behavior: HitTestBehavior.opaque,
+            gestures: {
+              LongPressGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<
+                      LongPressGestureRecognizer>(
+                () => LongPressGestureRecognizer(
+                    duration: const Duration(milliseconds: 350)),
+                (recognizer) =>
+                    recognizer.onLongPress = () => _expand(context),
+              ),
+            },
+            child: _buildImageContent(),
+          )
+        : _buildImageContent();
 
     // Wrap with explicit size if provided — this is the key to deterministic rendering
     if (widget.width != null || widget.height != null) {
