@@ -82,7 +82,7 @@ class FeedMemory {
 /// Decides what is shown where. Pure, so every rule is unit-tested.
 abstract final class FeedRules {
   /// A fresh install sees no Home card on its first day.
-  static const homeGrace = Duration(days: 1);
+  static const homeGrace = Duration.zero;
 
   /// Inbox entries: targeted at this install and not dismissed, urgent
   /// first, otherwise in feed order (newest at the top of the file).
