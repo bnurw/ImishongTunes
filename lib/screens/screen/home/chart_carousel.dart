@@ -10,6 +10,8 @@ import 'package:Bloomee/plugins/blocs/plugin/plugin_bloc.dart';
 import 'package:Bloomee/plugins/blocs/plugin/plugin_state.dart';
 import 'package:Bloomee/screens/screen/chart/chart_view.dart';
 import 'package:Bloomee/screens/screen/home/home_layout.dart';
+import 'package:Bloomee/plugins/utils/media_id.dart';
+import 'package:Bloomee/src/rust/api/plugin/commands.dart';
 import 'package:Bloomee/src/rust/api/plugin/models.dart';
 import 'package:Bloomee/utils/load_image.dart';
 import 'package:flutter/material.dart';
@@ -96,6 +98,7 @@ class _ChartCarouselState extends State<ChartCarousel> {
               return Padding(
                 padding: const EdgeInsets.only(top: 20),
                 child: ChartCarouselView(
+                  pluginId: state.activePluginId ?? '',
                   charts: charts,
                   height: m.chartHeight,
                   viewportFraction: m.chartFraction,
@@ -121,6 +124,7 @@ class _ChartCarouselState extends State<ChartCarousel> {
 /// carousel is scrolled off screen, and while the app is minimised, in the
 /// tray or in the background.
 class ChartCarouselView extends StatefulWidget {
+  final String pluginId;
   final List<ChartSummary> charts;
   final double height;
   final double viewportFraction;
@@ -134,6 +138,7 @@ class ChartCarouselView extends StatefulWidget {
 
   const ChartCarouselView({
     super.key,
+    this.pluginId = '',
     required this.charts,
     required this.height,
     required this.viewportFraction,
@@ -314,6 +319,7 @@ class ChartCarouselViewState extends State<ChartCarouselView> {
                   final card = Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: _ChartCard(
+                      pluginId: widget.pluginId,
                       chart: chart,
                       onTap: () => widget.onOpen(chart),
                     ),
@@ -365,19 +371,76 @@ class ChartCarouselViewState extends State<ChartCarouselView> {
   }
 }
 
-/// Chart cover with its title over a dark fade (original design).
-class _ChartCard extends StatelessWidget {
+/// Chart cover with its title over a dark fade.
+///
+/// Chart plugins often return a generic logo (e.g. a plain "b") as the
+/// chart thumbnail. To show real artwork, the card fetches the chart's
+/// top item artwork once and displays that over the generic thumbnail.
+class _ChartCard extends StatefulWidget {
+  final String pluginId;
   final ChartSummary chart;
   final VoidCallback onTap;
-  const _ChartCard({required this.chart, required this.onTap});
+  const _ChartCard(
+      {required this.pluginId, required this.chart, required this.onTap});
+
+  @override
+  State<_ChartCard> createState() => _ChartCardState();
+}
+
+class _ChartCardState extends State<_ChartCard> {
+  static final Map<String, String> _artworkCache = {};
+  String? _artworkUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _artworkUrl = _artworkCache[widget.chart.id];
+    if (_artworkUrl == null && widget.pluginId.isNotEmpty) _fetchArtwork();
+  }
+
+  Future<void> _fetchArtwork() async {
+    try {
+      final response = await ServiceLocator.pluginService.execute(
+        pluginId: widget.pluginId,
+        request: PluginRequest.chartProvider(
+          ChartProviderCommand.getChartDetails(
+              id: localIdOf(widget.chart.id) ?? widget.chart.id),
+        ),
+      );
+      String? url;
+      response.whenOrNull(
+        chartDetails: (items) {
+          for (final item in items) {
+            final candidate = item.item.when(
+              track: (t) => t.thumbnail.urlHigh ?? t.thumbnail.url,
+              album: (a) => a.thumbnail?.urlHigh ?? a.thumbnail?.url ?? '',
+              artist: (a) => a.thumbnail?.urlHigh ?? a.thumbnail?.url ?? '',
+              playlist: (p) => p.thumbnail.urlHigh ?? p.thumbnail.url,
+            );
+            if (candidate.isNotEmpty) {
+              url = candidate;
+              break;
+            }
+          }
+        },
+      );
+      if (url != null && url!.isNotEmpty) {
+        _artworkCache[widget.chart.id] = url!;
+        if (mounted) setState(() => _artworkUrl = url);
+      }
+    } catch (_) {
+      // Keep the plugin thumbnail if artwork fetch fails.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final chart = widget.chart;
     final art = chart.thumbnail;
-    final url = art?.urlHigh ?? art?.url ?? art?.urlLow ?? '';
+    final url = _artworkUrl ?? art?.urlHigh ?? art?.url ?? art?.urlLow ?? '';
     return RepaintBoundary(
       child: GestureDetector(
-        onTap: onTap,
+        onTap: widget.onTap,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: ClipRRect(
