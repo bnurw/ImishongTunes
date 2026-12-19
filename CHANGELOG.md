@@ -1,8 +1,32 @@
 ## [3.1.3] - 2026-12-20
 
 ### Welcome to Imishong Tunes
-- **A new identity**: Bloomee is now Imishong Tunes — new name, new Coral Arcs logo, new About page. Built for Music. Made for You.
-- **Update notification**: When a new version is released, you will get an update notification inside the app. Download and install the update without leaving Imishong Tunes. If you cancel, the update will still be there next time — no need to download again.
+
+**A New Identity. A Better Music Experience.**
+
+Welcome to Imishong Tunes — formerly known as Bloomee.
+
+A fresh identity, a new Coral Arcs logo and a renewed vision. Everything you love about music, brought together in one place.
+
+**Discover What's New**
+
+Explore the latest features, improvements and fixes in this release.
+
+**Music Without Limits**
+
+Enjoy your local music library and expand your experience through our plugin-powered music ecosystem.
+
+**Your Music, Your Way**
+
+Play, download, organize and enjoy your favourite music online or offline.
+
+**Always Evolving**
+
+Get notified about new versions directly inside the app. Stay up to date with new features, improvements and fixes.
+
+**Built for Music. Made for You.**
+
+Welcome to the Imishong Tunes family.
 
 ### Added
 - **Long-press image preview**: Long-press any cover image to see it big with a blurred background. Tap anywhere to close.
