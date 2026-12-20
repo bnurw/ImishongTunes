@@ -1320,6 +1320,38 @@ class _SliverSearchResults extends StatelessWidget {
             ),
           ),
         if (tracks.isNotEmpty) ...[
+          // Smart search: taste-ranked, top result first.
+          Builder(builder: (context) {
+            tracks.sort((a, b) => (FeedEngine.instance.profile
+                        .artistAffinity[b.artists.isNotEmpty ? b.artists.first.name : ''] ??
+                    0)
+                .compareTo(FeedEngine.instance.profile.artistAffinity[
+                        a.artists.isNotEmpty ? a.artists.first.name : ''] ??
+                    0));
+            return const SizedBox.shrink();
+          }),
+          _sliverSectionHeader('Top Result'),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF3B5C).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: SongCardWidget(
+                  song: tracks.first,
+                  onTap: () => context
+                      .read<BloomeePlayerCubit>()
+                      .bloomeePlayer
+                      .updateQueueTracks([tracks.first], doPlay: true),
+                  onOptionsTap: () => showMoreBottomSheet(
+                      context, tracks.first,
+                      showSinglePlay: true),
+                ),
+              ),
+            ),
+          ),
           _sliverSectionHeader(AppLocalizations.of(context)!.searchTracks),
           SliverPadding(
             padding: const EdgeInsets.only(bottom: 12),
