@@ -10,6 +10,11 @@
 - **Built for Music. Made for You.** Welcome to the Imishong Tunes family.
 
 ### Added
+- **For You feed**: learns your taste on-device, no tracking, no cloud.
+- **Smart search**: Top Result ranked by your taste.
+- **Animated splash**: Coral Arcs rotating on a full coral screen.
+- **Artist download**: download top songs from the artist page.
+- **Notification algorithm**: relevant, quiet hours, no spam.
 - **Long-press image preview**: Long-press any cover image to see it big with a blurred background. Tap anywhere to close.
 - **Download All**: Download a full playlist or album with one button. The whole playlist stays in your Library, ready to play offline. When everything is downloaded, the button becomes an offline check.
 - **Lyrics, three ways**: Lyrics now come through three gates — plugin, LRCLIB and a backup source — so more songs show lyrics, including synced karaoke lyrics.
