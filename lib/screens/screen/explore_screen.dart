@@ -220,7 +220,7 @@ class _RecentlyShelf extends StatelessWidget {
         return Padding(
           padding: _trackShelfSpacing,
           child: HomeTrackShelf(
-            label: 'Quick Picks',
+            label: 'For You',
             queueTitle: 'Recently',
             tracks: ([...state.tracks]..sort((a, b) =>
                     (FeedEngine.instance.profile.artistAffinity[
@@ -289,13 +289,22 @@ class _HomeSections extends StatelessWidget {
           final pluginId = state.activePluginId ?? '';
           // Infinite home feed: categories keep coming as the user
           // scrolls; each shelf also loads more items sideways.
+          // Infinite scroll without repeating the same order:
+          // each cycle shuffles sections deterministically.
+          final order = List<int>.generate(sections.length, (i) => i);
           return SliverList.builder(
-            itemBuilder: (context, i) => Padding(
-              padding: _sectionSpacing,
-              child: _shelf(
-                  sections[i % sections.length], pluginId, state,
-                  cycle: i ~/ sections.length),
-            ),
+            itemBuilder: (context, i) {
+              final cycle = i ~/ sections.length;
+              final shuffled = [...order]
+                ..sort((a, b) => ((a * 31 + cycle * 17) % 97)
+                    .compareTo((b * 31 + cycle * 17) % 97));
+              return Padding(
+                padding: _sectionSpacing,
+                child: _shelf(
+                    sections[shuffled[i % sections.length]], pluginId, state,
+                    cycle: cycle),
+              );
+            },
           );
         }
 
