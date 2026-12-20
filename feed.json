@@ -1,5 +1,18 @@
 [
   {
+    "id": "algo-2026-12-20",
+    "kind": "announcement",
+    "home": true,
+    "title": {
+      "en": "Smarter For You is here",
+      "bn": "Smarter For You এসেছে"
+    },
+    "body": {
+      "en": "Your feed now learns your taste on-device. No tracking, no cloud.",
+      "bn": "আপনার feed এখন phone-এই taste শেখে। No tracking, no cloud."
+    }
+  },
+  {
     "id": "v3-1-3-4",
     "kind": "announcement",
     "home": true,
