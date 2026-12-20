@@ -27,7 +27,7 @@ class LyricsCubit extends Cubit<LyricsState> {
   final CrossPluginResolver _resolver;
   StreamSubscription? _mediaItemSubscription;
 
-  static const double _kLyricsSearchMinConfidence = 0.56;
+  static const double _kLyricsSearchMinConfidence = 0.42;
   int _requestSerial = 0;
 
   /// Tracks whose lyrics were not found online, with the time of the miss.
