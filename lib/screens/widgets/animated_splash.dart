@@ -31,7 +31,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
   Widget build(BuildContext context) {
     if (!_show) return widget.child;
     return Material(
-      color: Colors.white,
+      color: const Color(0xFFFF3B5C),
       child: Center(
         child: AnimatedBuilder(
           animation: _c,
