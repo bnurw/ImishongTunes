@@ -95,7 +95,6 @@ class _ImishongPlaceholderState extends State<_ImishongPlaceholder>
               builder: (_, __) => CustomPaint(
                   painter: _ArcsPainter(_c.value), size: Size.infinite),
             ),
-            ),
           ],
         ),
       ),
