@@ -305,7 +305,7 @@ class _LoadImageCachedState extends State<LoadImageCached> {
                   GestureRecognizerFactoryWithHandlers<
                       LongPressGestureRecognizer>(
                 () => LongPressGestureRecognizer(
-                    duration: const Duration(milliseconds: 350)),
+                    duration: const Duration(milliseconds: 250)),
                 (recognizer) =>
                     recognizer.onLongPress = () => _expand(context),
               ),
