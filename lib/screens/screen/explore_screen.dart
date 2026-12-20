@@ -180,6 +180,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 backgroundColor: Default_Theme.themeColor,
                 onRefresh: _refresh,
                 child: CustomScrollView(
+                  controller: PrimaryScrollController.of(context),
                   key: const PageStorageKey('home-scroll'),
                   physics: const AlwaysScrollableScrollPhysics(
                       parent: ClampingScrollPhysics()),
