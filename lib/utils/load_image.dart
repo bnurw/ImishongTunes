@@ -68,19 +68,37 @@ Widget _lazyLoadingPlaceholder(BoxFit fit) {
   return const _ImishongPlaceholder();
 }
 
-class _ImishongPlaceholder extends StatelessWidget {
+class _ImishongPlaceholder extends StatefulWidget {
   const _ImishongPlaceholder();
+  @override
+  State<_ImishongPlaceholder> createState() => _ImishongPlaceholderState();
+}
 
+class _ImishongPlaceholderState extends State<_ImishongPlaceholder>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1200));
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xFFFF3B5C),
-      child: CustomPaint(painter: _ArcsPainter(), size: Size.infinite),
+    return GestureDetector(
+      onTap: () => _c.forward(from: 0),
+      child: Container(
+        color: const Color(0xFFFF3B5C),
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, __) => CustomPaint(
+              painter: _ArcsPainter(_c.value), size: Size.infinite),
+        ),
+      ),
     );
   }
 }
 
 class _ArcsPainter extends CustomPainter {
+  final double t;
+  _ArcsPainter([this.t = 0]);
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -92,12 +110,12 @@ class _ArcsPainter extends CustomPainter {
     for (var i = 0; i < 3; i++) {
       final r = size.shortestSide * (0.13 + i * 0.11);
       canvas.drawArc(
-          Rect.fromCircle(center: center, radius: r), 2.36, 3.46, false, paint);
+          Rect.fromCircle(center: center, radius: r), 2.36 + (i.isEven ? 1 : -1) * t * 6.283, 3.46, false, paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ArcsPainter oldDelegate) => oldDelegate.t != t;
 }
 
 Widget _buildLocalFileImage({
