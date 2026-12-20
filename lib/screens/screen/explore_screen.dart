@@ -216,7 +216,7 @@ class _RecentlyShelf extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<RecentlyCubit, RecentlyCubitState>(
       builder: (context, state) {
-        if (state.tracks.isEmpty) return const SizedBox.shrink();
+        if (state.tracks.length < 5) return const SizedBox.shrink(); // For You only after taste is understood
         return Padding(
           padding: _trackShelfSpacing,
           child: HomeTrackShelf(
