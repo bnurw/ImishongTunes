@@ -95,18 +95,6 @@ class _ImishongPlaceholderState extends State<_ImishongPlaceholder>
               builder: (_, __) => CustomPaint(
                   painter: _ArcsPainter(_c.value), size: Size.infinite),
             ),
-            const Positioned(
-              left: 4, right: 4, bottom: 6,
-              child: Text(
-                'Content not loaded yet',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600),
-              ),
             ),
           ],
         ),
