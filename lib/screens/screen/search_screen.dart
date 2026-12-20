@@ -1320,16 +1320,6 @@ class _SliverSearchResults extends StatelessWidget {
             ),
           ),
         if (tracks.isNotEmpty) ...[
-          // Smart search: taste-ranked, top result first.
-          Builder(builder: (context) {
-            tracks.sort((a, b) => (FeedEngine.instance.profile
-                        .artistAffinity[b.artists.isNotEmpty ? b.artists.first.name : ''] ??
-                    0)
-                .compareTo(FeedEngine.instance.profile.artistAffinity[
-                        a.artists.isNotEmpty ? a.artists.first.name : ''] ??
-                    0));
-            return const SizedBox.shrink();
-          }),
           _sliverSectionHeader('Top Result'),
           SliverToBoxAdapter(
             child: Padding(
