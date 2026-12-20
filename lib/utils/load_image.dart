@@ -86,10 +86,28 @@ class _ImishongPlaceholderState extends State<_ImishongPlaceholder>
       onTap: () => _c.forward(from: 0),
       child: Container(
         color: const Color(0xFFFF3B5C),
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, __) => CustomPaint(
-              painter: _ArcsPainter(_c.value), size: Size.infinite),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedBuilder(
+              animation: _c,
+              builder: (_, __) => CustomPaint(
+                  painter: _ArcsPainter(_c.value), size: Size.infinite),
+            ),
+            const Positioned(
+              left: 4, right: 4, bottom: 6,
+              child: Text(
+                'Content not loaded yet',
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
         ),
       ),
     );
