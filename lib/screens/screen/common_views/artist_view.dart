@@ -1,4 +1,5 @@
 import 'package:Bloomee/l10n/app_localizations.dart';
+import 'package:Bloomee/blocs/downloader/downloader_cubit.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:ui';
 
@@ -709,6 +710,19 @@ class _ArtistHeaderContent extends StatelessWidget {
               ? AppLocalizations.of(context)!.tooltipRemoveFromLibrary
               : AppLocalizations.of(context)!.tooltipSaveToLibrary,
           onTap: onToggleSave,
+        ),
+        _PremiumCircularButton(
+          icon: Icons.download_rounded,
+          color: Default_Theme.primaryColor1,
+          isActive: false,
+          tooltip: 'Download top songs',
+          onTap: () {
+            for (final t in topTracks) {
+              context.read<DownloaderCubit>().downloadSong(t, showSnackbar: false);
+            }
+            SnackbarService.showMessage(
+                'Downloading ${topTracks.length} songs');
+          },
         ),
         if (url != null)
           _PremiumCircularButton(
