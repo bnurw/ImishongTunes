@@ -1,5 +1,5 @@
 import 'package:Bloomee/l10n/app_localizations.dart';
-import 'package:Bloomee/blocs/downloader/downloader_cubit.dart';
+import 'package:Bloomee/blocs/downloader/cubit/downloader_cubit.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:ui';
 
