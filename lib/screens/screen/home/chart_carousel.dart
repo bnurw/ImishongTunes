@@ -15,6 +15,7 @@ import 'package:Bloomee/src/rust/api/plugin/commands.dart';
 import 'package:Bloomee/src/rust/api/plugin/models.dart';
 import 'package:Bloomee/utils/load_image.dart';
 import 'package:flutter/material.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
 
@@ -79,24 +80,12 @@ class _ChartCarouselState extends State<ChartCarousel> {
         builder: (context, state) {
           if (state.charts.isEmpty) {
             // Keep the space while charts load so the page doesn't jump.
-            if (state.chartsStatus == ChartStatus.loading) {
-              return Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: _CarouselSkeleton(metrics: m),
-              );
-            }
-            if (state.chartsStatus == ChartStatus.error) {
-              return Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: Center(
-                  child: _PremiumRetryButton(
-                    onPressed: () =>
-                        _load(context.read<PluginBloc>().state),
-                  ),
-                ),
-              );
-            }
-            return const SizedBox.shrink();
+            return state.chartsStatus == ChartStatus.loading
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: _CarouselSkeleton(metrics: m),
+                  )
+                : const SizedBox.shrink();
           }
           return BlocSelector<SettingsCubit, SettingsState, (bool, Map)>(
             selector: (s) => (s.autoSlideCharts, s.chartMap),
@@ -105,7 +94,20 @@ class _ChartCarouselState extends State<ChartCarousel> {
               final charts = [
                 for (final c in state.charts)
                   if (shown[c.title] ?? true) c,
-              ];
+              ]..sort((a, b) {
+                  final p = FeedEngine.instance.profile;
+                  double score(String t) {
+                    final l = t.toLowerCase();
+                    var v = 0.0;
+                    if (l.contains('hot') || l.contains('streaming')) v += 2;
+                    if (l.contains('album')) v += p.artistAffinity.length * 0.1;
+                    for (final a in p.artistAffinity.keys) {
+                      if (l.contains(a.toLowerCase())) v += 3;
+                    }
+                    return v;
+                  }
+                  return score(b.title).compareTo(score(a.title));
+                });
               if (charts.isEmpty) return const SizedBox.shrink();
               return Padding(
                 padding: const EdgeInsets.only(top: 20),
@@ -564,52 +566,6 @@ class _CarouselSkeleton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: HomeSkeleton(
               width: page, height: metrics.chartHeight, radius: 16),
-        ),
-      ),
-    );
-  }
-}
-
-
-/// Premium coral pill retry, matching the Imishong Tunes identity.
-class _PremiumRetryButton extends StatelessWidget {
-  final VoidCallback onPressed;
-  const _PremiumRetryButton({required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFF3B5C), Color(0xFFFF6B81)],
-            ),
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFFF3B5C).withValues(alpha: 0.35),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.refresh_rounded, color: Colors.white, size: 18),
-              SizedBox(width: 8),
-              Text('Retry',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600)),
-            ],
-          ),
         ),
       ),
     );
