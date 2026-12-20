@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:Bloomee/blocs/downloader/cubit/downloader_cubit.dart';
 
 import 'package:Bloomee/blocs/settings_cubit/cubit/settings_cubit.dart';
 import 'package:Bloomee/services/player/stream_quality_selector.dart';
