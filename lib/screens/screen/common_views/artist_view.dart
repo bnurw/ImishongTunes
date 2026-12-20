@@ -322,9 +322,32 @@ class _ArtistViewState extends State<ArtistView> {
       builder: (context, state) {
         if (state.artistDetailStatus == DetailStatus.error) {
           return Center(
-            child: Text(
-              state.error ?? AppLocalizations.of(context)!.artistLoadFailed,
-              style: const TextStyle(color: Default_Theme.primaryColor1),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.cloud_off_rounded,
+                      size: 48, color: Color(0xFFFF3B5C)),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Content could not be loaded',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        color: Default_Theme.primaryColor1,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Check your connection and try again.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        color: Default_Theme.primaryColor1
+                            .withValues(alpha: 0.7)),
+                  ),
+                ],
+              ),
             ),
           );
         }
