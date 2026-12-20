@@ -1,4 +1,5 @@
 import 'package:Bloomee/services/backup/incoming_backup_service.dart';
+import 'package:Bloomee/screens/widgets/animated_splash.dart';
 import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/screens/widgets/startup_failure_app.dart';
 import 'dart:async';
@@ -149,7 +150,7 @@ Future<void> main(List<String> arguments) async {
     await setupPlayerCubit();
     unawaited(DiscordService.initialize());
     unawaited(DesktopWindow.attach());
-    runApp(WindowFrame(child: MyApp(initialFiles: arguments)));
+    runApp(WindowFrame(child: AnimatedSplash(child: MyApp(initialFiles: arguments))));
   } catch (error, stack) {
     debugPrint('Application startup failed: $error\n$stack');
     runApp(WindowFrame(child: StartupFailureApp(details: '$error')));
