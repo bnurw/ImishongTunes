@@ -298,7 +298,14 @@ class HorizontalNavBar extends StatelessWidget {
           );
         }),
         selectedIndex: navigationShell.currentIndex,
-        onTabChange: navigationShell.goBranch,
+        onTabChange: (index) {
+          if (index == 0 && navigationShell.currentIndex == 0) {
+            PrimaryScrollController.of(context).animateTo(0,
+                duration: const Duration(milliseconds: 450),
+                curve: Curves.easeOutCubic);
+          }
+          navigationShell.goBranch(index);
+        },
       );
     });
   }
