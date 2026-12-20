@@ -107,7 +107,7 @@ class _MiniPlayerCardState extends State<MiniPlayerCard>
 
   void _onSnapTick() {
     setState(() {
-      _dragOffset = lerpDouble(
+      _dragOffset = ui.lerpDouble(
         _snapStartOffset,
         0,
         Curves.easeOutCubic.transform(_snapController.value),
