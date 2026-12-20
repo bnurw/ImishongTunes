@@ -77,7 +77,8 @@ class _ImishongPlaceholder extends StatefulWidget {
 class _ImishongPlaceholderState extends State<_ImishongPlaceholder>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1200));
+      vsync: this, duration: const Duration(milliseconds: 1600))
+    ..repeat();
   @override
   void dispose() { _c.dispose(); super.dispose(); }
   @override
