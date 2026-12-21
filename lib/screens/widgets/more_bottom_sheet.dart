@@ -191,16 +191,30 @@ class _TrackOptionsBottomSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                       ],
-                      _CompactTile(
-                        icon: MingCute.heart_line,
-                        title: l10n.playerAddToFavorites,
-                        onTap: (ctx) {
-                          ctx
-                              .read<LibraryItemsCubit>()
-                              .setTrackLiked(song, true);
-                          Navigator.pop(ctx);
-                          SnackbarService.showMessage(
-                              l10n.snackbarAddedToLiked(song.title));
+                      FutureBuilder<Set<String>>(
+                        future: context
+                            .read<LibraryItemsCubit>()
+                            .getPlaylistsContainingTrack(song.id),
+                        builder: (context, snap) {
+                          final liked = (snap.data ?? {})
+                              .any((n) => n.toLowerCase().contains('liked') || n.toLowerCase().contains('favorite'));
+                          return _CompactTile(
+                            icon: liked
+                                ? MingCute.heart_fill
+                                : MingCute.heart_line,
+                            title: liked
+                                ? 'Remove from Favorites'
+                                : l10n.playerAddToFavorites,
+                            onTap: (ctx) {
+                              ctx
+                                  .read<LibraryItemsCubit>()
+                                  .setTrackLiked(song, !liked);
+                              Navigator.pop(ctx);
+                              SnackbarService.showMessage(liked
+                                  ? 'Removed from Favorites'
+                                  : l10n.snackbarAddedToLiked(song.title));
+                            },
+                          );
                         },
                       ),
                       _CompactTile(
