@@ -117,7 +117,7 @@ jobs:
               APK="build/app/outputs/flutter-apk/app-release.apk"
             fi
             "$BUILD_TOOLS/apksigner" verify "$APK"
-            cp "$APK" "dist/bloomee_tunes_android_v${VERSION}+${GITHUB_RUN_NUMBER}_${ABI}.apk"
+            cp "$APK" "dist/imishong_tunes_android_v${VERSION}+${GITHUB_RUN_NUMBER}_${ABI}.apk"
           done
           printf '%s\n' "$GITHUB_RUN_NUMBER" > dist/build-number.txt
 
@@ -281,7 +281,7 @@ jobs:
       - name: Check Release Artifacts
         run: |
           for ABI in universal armeabi-v7a arm64-v8a x86_64; do
-            test -s "dist/bloomee_tunes_android_v${VERSION}+${GITHUB_RUN_NUMBER}_${ABI}.apk"
+            test -s "dist/imishong_tunes_android_v${VERSION}+${GITHUB_RUN_NUMBER}_${ABI}.apk"
           done
           test -s "dist/bloomee_tunes_windows_x64_v${VERSION}+${GITHUB_RUN_NUMBER}.zip"
           test -s "dist/bloomee_tunes_linux_x64_v${VERSION}+${GITHUB_RUN_NUMBER}.tar.gz"
@@ -295,6 +295,6 @@ jobs:
           tag: v${{ env.VERSION }}+${{ github.run_number }}
           commit: ${{ github.sha }}
           token: ${{ secrets.SECRET_KEY || github.token }}
-          prerelease: true
+          prerelease: false
           allowUpdates: true
           omitBodyDuringUpdate: true
