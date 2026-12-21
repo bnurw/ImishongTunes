@@ -109,7 +109,7 @@ enum PlayTier { earlySkip, weakPlay, qualifiedPlay, completeOrReplay }
 PlayTier playTier({required int listenedSec, required int durationSec}) {
   if (durationSec <= 0) return PlayTier.weakPlay;
   final ratio = listenedSec / durationSec;
-  if (ratio >= 0.8) return PlayTier.completeOrReplay;
+  if (ratio >= 0.8 && durationSec >= 30) return PlayTier.completeOrReplay;
   if (durationSec < 60) {
     if (ratio >= 0.5 && durationSec >= 30) return PlayTier.qualifiedPlay;
     if (ratio >= 0.4) return PlayTier.weakPlay;
