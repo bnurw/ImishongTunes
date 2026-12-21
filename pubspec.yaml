@@ -39,7 +39,6 @@ dependencies:
     version: ^3.4.1
 
   path_provider: ^2.1.0
-  open_filex: ^4.7.0
   ffi: ^2.1.0
   path: ^1.9.0
   modal_bottom_sheet: ^3.0.0
@@ -101,8 +100,8 @@ flutter_launcher_icons:
   android: true
   ios: true
   adaptive_icon_background: "assets/icons/bloomee_light_gradient.png"
-  adaptive_icon_foreground: "assets/icons/BloomeeTunes4ZoomedOut2.png"
-  image_path: "assets/icons/BloomeeLogoFG.png"
+  adaptive_icon_foreground: "assets/icons/imishong-tunes-logo.svg"
+  image_path: "assets/icons/imishong_tunes_symbol.svg"
   min_sdk_android: 21 # android min sdk min:16, default 21
 
   macos:
@@ -122,7 +121,7 @@ flutter:
   assets:
     - assets/icons/bloomee_new_logo_c.png
     - assets/icons/lazy_loading.png
-    - assets/icons/BloomeeLogoFG.png
+    - assets/icons/imishong_tunes_symbol.svg
     - assets/icons/BloomeeLogo4.png
     - assets/tray/
     
