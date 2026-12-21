@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
+import 'package:Bloomee/core/feed/taste_profile.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -215,6 +217,17 @@ class _TrackOptionsBottomSheet extends StatelessWidget {
                                   : l10n.snackbarAddedToLiked(song.title));
                             },
                           );
+                        },
+                      ),
+                      _CompactTile(
+                        icon: MingCute.eye_close_line,
+                        title: 'Not Interested',
+                        onTap: (ctx) {
+                          FeedEngine.instance.signal(
+                              SignalType.notInterested, song.id,
+                              song.artists.isNotEmpty ? song.artists.first.name : '');
+                          Navigator.pop(ctx);
+                          SnackbarService.showMessage('Got it, less like this');
                         },
                       ),
                       _CompactTile(
