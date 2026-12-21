@@ -84,7 +84,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('About remains scrollable on small screens', (tester) async {
+  testWidgets(
+      'About remains scrollable on small screens and animation does not rebuild painters',
+      (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 520);
     addTearDown(tester.view.resetPhysicalSize);
@@ -92,9 +94,22 @@ void main() {
     await tester.pumpWidget(_app(const About()));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(find.text('Imishong Tunes'), findsWidgets);
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    final wave = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is WaveformPainter);
+    final particles = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is ParticlePainter);
+    final wavePainter = tester.widget<CustomPaint>(wave).painter;
+    final particlePainter = tester.widget<CustomPaint>(particles).painter;
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(identical(tester.widget<CustomPaint>(wave).painter, wavePainter),
+        isTrue);
+    expect(
+        identical(
+            tester.widget<CustomPaint>(particles).painter, particlePainter),
+        isTrue);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
     await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('v3.1.3+0').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
