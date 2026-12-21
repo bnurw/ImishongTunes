@@ -103,3 +103,29 @@ int chooseConfigVersion(ConfigQuality baseline, ConfigQuality candidate) {
       ? candidate.version
       : baseline.version;
 }
+
+enum PlayTier { earlySkip, weakPlay, qualifiedPlay, completeOrReplay }
+
+PlayTier playTier({required int listenedSec, required int durationSec}) {
+  if (durationSec <= 0) return PlayTier.weakPlay;
+  final ratio = listenedSec / durationSec;
+  if (ratio >= 0.8) return PlayTier.completeOrReplay;
+  if (durationSec < 60) {
+    if (ratio >= 0.5 && durationSec >= 30) return PlayTier.qualifiedPlay;
+    if (ratio >= 0.4) return PlayTier.weakPlay;
+  } else {
+    if (listenedSec >= 30 && ratio >= 0.25) return PlayTier.qualifiedPlay;
+    if (listenedSec >= 15) return PlayTier.weakPlay;
+  }
+  if (listenedSec <= 10) return PlayTier.earlySkip;
+  return PlayTier.weakPlay;
+}
+
+double artistMultiplier(int alreadyOnShelf) =>
+    alreadyOnShelf == 0 ? 1.0 : alreadyOnShelf == 1 ? 0.70 : 0.25;
+
+bool isObjectiveChart(String shelf) =>
+    shelf == 'Billboard' || shelf == 'Trending Now' || shelf == 'Top Searches Today';
+
+bool moodCoherent(String sessionMood, String trackGenre) =>
+    sessionMood.isEmpty || trackGenre.toLowerCase().contains(sessionMood.toLowerCase());
