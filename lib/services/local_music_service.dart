@@ -145,6 +145,13 @@ class LocalMusicService {
         if (file == null) continue;
 
         final filePath = file.path;
+        // Skip app downloads: they belong to Offline, not Local.
+        final dl = await _playlistDao
+            .loadPlaylist(SettingKeys.downloadPlaylist);
+        if (dl.tracks.any((t) =>
+            t.title == p.basenameWithoutExtension(filePath))) {
+          continue;
+        }
         final mediaId = buildMobileLocalMediaId(asset.id);
         scannedMediaIds.add(mediaId);
 
