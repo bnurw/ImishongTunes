@@ -194,7 +194,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path dist -Force | Out-Null
-          Rename-Item -Path build/windows/x64/runner/Release/bloomee.exe -NewName Bloomee.exe
+          Rename-Item -Path build/windows/x64/runner/Release/imishong_tunes.exe -NewName Bloomee.exe
           $archive = "dist/bloomee_tunes_windows_x64_v$env:VERSION+$env:GITHUB_RUN_NUMBER.zip"
           Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath $archive
 
