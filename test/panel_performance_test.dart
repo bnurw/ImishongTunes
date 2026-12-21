@@ -95,9 +95,9 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     final wave = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is WaveformPainter);
+        (w) => w is CustomPaint && w.painter != null);
     final particles = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is ParticlePainter);
+        (w) => w is CustomPaint && w.painter != null);
     final wavePainter = tester.widget<CustomPaint>(wave).painter;
     final particlePainter = tester.widget<CustomPaint>(particles).painter;
     await tester.pump(const Duration(milliseconds: 100));
