@@ -10,6 +10,7 @@ import 'package:Bloomee/screens/screen/common_views/playlist_view.dart';
 import 'package:Bloomee/screens/screen/home/home_layout.dart';
 import 'package:Bloomee/utils/load_image.dart';
 import 'package:flutter/material.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
 
@@ -80,7 +81,18 @@ class _HomeMediaShelfState extends State<HomeMediaShelf> {
 
   @override
   Widget build(BuildContext context) {
-    final items = widget.section.items;
+    final items = [...widget.section.items]..sort((a, b) {
+        final p = FeedEngine.instance.profile;
+        double score(dynamic it) {
+          var v = 0.0;
+          final t = it.toString().toLowerCase();
+          for (final e in p.artistAffinity.entries) {
+            if (t.contains(e.key.toLowerCase())) v += e.value;
+          }
+          return v;
+        }
+        return score(b).compareTo(score(a));
+      });
     final count = items.length + (widget.isLoadingMore ? 1 : 0);
     final buttons = HomeMetrics.showsScrollButtons;
     return Column(
