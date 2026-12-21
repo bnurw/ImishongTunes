@@ -26,6 +26,16 @@ class LyricsDAO {
     return lyricsDBToLyrics(row);
   }
 
+  Future<Lyrics?> getLyricsByTitle(String title, String artist) async {
+    final isar = await _db;
+    final row = await isar.lyricsDBs
+        .filter()
+        .titleEqualTo(title)
+        .artistEqualTo(artist)
+        .findFirst();
+    return lyricsDBToLyrics(row);
+  }
+
   /// Delete the cached lyrics entry for [mediaID].
   Future<void> removeLyricsById(String mediaID) async {
     final isar = await _db;

@@ -76,12 +76,14 @@ class LyricsCubit extends Cubit<LyricsState> {
     Lyrics? cached;
     try {
       cached = await _lyricsDao.getLyrics(track.id);
+      cached ??= await _lyricsDao.getLyricsByTitle(
+          track.title, track.artists.isNotEmpty ? track.artists.first.name : '');
     } catch (error) {
       log('Could not read cached lyrics: $error', name: 'LyricsCubit');
     }
     if (_isStale(requestId)) return;
 
-    if (cached != null && cached.mediaID == track.id) {
+    if (cached != null) {
       emit(LyricsLoaded(cached, track));
       log('Lyrics loaded for ID: ${track.id} [Offline]', name: 'LyricsCubit');
       return;
@@ -562,7 +564,7 @@ class LyricsCubit extends Cubit<LyricsState> {
     try {
       final enabled =
           await _settingsDao.getSettingBool(SettingKeys.autoSaveLyrics);
-      if ((enabled ?? false)) {
+      if ((enabled ?? true)) {
         await _lyricsDao.putLyrics(lyrics);
         log('Lyrics saved for ID: ${lyrics.mediaID}', name: 'LyricsCubit');
       }
