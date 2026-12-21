@@ -194,8 +194,8 @@ flutter:
 # fourth part to be 0).
 msix_config:
   display_name: Bloomee
-  publisher_display_name: BloomeeX
-  identity_name: BloomeeX.BloomeeTunes
+  publisher_display_name: Imishong
+  identity_name: ImishongTunes
   publisher: CN=D8C27799-3849-4699-88A1-CF0F0D632062
   logo_path: assets/icons/bloomee_new_logo_c.png
   capabilities: internetClient
