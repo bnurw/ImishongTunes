@@ -36,3 +36,19 @@ List<SongMood> suggestedMoods(String title, String artist) {
   }
   return out;
 }
+
+/// Custom category typed by a user, matched to a known mood when close,
+/// otherwise kept as a new category candidate.
+String normalizeCategory(String raw) =>
+    raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+SongMood? matchCategory(String raw) {
+  final c = normalizeCategory(raw);
+  for (final m in SongMood.values) {
+    if (c == m.name || c.contains(m.name)) return m;
+  }
+  if (c.contains('dukkho') || c.contains('kosto')) return SongMood.sad;
+  if (c.contains('prem') || c.contains('bhalobasha')) return SongMood.romantic;
+  if (c.contains('nach') || c.contains('dance')) return SongMood.party;
+  return null; // new category candidate
+}
