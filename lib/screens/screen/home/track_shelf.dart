@@ -138,37 +138,3 @@ class _HomeTrackShelfState extends State<HomeTrackShelf> {
   }
 }
 
-/// Settles on whole columns after a swipe, so a column never rests half
-/// cut at the left edge.
-class _ColumnSnapPhysics extends ScrollPhysics {
-  final double extent;
-  const _ColumnSnapPhysics({required this.extent, super.parent});
-
-  @override
-  _ColumnSnapPhysics applyTo(ScrollPhysics? ancestor) =>
-      _ColumnSnapPhysics(extent: extent, parent: buildParent(ancestor));
-
-  @override
-  Simulation? createBallisticSimulation(
-      ScrollMetrics position, double velocity) {
-    if ((velocity <= 0 && position.pixels <= position.minScrollExtent) ||
-        (velocity >= 0 && position.pixels >= position.maxScrollExtent)) {
-      return super.createBallisticSimulation(position, velocity);
-    }
-    final tolerance = toleranceFor(position);
-    var page = position.pixels / extent;
-    if (velocity < -tolerance.velocity) {
-      page -= 0.5;
-    } else if (velocity > tolerance.velocity) {
-      page += 0.5;
-    }
-    final target = (page.round() * extent)
-        .clamp(position.minScrollExtent, position.maxScrollExtent);
-    if (target == position.pixels) return null;
-    return ScrollSpringSimulation(spring, position.pixels, target, velocity,
-        tolerance: tolerance);
-  }
-
-  @override
-  bool get allowImplicitScrolling => false;
-}
