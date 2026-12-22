@@ -179,7 +179,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 onRefresh: _refresh,
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(
-                      parent: ClampingScrollPhysics()),
+                      parent: BouncingScrollPhysics()),
                   slivers: [
                     const CustomDiscoverBar(),
                     const SliverToBoxAdapter(child: HomeFeedCard()),
