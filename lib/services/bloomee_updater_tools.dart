@@ -135,8 +135,6 @@ Future<Map<String, dynamic>> _checkForUpdates() async {
     } catch (e) {
       log('GitHub check failed: $e', name: 'UpdaterTools');
       {
-        final e2 = e;
-        log('SourceForge check failed: $e2', name: 'UpdaterTools');
         // Final fallback: return structured failure map with current info
         try {
           final packageInfo = await PackageInfo.fromPlatform();

@@ -164,28 +164,6 @@ Seamlessly mix your **local device music** with an infinite universe of streams 
 
 ---
 
-## 💖 Support the Development
-
-Imishong Tunes is a premium, ad-free music experience. Licensed under GPL-2.0 — see the LICENSE file.
-
-Every contribution, big or small, keeps the music playing. ☕🎶
-
-<div align="center">
-
-<p align="center">
-  <a href="https://liberapay.com/hemantkarya/donate">
-    <img alt="Donate using Liberapay" src="https://liberapay.com/assets/widgets/donate.svg">
-  </a>
-</p>
-<p align="center">
-  <img alt="Liberapay receives" src="https://img.shields.io/liberapay/receives/hemantkarya?style=for-the-badge">
-  <img alt="Liberapay patrons" src="https://img.shields.io/liberapay/patrons/hemantkarya?style=for-the-badge">
-</p>
-
-</div>
-
----
-
 ## 🤝 Contribute to Imishong Tunes
 
 **Every note counts!** Whether you're a seasoned developer or a beginner (I am relatively new to Flutter myself!), your pull requests, bug reports, and feature suggestions are highly appreciated.
@@ -205,14 +183,11 @@ Contributing to Imishong Tunes is a great way to learn **Flutter, clean architec
 
 ## 📫 Get in Touch
 
-Have questions, feedback, or just want to say hi? Connect with me here:
+Have questions, feedback, or a bug to report? Open an issue on GitHub:
 
 <div align="center">
 
-<a href="https://www.linkedin.com/in/iamhemantindia/"><img alt="LinkedIn" src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white"/></a>
-<a href="https://x.com/iamhemantindia/"><img alt="X" src="https://img.shields.io/badge/X-000000?style=for-the-badge&logo=x&logoColor=white"/></a>
-<a href="https://instagram.com/iamhemantindia/"><img alt="Instagram" src="https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white"/></a>
-<a href="mailto:iamhemantindia@protonmail.com"><img alt="ProtonMail" src="https://img.shields.io/badge/ProtonMail-6D4AFF?style=for-the-badge&logo=protonmail&logoColor=white"/></a>
+<a href="https://github.com/bnurw/ImishongTunes/issues"><img alt="GitHub Issues" src="https://img.shields.io/badge/GitHub-Issues-100000?style=for-the-badge&logo=github&logoColor=white"/></a>
 
 <br>
 <br>
