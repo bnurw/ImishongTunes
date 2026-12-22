@@ -42,7 +42,9 @@ class ContentClassifier {
 
     final trustedSource = source == 'ytmusic' ||
         (channel != null && channel.trim().endsWith('- Topic'));
-    if (trustedSource && type != ContentType.jukebox && type != ContentType.playlist) {
+    // Trusted music source wins over duration guesses, but never over
+    // explicit jukebox/playlist wording in the title.
+    if (trustedSource && !_playlistWords.hasMatch(lower)) {
       type = ContentType.track;
       confidence = 0.95;
     }
