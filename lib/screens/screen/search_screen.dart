@@ -301,6 +301,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           _ContentSliver(
                             contentBloc: _contentBloc,
                             activePluginNotifier: _activePluginIdNotifier,
+                            onSearch: _doSearch,
                           ),
                       ],
                     );
