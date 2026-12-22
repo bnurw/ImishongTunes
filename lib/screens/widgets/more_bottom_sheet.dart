@@ -20,6 +20,9 @@ import 'package:Bloomee/screens/widgets/snackbar.dart';
 import 'package:Bloomee/screens/widgets/smart_replace_dialog.dart';
 import 'package:Bloomee/screens/widgets/song_tile.dart';
 import 'package:Bloomee/services/song_metadata_refresh_service.dart';
+import 'package:Bloomee/core/intelligence/content_classifier.dart';
+import 'package:Bloomee/core/intelligence/not_interested.dart';
+import 'package:Bloomee/services/not_interested_service.dart';
 
 void showMoreBottomSheet(
   BuildContext context,
@@ -223,11 +226,8 @@ class _TrackOptionsBottomSheet extends StatelessWidget {
                         icon: MingCute.eye_close_line,
                         title: 'Not Interested',
                         onTap: (ctx) {
-                          FeedEngine.instance.signal(
-                              SignalType.notInterested, song.id,
-                              song.artists.isNotEmpty ? song.artists.first.name : '');
                           Navigator.pop(ctx);
-                          SnackbarService.showMessage('Got it, less like this');
+                          _showNotInterestedScopes(parentContext, song);
                         },
                       ),
                       _CompactTile(
@@ -556,4 +556,57 @@ class _CompactTile extends StatelessWidget {
       ),
     );
   }
+}
+
+
+void _showNotInterestedScopes(BuildContext context, Track song) {
+  final artist = song.artists.isNotEmpty ? song.artists.first.name : '';
+  final parsed = ContentClassifier.classify(
+      title: song.title, knownArtists: [artist]);
+  final options = <(String, HiddenItem)>[
+    ('Just this video', HiddenItem(NotInterestedScope.video, song.id, song.title)),
+    (
+      'This song',
+      HiddenItem(
+          NotInterestedScope.song,
+          NotInterestedStore.signature(parsed.cleanTitle, artist),
+          parsed.cleanTitle)
+    ),
+    if (artist.isNotEmpty)
+      (
+        'Show less from $artist',
+        HiddenItem(NotInterestedScope.artist, artist.toLowerCase(), artist)
+      ),
+  ];
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('Not interested in…',
+              style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        for (final (label, item) in options)
+          ListTile(
+            title: Text(label),
+            onTap: () async {
+              Navigator.pop(sheetContext);
+              FeedEngine.instance
+                  .signal(SignalType.notInterested, song.id, artist);
+              await NotInterestedService.add(item);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: const Text('Got it, less like this'),
+                  action: SnackBarAction(
+                    label: 'Undo',
+                    onPressed: () => NotInterestedService.restore(item),
+                  ),
+                ));
+              }
+            },
+          ),
+      ]),
+    ),
+  );
 }

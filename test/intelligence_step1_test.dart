@@ -2,6 +2,8 @@ import 'package:Bloomee/core/intelligence/content_classifier.dart';
 import 'package:Bloomee/core/intelligence/event_queue.dart';
 import 'package:Bloomee/core/intelligence/global_config.dart';
 import 'package:Bloomee/core/intelligence/personal_lens.dart';
+import 'package:Bloomee/core/intelligence/not_interested.dart';
+import 'package:Bloomee/core/intelligence/feedback_prompt.dart';
 import 'package:Bloomee/core/intelligence/parsed_track.dart';
 import 'package:Bloomee/core/intelligence/title_cleaner.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,6 +140,32 @@ void main() {
       expect(c.trendingTerms, ['FOMO']);
       expect(c.coPlayEdges['a'], ['b']);
       expect(c.relatedArtists['x'], ['y']);
+    });
+  });
+
+  group('not interested + feedback', () {
+    test('three scopes, artist soft only', () {
+      final store = NotInterestedStore();
+      store.add(const HiddenItem(NotInterestedScope.video, 'v1', 'Song'));
+      store.add(HiddenItem(NotInterestedScope.song,
+          NotInterestedStore.signature('FOMO', 'Dhanush'), 'FOMO'));
+      store.add(const HiddenItem(
+          NotInterestedScope.artist, 'dhanush', 'Dhanush'));
+      expect(store.isHidden(videoId: 'v1', cleanTitle: 'X', primaryArtist: 'Y'), isTrue);
+      expect(store.isHidden(videoId: 'v2', cleanTitle: 'FOMO', primaryArtist: 'Dhanush'), isTrue);
+      expect(store.isHidden(videoId: 'v3', cleanTitle: 'Other', primaryArtist: 'Dhanush'), isFalse);
+      expect(store.artistPenalty('Dhanush'), 0.25);
+      final restored = NotInterestedStore.decode(store.encode());
+      expect(restored.items.length, 3);
+    });
+    test('feedback gate once per session + cooldown', () {
+      final gate = FeedbackPromptGate();
+      expect(gate.shouldShow(), isTrue);
+      gate.markShown();
+      expect(gate.shouldShow(), isFalse);
+      final old = FeedbackPromptGate(
+          lastPromptAt: DateTime.now().subtract(const Duration(days: 6)));
+      expect(old.shouldShow(), isTrue);
     });
   });
 }

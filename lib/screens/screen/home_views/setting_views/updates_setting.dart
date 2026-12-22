@@ -3,6 +3,8 @@ import 'package:Bloomee/blocs/settings_cubit/cubit/settings_cubit.dart';
 import 'package:Bloomee/core/utils/app_distribution.dart';
 import 'package:Bloomee/services/promo_notification_service.dart';
 import 'package:Bloomee/services/learning_service.dart';
+import 'package:Bloomee/core/intelligence/not_interested.dart';
+import 'package:Bloomee/services/not_interested_service.dart';
 import 'package:Bloomee/screens/screen/home_views/setting_views/check_update_view.dart';
 import 'package:Bloomee/screens/screen/home_views/setting_views/setting_shared_widgets.dart';
 import 'package:flutter/material.dart';
@@ -134,6 +136,35 @@ class UpdatesSettings extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 28),
+          const SettingSectionHeader(label: 'Hidden items'),
+          FutureBuilder<NotInterestedStore>(
+            future: NotInterestedService.load(),
+            builder: (context, snapshot) {
+              final items = snapshot.data?.items ?? const <HiddenItem>[];
+              if (items.isEmpty) {
+                return const SettingCard(children: [
+                  ListTile(title: Text('Nothing hidden')),
+                ]);
+              }
+              return SettingCard(children: [
+                for (final item in items)
+                  ListTile(
+                    title: Text(item.label),
+                    subtitle: Text(item.scope.name),
+                    trailing: TextButton(
+                      onPressed: () async {
+                        await NotInterestedService.restore(item);
+                        if (context.mounted) {
+                          (context as Element).markNeedsBuild();
+                        }
+                      },
+                      child: const Text('Restore'),
+                    ),
+                  ),
+              ]);
+            },
           ),
           const SizedBox(height: 40),
         ],

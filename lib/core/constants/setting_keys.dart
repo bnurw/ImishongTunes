@@ -102,6 +102,12 @@ class SettingKeys {
   /// JSON local learning event queue (90-day, FIFO-capped, never sent yet).
   static const String learningEventQueue = "learningEventQueue";
 
+  /// JSON Not-Interested hidden items (video/song/artist scopes).
+  static const String hiddenItems = "hiddenItems";
+
+  /// Last feedback prompt time (cooldown).
+  static const String feedbackPromptAt = "feedbackPromptAt";
+
   /// Whether the first-run plugin repository bootstrap has been completed.
   /// Once true, the bootstrap is never run again even if the user uninstalls plugins.
   static const String repositoriesBootstrapped = "repositoriesBootstrapped";
