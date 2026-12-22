@@ -244,7 +244,20 @@ class _HomeSections extends StatelessWidget {
       bloc: bloc,
       builder: (context, state) {
         final plugins = context.read<PluginBloc>().state;
-        final sections = state.homeSections ?? const <Section>[];
+        // Feed order: single-song (vlist) sections first, then playlist/
+        // artist shelves interleaved — Instagram-style stream.
+        final rawSections = state.homeSections ?? const <Section>[];
+        final songSections =
+            rawSections.where((s) => s.cardType == CardType.vlist).toList();
+        final shelfSections =
+            rawSections.where((s) => s.cardType != CardType.vlist).toList();
+        final sections = <Section>[];
+        var si = 0, hi = 0;
+        while (si < songSections.length || hi < shelfSections.length) {
+          if (si < songSections.length) sections.add(songSections[si++]);
+          if (si < songSections.length) sections.add(songSections[si++]);
+          if (hi < shelfSections.length) sections.add(shelfSections[hi++]);
+        }
 
         if (sections.isNotEmpty) {
           final pluginId = state.activePluginId ?? '';
