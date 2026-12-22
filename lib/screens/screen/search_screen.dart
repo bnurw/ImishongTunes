@@ -1,7 +1,10 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/core/friendly_error.dart';
+import 'package:Bloomee/core/search/language_detector.dart';
+import 'package:Bloomee/core/search/reranker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -1253,6 +1256,48 @@ class _SliverSearchResults extends StatelessWidget {
         case MediaItem_Playlist(:final field0):
           playlists.add(field0);
       }
+    }
+
+    // Unified reranker: text match + taste + history + Bangla boost.
+    // Plugin order stays the tiebreak, so good plugin ranking is kept.
+    final query = state.searchQuery.toLowerCase();
+    if (query.isNotEmpty && tracks.length > 1) {
+      final profile = FeedEngine.instance.profile;
+      double textMatch(Track track) {
+        final haystack =
+            '${track.title} ${track.artists.map((a) => a.name).join(' ')}'
+                .toLowerCase();
+        final tokens =
+            query.split(RegExp(r'\s+')).where((t) => t.isNotEmpty);
+        if (tokens.isEmpty) return 0;
+        final hits = tokens.where(haystack.contains).length;
+        return hits / tokens.length;
+      }
+
+      final scored = <(int, double, Track)>[
+        for (var i = 0; i < tracks.length; i++)
+          (
+            i,
+            Reranker.finalScore(
+              textMatch: textMatch(tracks[i]),
+              taste: tracks[i]
+                      .artists
+                      .map((a) => profile.artistAffinity[a.name] ?? 0)
+                      .fold(0.0, (a, b) => a > b ? a : b)
+                      .clamp(0.0, 1.0),
+              history: Reranker.historyBoost(
+                  profile.playCounts[tracks[i].id] ?? 0, 1),
+              langBoost: LanguageDetector.boost(query, tracks[i].title),
+            ),
+            tracks[i],
+          ),
+      ]..sort((a, b) {
+          final byScore = b.$2.compareTo(a.$2);
+          return byScore != 0 ? byScore : a.$1.compareTo(b.$1);
+        });
+      tracks
+        ..clear()
+        ..addAll(scored.map((e) => e.$3));
     }
 
     final pluginId = activePluginNotifier.value ?? '';

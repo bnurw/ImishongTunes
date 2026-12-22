@@ -100,16 +100,34 @@ struct Artists {
 
 impl Artists {
     fn new(names: &[String]) -> Self {
-        let names: Vec<&str> = names
-            .iter()
-            .map(|n| dart_trim(n))
-            .filter(|n| !n.is_empty())
-            .collect();
+        // Multi-artist strings arrive as one name ("A, B feat. C & D",
+        // "Anirudh / Sony Music South"): split so each artist can match.
+        let mut split: Vec<String> = Vec::new();
+        for name in names {
+            for part in split_artists(name) {
+                let part = dart_trim(&part).to_owned();
+                if !part.is_empty() && !split.contains(&part) {
+                    split.push(part);
+                }
+            }
+        }
         Self {
-            each: names.iter().map(|n| Text::new(n)).collect(),
-            joined: Text::new(&names.join(" ")),
+            each: split.iter().map(|n| Text::new(n)).collect(),
+            joined: Text::new(&split.join(" ")),
         }
     }
+}
+
+fn split_artists(name: &str) -> Vec<String> {
+    let mut parts = vec![name.to_owned()];
+    for separator in [",", "&", "/", " feat. ", " feat ", " ft. ", " ft ",
+                      " featuring ", " x ", " X "] {
+        parts = parts
+            .iter()
+            .flat_map(|p| p.split(separator).map(str::to_owned).collect::<Vec<_>>())
+            .collect();
+    }
+    parts
 }
 
 struct Prepared<'a> {
