@@ -9,6 +9,7 @@ import 'package:Bloomee/services/db/db_provider.dart';
 import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/core/feed/tunes_sync.dart';
 import 'package:Bloomee/services/feed/feed_service.dart';
+import 'package:Bloomee/services/occasion_messages.dart';
 import 'package:Bloomee/services/song_card_image.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:http/http.dart' as http;
@@ -117,7 +118,8 @@ class PromoNotificationService {
           ?.requestNotificationsPermission();
 
       await _scheduleWinBack();
-      if (!await _checkServerAnnouncements()) {
+      if (!await _checkServerAnnouncements() &&
+          !await _checkOccasionMessage()) {
         await _checkSpecialMessages();
       }
     } catch (e) {
@@ -233,6 +235,72 @@ class PromoNotificationService {
       return false;
     } catch (e) {
       log('Server announcement skipped: $e', name: 'PromoNotification');
+      return false;
+    }
+  }
+
+  /// Special occasions, all around: Christmas, Eid, Durga Puja, Diwali,
+  /// New Year, Father's Day (songs for Baba), Mother's Day, Valentine's,
+  /// Pohela Boishakh and more. The song card is matched to what the user
+  /// listens to; once per occasion per year.
+  static Future<bool> _checkOccasionMessage() async {
+    try {
+      final now = DateTime.now();
+      final active = activeOccasion(now);
+      if (active == null) return false;
+      final (occasion, date) = active;
+      final id = 'occasion:${occasion.id}:${date.year}';
+
+      final dao = SettingsDAO(DBProvider.db);
+      final seenRaw =
+          await dao.getSettingStr(SettingKeys.promoNotificationSeenIds);
+      final seen = <String>{
+        if (seenRaw != null && seenRaw.isNotEmpty)
+          ...(jsonDecode(seenRaw) as List).cast<String>(),
+      };
+      if (seen.contains(id)) return false;
+      if (now.hour >= 22 || now.hour < 8) return false;
+
+      // Song matched to the occasion + the user's taste feed.
+      String? cardPath;
+      var body = occasion.body;
+      try {
+        final cached = await FeedEngine.instance.cachedFeed();
+        final withArt = cached.where((c) => c.artwork != null).toList();
+        final matched = withArt.where((c) {
+          final text = '${c.title} ${c.primaryArtist}'.toLowerCase();
+          return occasion.songKeywords.any(text.contains);
+        }).firstOrNull;
+        final song = matched ?? withArt.firstOrNull;
+        if (song != null) {
+          cardPath = await SongCardImage.build(
+            imageUrl: song.artwork!,
+            title: song.title,
+            subtitle: song.primaryArtist,
+            fileName: 'occasion_card.png',
+          );
+          if (cardPath != null) {
+            body = '${occasion.body} '
+                'Now playing for you: ${song.title} — ${song.primaryArtist}.';
+          }
+        }
+      } catch (_) {
+        cardPath = null;
+      }
+
+      await _plugin.show(
+        _specialBaseId + (id.hashCode.abs() % 800),
+        occasion.title,
+        body,
+        _details(body, cardPath: cardPath, cardTitle: occasion.title),
+        payload: id,
+      );
+      seen.add(id);
+      await dao.putSettingStr(
+          SettingKeys.promoNotificationSeenIds, jsonEncode(seen.toList()));
+      return true;
+    } catch (e) {
+      log('Occasion message skipped: $e', name: 'PromoNotification');
       return false;
     }
   }
