@@ -10,7 +10,11 @@
 - **Built for Music. Made for You.** Welcome to the Imishong Tunes family.
 
 ### Added
-- **For You feed**: learns your taste on-device, no tracking, no cloud.
+- **Google Sign-In**: sync your taste across devices.
+- **Because You Listened & On Repeat** shelves on Home.
+- **Onboarding**: tell us your languages, feed adapts.
+- **Media notification**: cover, controls and progress in notification.
+- **For You feed**: learns your taste instantly; sign in with Google to sync it securely to your account.
 - **Smart search**: Top Result ranked by your taste.
 - **Animated splash**: Coral Arcs rotating on a full coral screen.
 - **Artist download**: download top songs from the artist page.

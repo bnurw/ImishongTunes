@@ -83,9 +83,10 @@ class About extends StatelessWidget {
             icon: MingCute.eye_close_line,
             title: 'Your Privacy',
             body:
-                'Your privacy matters. We aim to keep your personal music '
-                'library, playlists, listening history and app settings '
-                'under your control.',
+                'Your privacy matters. Guest mode stays on your phone. '
+                'If you sign in with Google, your taste and listening '
+                'data sync securely to your own account so your feed '
+                'follows you. We never sell your data.',
           ),
           _section(
             icon: MingCute.github_fill,
