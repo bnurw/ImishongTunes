@@ -111,6 +111,9 @@ class SettingKeys {
   /// JSON ordered visit history (song, source, time).
   static const String visitHistory = "visitHistory";
 
+  /// JSON map songId -> mood name (user mood votes, offline-safe).
+  static const String moodVotes = "moodVotes";
+
   /// Whether the first-run plugin repository bootstrap has been completed.
   /// Once true, the bootstrap is never run again even if the user uninstalls plugins.
   static const String repositoriesBootstrapped = "repositoriesBootstrapped";
