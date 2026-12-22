@@ -244,6 +244,67 @@ class _RecentlyShelf extends StatelessWidget {
   }
 }
 
+class _BecauseShelf extends StatelessWidget {
+  final HomeMetrics metrics;
+  const _BecauseShelf({required this.metrics});
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<RecentlyCubit, RecentlyCubitState>(
+      builder: (context, state) {
+        if (state.tracks.isEmpty) return const SizedBox.shrink();
+        final artist = state.tracks.first.artists.isNotEmpty
+            ? state.tracks.first.artists.first.name
+            : '';
+        final related = state.tracks
+            .where((t) => t.artists.any((a) => a.name == artist))
+            .take(12)
+            .toList();
+        if (related.length < 2) return const SizedBox.shrink();
+        return Padding(
+          padding: _trackShelfSpacing,
+          child: HomeTrackShelf(
+            label: 'Because You Listened',
+            queueTitle: 'Because',
+            tracks: related,
+            metrics: metrics,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _OnRepeatShelf extends StatelessWidget {
+  final HomeMetrics metrics;
+  const _OnRepeatShelf({required this.metrics});
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<RecentlyCubit, RecentlyCubitState>(
+      builder: (context, state) {
+        final counts = <String, int>{};
+        for (final t in state.tracks) {
+          counts[t.id] = (counts[t.id] ?? 0) + 1;
+        }
+        final repeated = state.tracks
+            .where((t) => (counts[t.id] ?? 0) >= 2)
+            .toList();
+        final seen = <String>{};
+        repeated.retainWhere((t) => seen.add(t.id));
+        if (repeated.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: _trackShelfSpacing,
+          child: HomeTrackShelf(
+            label: 'On Repeat',
+            queueTitle: 'On Repeat',
+            tracks: repeated.take(12).toList(),
+            metrics: metrics,
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _LastFmShelf extends StatelessWidget {
   final Future<List<Track>>? future;
   final HomeMetrics metrics;
