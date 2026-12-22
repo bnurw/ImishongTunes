@@ -1296,7 +1296,7 @@ class _SliverSearchResults extends StatelessWidget {
           title: track.title,
           durationSec: track.durationMs == null
               ? null
-              : (track.durationMs! / 1000).round(),
+              : (track.durationMs!.toInt() / 1000).round(),
           knownArtists: track.artists.map((a) => a.name).toList(),
         );
         final haystack =
@@ -1328,7 +1328,7 @@ class _SliverSearchResults extends StatelessWidget {
                           title: tracks[i].title,
                           durationSec: tracks[i].durationMs == null
                               ? null
-                              : (tracks[i].durationMs! / 1000).round(),
+                              : (tracks[i].durationMs!.toInt() / 1000).round(),
                         ).canSuppress
                     ? 0.3
                     : 0),

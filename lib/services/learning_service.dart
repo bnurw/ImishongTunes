@@ -1,7 +1,7 @@
 import 'package:Bloomee/core/constants/setting_keys.dart';
 import 'package:Bloomee/core/intelligence/event_queue.dart';
 import 'package:Bloomee/services/db/dao/settings_dao.dart';
-import 'package:Bloomee/services/db/global_db.dart';
+import 'package:Bloomee/services/db/db_provider.dart';
 
 /// Local-only learning events (Step 1): queued on device, never sent.
 /// Opt-out stops queueing entirely; 90-day + FIFO cap prune in EventQueue.
