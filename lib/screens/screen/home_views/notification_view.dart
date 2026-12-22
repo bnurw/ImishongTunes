@@ -3,6 +3,7 @@ import 'package:Bloomee/core/theme/app_theme.dart';
 import 'package:Bloomee/l10n/app_localizations.dart';
 import 'package:Bloomee/screens/screen/home_views/setting_views/check_update_view.dart';
 import 'package:Bloomee/screens/widgets/feed_card.dart';
+import 'package:Bloomee/services/server_announcements.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -20,6 +21,7 @@ class NotificationView extends StatefulWidget {
 class _NotificationViewState extends State<NotificationView> {
   /// What was new when the inbox opened; it keeps its "New" tag this visit.
   late final Set<String> _newOnOpen;
+  late Future<List<ServerAnnouncement>> _announcements;
 
   @override
   void initState() {
@@ -27,6 +29,7 @@ class _NotificationViewState extends State<NotificationView> {
     final cubit = context.read<NotificationCubit>();
     _newOnOpen = {...cubit.state.newIds};
     cubit.markAllSeen();
+    _announcements = fetchServerAnnouncements();
   }
 
   @override
@@ -70,6 +73,33 @@ class _NotificationViewState extends State<NotificationView> {
       body: BlocBuilder<NotificationCubit, NotificationState>(
         builder: (context, state) {
           final cards = <Widget>[
+            FutureBuilder<List<ServerAnnouncement>>(
+              future: _announcements,
+              builder: (context, snapshot) {
+                final items = snapshot.data ?? const [];
+                if (items.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        'Announcements',
+                        style: TextStyle(
+                          color: Default_Theme.primaryColor1,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    for (final item in items) ...[
+                      _AnnouncementCard(item: item),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                );
+              },
+            ),
             if (state.update case final version?)
               FeedCard(
                 key: const ValueKey(NotificationState.updateKey),
@@ -91,14 +121,17 @@ class _NotificationViewState extends State<NotificationView> {
           return RefreshIndicator(
             color: Default_Theme.accentColor2,
             backgroundColor: Default_Theme.themeColor,
-            onRefresh: () => cubit.refresh(force: true),
+            onRefresh: () async {
+              setState(() {
+                _announcements = fetchServerAnnouncements();
+              });
+              await cubit.refresh(force: true);
+            },
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
-                child: cards.isEmpty
-                    ? const _EmptyInbox()
-                    : ListView.separated(
+                child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                         itemCount: cards.length,
@@ -164,6 +197,65 @@ class _EmptyInbox extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+/// One server announcement in the inbox: image card, title, body.
+class _AnnouncementCard extends StatelessWidget {
+  final ServerAnnouncement item;
+  const _AnnouncementCard({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Default_Theme.primaryColor1.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+            Image.network(
+              item.imageUrl!,
+              height: 160,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  style: const TextStyle(
+                    color: Default_Theme.primaryColor1,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (item.body != null && item.body!.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    item.body!,
+                    style: TextStyle(
+                      color:
+                          Default_Theme.primaryColor2.withValues(alpha: 0.8),
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
