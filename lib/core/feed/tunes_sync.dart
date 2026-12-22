@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 class TunesSync {
   static const supabaseUrl = 'https://dkyqjzcenrbpcgnoonzn.supabase.co';
   // Publishable key is filled at build config; never service_role.
-  static String publishableKey = '';
+  static String publishableKey = 'sb_publishable_T7lr0dkRf-OZyWEyRovXbA_hRH8FWiN';
   static String? accessToken;
   static String? userId;
 
