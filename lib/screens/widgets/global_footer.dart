@@ -59,20 +59,20 @@ class GlobalFooter extends StatelessWidget {
           final overlayC = context.read<PlayerOverlayCubit>();
           final router = GoRouter.of(context);
 
-          // ① Navigator MUST have first priority — always.
-          if (router.canPop()) {
-            router.pop();
-            return true;
-          }
-
-          // ② Collapse UpNext panel if expanded (player must be visible).
+          // ① Player overlay first: back from the player must return to
+          // wherever the user was (e.g. the playlist), never pop that
+          // page away to Home.
           if (overlayC.state && overlayC.collapseUpNextPanel()) {
             return true;
           }
-
-          // ③ Hide the player overlay.
           if (overlayC.state) {
             overlayC.hidePlayer();
+            return true;
+          }
+
+          // ② Navigator routes (playlist/album/detail pages).
+          if (router.canPop()) {
+            router.pop();
             return true;
           }
 
