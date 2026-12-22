@@ -108,6 +108,9 @@ class SettingKeys {
   /// Last feedback prompt time (cooldown).
   static const String feedbackPromptAt = "feedbackPromptAt";
 
+  /// JSON ordered visit history (song, source, time).
+  static const String visitHistory = "visitHistory";
+
   /// Whether the first-run plugin repository bootstrap has been completed.
   /// Once true, the bootstrap is never run again even if the user uninstalls plugins.
   static const String repositoriesBootstrapped = "repositoriesBootstrapped";

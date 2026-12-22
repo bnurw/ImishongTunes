@@ -5,6 +5,8 @@ import 'package:Bloomee/services/promo_notification_service.dart';
 import 'package:Bloomee/services/learning_service.dart';
 import 'package:Bloomee/core/intelligence/not_interested.dart';
 import 'package:Bloomee/services/not_interested_service.dart';
+import 'package:Bloomee/screens/screen/home_views/recents_view.dart';
+import 'package:Bloomee/services/visit_history_service.dart';
 import 'package:Bloomee/screens/screen/home_views/setting_views/check_update_view.dart';
 import 'package:Bloomee/screens/screen/home_views/setting_views/setting_shared_widgets.dart';
 import 'package:flutter/material.dart';
@@ -137,6 +139,37 @@ class UpdatesSettings extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 28),
+          const SettingSectionHeader(label: 'History'),
+          SettingCard(children: [
+            SettingNavTile(
+              icon: MingCute.history_fill,
+              title: 'History',
+              subtitle: 'Every song you opened, in order',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HistoryView()),
+              ),
+            ),
+            FutureBuilder<List<VisitEntry>>(
+              future: VisitHistoryService.load(),
+              builder: (context, snapshot) {
+                final entries = snapshot.data ?? const <VisitEntry>[];
+                if (entries.isEmpty) {
+                  return const ListTile(
+                      title: Text('No visits recorded yet'));
+                }
+                return Column(children: [
+                  for (final e in entries.take(20))
+                    ListTile(
+                      title: Text(e.title),
+                      subtitle: Text(
+                          '${e.artist} • from ${e.source} • ${e.at.day}/${e.at.month} ${e.at.hour}:${e.at.minute.toString().padLeft(2, '0')}'),
+                    ),
+                ]);
+              },
+            ),
+          ]),
           const SizedBox(height: 28),
           const SettingSectionHeader(label: 'Hidden items'),
           FutureBuilder<NotInterestedStore>(
