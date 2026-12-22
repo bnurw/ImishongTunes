@@ -1,7 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:ui';
 
-import 'package:Bloomee/blocs/downloader/cubit/downloader_cubit.dart';
 import 'package:Bloomee/blocs/media_player/bloomee_player_cubit.dart';
 import 'package:Bloomee/core/di/service_locator.dart';
 import 'package:Bloomee/core/events/global_event_bus.dart';
@@ -20,6 +19,7 @@ import 'package:Bloomee/screens/widgets/song_tile.dart';
 import 'package:Bloomee/core/theme/app_theme.dart';
 import 'package:Bloomee/utils/load_image.dart';
 import 'package:flutter/material.dart';
+import 'package:Bloomee/core/friendly_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:Bloomee/l10n/app_localizations.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -333,7 +333,7 @@ class _AlbumViewState extends State<AlbumView> {
                   hasScrollBody: false,
                   child: Center(
                     child: Text(
-                      state.error ?? l10n.albumViewLoadFailed,
+                      friendlyError(state.error) ?? l10n.albumViewLoadFailed,
                       style: TextStyle(
                               color: Default_Theme.primaryColor1
                                   .withValues(alpha: 0.5))
@@ -551,23 +551,6 @@ class _AlbumHeaderContent extends StatelessWidget {
               : l10n.tooltipSaveToLibrary,
           onTap: onToggleSave,
         ),
-        BlocBuilder<DownloaderCubit, DownloaderState>(
-          builder: (context, dlState) {
-            final allDownloaded = tracks.isNotEmpty &&
-                tracks.every(
-                    (t) => context.read<DownloaderCubit>().isDownloaded(t.id));
-            return _PremiumCircularButton(
-              icon: allDownloaded
-                  ? Icons.offline_pin_rounded
-                  : Icons.download_rounded,
-              isActive: allDownloaded,
-          tooltip: l10n.dialogDownloadAll,
-              onTap: tracks.isEmpty
-                  ? () {}
-                  : () => _downloadAllTracks(context, tracks, title),
-            );
-          },
-        ),
         if (url != null)
           _PremiumCircularButton(
             icon: MingCute.external_link_line,
@@ -581,53 +564,6 @@ class _AlbumHeaderContent extends StatelessWidget {
       ],
     );
   }
-}
-
-Future<void> _downloadAllTracks(
-    BuildContext context, List<Track> tracks, String title) async {
-  final l10n = AppLocalizations.of(context)!;
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: Default_Theme.themeColor,
-      title: Text(l10n.dialogDownloadPlaylist,
-          style: const TextStyle(color: Colors.white)),
-      content: Text(l10n.dialogDownloadPlaylistMessage(tracks.length, title),
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.7))),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.buttonCancel,
-                style:
-                    TextStyle(color: Colors.white.withValues(alpha: 0.7)))),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Default_Theme.accentColor2,
-            foregroundColor: Colors.white,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(l10n.dialogDownloadAll,
-              style: const TextStyle(fontWeight: FontWeight.bold)),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true || !context.mounted) return;
-  final library = context.read<LibraryItemsCubit>();
-  await library.createPlaylist(title);
-  for (final track in tracks) {
-    await library.addToPlaylist(track, title, showSnackbar: false);
-  }
-  if (!context.mounted) return;
-  final downloader = context.read<DownloaderCubit>();
-  for (final track in tracks) {
-    try {
-      downloader.downloadSong(track, showSnackbar: false);
-    } catch (_) {}
-  }
-  SnackbarService.showMessage(l10n.snackbarSongsAddedToQueue(tracks.length));
 }
 
 // ─── REUSABLE CONST WIDGETS ────────────────────────────────────────

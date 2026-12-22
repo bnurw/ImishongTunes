@@ -1,5 +1,4 @@
 import 'package:Bloomee/l10n/app_localizations.dart';
-import 'package:Bloomee/blocs/downloader/cubit/downloader_cubit.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:ui';
 
@@ -22,6 +21,7 @@ import 'package:Bloomee/screens/widgets/song_tile.dart';
 import 'package:Bloomee/core/theme/app_theme.dart';
 import 'package:Bloomee/utils/load_image.dart';
 import 'package:flutter/material.dart';
+import 'package:Bloomee/core/friendly_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -323,32 +323,9 @@ class _ArtistViewState extends State<ArtistView> {
       builder: (context, state) {
         if (state.artistDetailStatus == DetailStatus.error) {
           return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.cloud_off_rounded,
-                      size: 48, color: Color(0xFFFF3B5C)),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Content could not be loaded',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: Default_Theme.primaryColor1,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Check your connection and try again.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: Default_Theme.primaryColor1
-                            .withValues(alpha: 0.7)),
-                  ),
-                ],
-              ),
+            child: Text(
+              friendlyError(state.error) ?? AppLocalizations.of(context)!.artistLoadFailed,
+              style: const TextStyle(color: Default_Theme.primaryColor1),
             ),
           );
         }
@@ -710,19 +687,6 @@ class _ArtistHeaderContent extends StatelessWidget {
               ? AppLocalizations.of(context)!.tooltipRemoveFromLibrary
               : AppLocalizations.of(context)!.tooltipSaveToLibrary,
           onTap: onToggleSave,
-        ),
-        _PremiumCircularButton(
-          icon: Icons.download_rounded,
-          color: Default_Theme.primaryColor1,
-          isActive: false,
-          tooltip: 'Download top songs',
-          onTap: () {
-            for (final t in topTracks) {
-              context.read<DownloaderCubit>().downloadSong(t, showSnackbar: false);
-            }
-            SnackbarService.showMessage(
-                'Downloading ${topTracks.length} songs');
-          },
         ),
         if (url != null)
           _PremiumCircularButton(

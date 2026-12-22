@@ -1,5 +1,4 @@
 import 'dart:developer';
-import 'package:Bloomee/core/feed/feed_engine.dart';
 
 import 'package:Bloomee/blocs/explore/cubit/explore_cubits.dart';
 import 'package:Bloomee/blocs/internet_connectivity/cubit/connectivity_cubit.dart';
@@ -28,6 +27,7 @@ import 'package:Bloomee/screens/widgets/feed_card.dart';
 import 'package:Bloomee/screens/widgets/sign_board_widget.dart';
 import 'package:badges/badges.dart' as badges;
 import 'package:flutter/material.dart';
+import 'package:Bloomee/core/friendly_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
 
@@ -180,8 +180,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 backgroundColor: Default_Theme.themeColor,
                 onRefresh: _refresh,
                 child: CustomScrollView(
-                  controller: PrimaryScrollController.of(context),
-                  key: const PageStorageKey('home-scroll'),
                   physics: const AlwaysScrollableScrollPhysics(
                       parent: ClampingScrollPhysics()),
                   slivers: [
@@ -215,89 +213,21 @@ class _RecentlyShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocBuilder<RecentlyCubit, RecentlyCubitState>(
       builder: (context, state) {
-        if (state.tracks.length < 5) return const SizedBox.shrink(); // For You only after taste is understood
+        if (state.tracks.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: _trackShelfSpacing,
           child: HomeTrackShelf(
-            label: 'For You',
+            label: l10n.exploreRecently,
             queueTitle: 'Recently',
-            tracks: ([...state.tracks]..sort((a, b) =>
-                    (FeedEngine.instance.profile.artistAffinity[
-                                b.artists.isNotEmpty ? b.artists.first.name : ''] ??
-                            0)
-                        .compareTo(FeedEngine.instance.profile.artistAffinity[
-                                a.artists.isNotEmpty ? a.artists.first.name : ''] ??
-                            0)))
-                .take(12)
-                .toList(),
+            tracks: state.tracks,
             metrics: metrics,
             onLabelTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const HistoryView()),
             ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _BecauseShelf extends StatelessWidget {
-  final HomeMetrics metrics;
-  const _BecauseShelf({required this.metrics});
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<RecentlyCubit, RecentlyCubitState>(
-      builder: (context, state) {
-        if (state.tracks.isEmpty) return const SizedBox.shrink();
-        final artist = state.tracks.first.artists.isNotEmpty
-            ? state.tracks.first.artists.first.name
-            : '';
-        final related = state.tracks
-            .where((t) => t.artists.any((a) => a.name == artist))
-            .take(12)
-            .toList();
-        if (related.length < 2) return const SizedBox.shrink();
-        return Padding(
-          padding: _trackShelfSpacing,
-          child: HomeTrackShelf(
-            label: 'Because You Listened',
-            queueTitle: 'Because',
-            tracks: related,
-            metrics: metrics,
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _OnRepeatShelf extends StatelessWidget {
-  final HomeMetrics metrics;
-  const _OnRepeatShelf({required this.metrics});
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<RecentlyCubit, RecentlyCubitState>(
-      builder: (context, state) {
-        final counts = <String, int>{};
-        for (final t in state.tracks) {
-          counts[t.id] = (counts[t.id] ?? 0) + 1;
-        }
-        final repeated = state.tracks
-            .where((t) => (counts[t.id] ?? 0) >= 2)
-            .toList();
-        final seen = <String>{};
-        repeated.retainWhere((t) => seen.add(t.id));
-        if (repeated.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: _trackShelfSpacing,
-          child: HomeTrackShelf(
-            label: 'On Repeat',
-            queueTitle: 'On Repeat',
-            tracks: repeated.take(12).toList(),
-            metrics: metrics,
           ),
         );
       },
@@ -349,24 +279,12 @@ class _HomeSections extends StatelessWidget {
 
         if (sections.isNotEmpty) {
           final pluginId = state.activePluginId ?? '';
-          // Infinite home feed: categories keep coming as the user
-          // scrolls; each shelf also loads more items sideways.
-          // Infinite scroll without repeating the same order:
-          // each cycle shuffles sections deterministically.
-          final order = List<int>.generate(sections.length, (i) => i);
           return SliverList.builder(
-            itemBuilder: (context, i) {
-              final cycle = i ~/ sections.length;
-              final shuffled = [...order]
-                ..sort((a, b) => ((a * 31 + cycle * 17) % 97)
-                    .compareTo((b * 31 + cycle * 17) % 97));
-              return Padding(
-                padding: _sectionSpacing,
-                child: _shelf(
-                    sections[shuffled[i % sections.length]], pluginId, state,
-                    cycle: cycle),
-              );
-            },
+            itemCount: sections.length,
+            itemBuilder: (context, i) => Padding(
+              padding: _sectionSpacing,
+              child: _shelf(sections[i], pluginId, state),
+            ),
           );
         }
 
@@ -378,59 +296,8 @@ class _HomeSections extends StatelessWidget {
           return _message(l10n.emptyRefreshingSource, MingCute.warning_line);
         }
         if (state.homeSectionsStatus == DetailStatus.error) {
-          return SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-              child: Column(
-                children: [
-                  SignBoardWidget(
-                      message: state.error ?? l10n.exploreFailedToLoad,
-                      icon: MingCute.sweats_line),
-                  const SizedBox(height: 18),
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => bloc.add(GetHomeSections(
-                          pluginId: state.activePluginId,
-                          bypassCache: true)),
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 22, vertical: 12),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFF3B5C), Color(0xFFFF6B81)],
-                          ),
-                          borderRadius: BorderRadius.circular(999),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFFF3B5C)
-                                  .withValues(alpha: 0.35),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.refresh_rounded,
-                                color: Colors.white, size: 18),
-                            SizedBox(width: 8),
-                            Text('Retry',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
+          return _message(
+              friendlyError(state.error) ?? l10n.exploreFailedToLoad, MingCute.sweats_line);
         }
         if (state.homeSectionsStatus == DetailStatus.loading) {
           return BlocBuilder<ConnectivityCubit, ConnectivityState>(
@@ -446,11 +313,10 @@ class _HomeSections extends StatelessWidget {
     );
   }
 
-  Widget _shelf(Section section, String pluginId, ContentState state,
-      {int cycle = 0}) {
+  Widget _shelf(Section section, String pluginId, ContentState state) {
     final moreLink = section.moreLink;
     return HomeMediaShelf(
-      key: ValueKey('${section.id}-$cycle'),
+      key: ValueKey(section.id),
       section: section,
       pluginId: pluginId,
       canLoadMore: moreLink != null,
@@ -533,23 +399,11 @@ class CustomDiscoverBar extends StatelessWidget {
           ),
           const Spacer(),
           const NotificationIcon(),
-          IconButton(
+          _BarIcon(
+            icon: MingCute.flower_4_fill,
+            size: 28,
             tooltip: l10n.settingsAbout,
-            padding: const EdgeInsets.all(5),
-            constraints: const BoxConstraints(),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const About()),
-            ),
-            icon: Container(
-              width: 28,
-              height: 28,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFF3B5C),
-                shape: BoxShape.circle,
-              ),
-              child: CustomPaint(painter: _ImishongArcsPainter()),
-            ),
+            page: const About(),
           ),
           _BarIcon(
             icon: MingCute.stopwatch_line,
@@ -571,10 +425,12 @@ class _BarIcon extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final Widget page;
+  final double size;
   const _BarIcon({
     required this.icon,
     required this.tooltip,
     required this.page,
+    this.size = 30,
   });
 
   @override
@@ -584,7 +440,7 @@ class _BarIcon extends StatelessWidget {
         constraints: const BoxConstraints(),
         onPressed: () =>
             Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
-        icon: Icon(icon, color: Default_Theme.primaryColor1, size: 30),
+        icon: Icon(icon, color: Default_Theme.primaryColor1, size: size),
       );
 }
 
@@ -628,26 +484,4 @@ class NotificationIcon extends StatelessWidget {
       ),
     );
   }
-}
-
-
-/// Imishong Tunes symbol: white offset arcs (no text, no music glyph).
-class _ImishongArcsPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.09
-      ..strokeCap = StrokeCap.round;
-    final center = Offset(size.width * 0.5, size.height * 0.52);
-    for (var i = 0; i < 3; i++) {
-      final r = size.width * (0.16 + i * 0.13);
-      canvas.drawArc(Rect.fromCircle(center: center, radius: r), 2.36, 3.46,
-          false, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -22,6 +22,7 @@ import 'package:Bloomee/services/meta_resolver/cross_plugin_resolver.dart';
 import 'package:Bloomee/utils/load_image.dart';
 import 'package:Bloomee/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:Bloomee/core/friendly_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -382,7 +383,7 @@ class _ChartScreenBodyState extends State<_ChartScreenBody> {
             if (state.chartDetailStatus == ChartStatus.error) {
               return Center(
                 child: SignBoardWidget(
-                  message: state.error ??
+                  message: friendlyError(state.error) ??
                       AppLocalizations.of(context)!.chartLoadFailed,
                   icon: MingCute.warning_line,
                 ),

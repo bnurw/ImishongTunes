@@ -1,9 +1,7 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
-import 'dart:ui' as ui;
-import 'package:Bloomee/core/feed/feed_engine.dart';
-import 'package:Bloomee/core/feed/taste_profile.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:Bloomee/core/friendly_error.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -158,8 +156,6 @@ class _SearchScreenState extends State<SearchScreen> {
     _setSearchFieldText(normalizedQuery);
     _filterNotifier.value = filter;
     _closeSuggestionPanel();
-    FeedEngine.instance
-        .signal(SignalType.search, normalizedQuery, normalizedQuery);
     _contentBloc.add(SearchContent(query: normalizedQuery, filter: filter));
   }
 
@@ -351,27 +347,8 @@ class _FloatingSearchBarSliver extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       titleSpacing: 16,
       toolbarHeight: 70,
-      // Premium frosted bar: content melts into a soft blur behind the
-      // search field so focus stays on the bar, not on passing artwork.
-      flexibleSpace: ClipRect(
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Default_Theme.themeColor.withValues(alpha: 0.72),
-                  Default_Theme.themeColor.withValues(alpha: 0.35),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-            child: const SizedBox.expand(),
-          ),
-        ),
-      ),
+      // The bar floats over scrolling results, so it uses a near-opaque fill
+      // instead of a BackdropFilter (which would re-blur every scroll frame).
       title: Focus(
         onKeyEvent: handleKeyEvent,
         child: ClipRRect(
@@ -380,7 +357,7 @@ class _FloatingSearchBarSliver extends StatelessWidget {
             decoration: BoxDecoration(
               color: Color.alphaBlend(Colors.white.withValues(alpha: 0.05),
                       Default_Theme.themeColor)
-                  .withValues(alpha: 0.82),
+                  .withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                   color: Colors.white.withValues(alpha: 0.08), width: 1),
@@ -1235,7 +1212,7 @@ class _ContentSliver extends StatelessWidget {
               return SliverFillRemaining(
                   hasScrollBody: false,
                   child: SignBoardWidget(
-                      message: state.error ??
+                      message: friendlyError(state.error) ??
                           AppLocalizations.of(context)!.searchFailed,
                       icon: MingCute.sweats_line));
             }
@@ -1320,28 +1297,6 @@ class _SliverSearchResults extends StatelessWidget {
             ),
           ),
         if (tracks.isNotEmpty) ...[
-          _sliverSectionHeader('Top Result'),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B5C).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: SongCardWidget(
-                  song: tracks.first,
-                  onTap: () => context
-                      .read<BloomeePlayerCubit>()
-                      .bloomeePlayer
-                      .updateQueueTracks([tracks.first], doPlay: true),
-                  onOptionsTap: () => showMoreBottomSheet(
-                      context, tracks.first,
-                      showSinglePlay: true),
-                ),
-              ),
-            ),
-          ),
           _sliverSectionHeader(AppLocalizations.of(context)!.searchTracks),
           SliverPadding(
             padding: const EdgeInsets.only(bottom: 12),
