@@ -1212,8 +1212,7 @@ class _ContentSliver extends StatelessWidget {
               return SliverFillRemaining(
                   hasScrollBody: false,
                   child: SignBoardWidget(
-                      message: friendlyError(state.error) ??
-                          AppLocalizations.of(context)!.searchFailed,
+                      message: friendlyError(state.error),
                       icon: MingCute.sweats_line));
             }
             return SliverFillRemaining(

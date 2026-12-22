@@ -324,7 +324,7 @@ class _ArtistViewState extends State<ArtistView> {
         if (state.artistDetailStatus == DetailStatus.error) {
           return Center(
             child: Text(
-              friendlyError(state.error) ?? AppLocalizations.of(context)!.artistLoadFailed,
+              friendlyError(state.error),
               style: const TextStyle(color: Default_Theme.primaryColor1),
             ),
           );

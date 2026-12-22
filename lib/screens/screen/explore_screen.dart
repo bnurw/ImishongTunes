@@ -297,7 +297,7 @@ class _HomeSections extends StatelessWidget {
         }
         if (state.homeSectionsStatus == DetailStatus.error) {
           return _message(
-              friendlyError(state.error) ?? l10n.exploreFailedToLoad, MingCute.sweats_line);
+              friendlyError(state.error), MingCute.sweats_line);
         }
         if (state.homeSectionsStatus == DetailStatus.loading) {
           return BlocBuilder<ConnectivityCubit, ConnectivityState>(
