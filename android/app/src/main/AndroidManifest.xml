@@ -14,7 +14,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
-        android:label="Bloomee"
+        android:label="Imishong Tunes"
         android:name="${applicationName}"
         android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml/network_cfg"
         android:icon="@mipmap/ic_launcher">
