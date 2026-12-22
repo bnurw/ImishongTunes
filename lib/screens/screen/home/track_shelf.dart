@@ -94,7 +94,7 @@ class _HomeTrackShelfState extends State<HomeTrackShelf> {
                     return ListView.builder(
                       controller: _controller,
                       scrollDirection: Axis.horizontal,
-                      physics: _ColumnSnapPhysics(extent: columnWidth),
+                      physics: const ClampingScrollPhysics(),
                       itemExtent: columnWidth,
                       itemCount: columns,
                       itemBuilder: (context, column) {
