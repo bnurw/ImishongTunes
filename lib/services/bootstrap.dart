@@ -7,6 +7,7 @@ import 'package:Bloomee/services/db/dao/settings_dao.dart';
 import 'package:Bloomee/services/local_music_service.dart';
 import 'package:Bloomee/services/plugin_bootstrap_service.dart';
 import 'package:Bloomee/services/onboarding_service.dart';
+import 'package:Bloomee/services/promo_notification_service.dart';
 import 'package:Bloomee/src/rust/frb_generated.dart';
 import 'package:Bloomee/services/db/db_provider.dart';
 import 'package:path_provider/path_provider.dart';
@@ -75,6 +76,9 @@ Future<void> bootstrapApp() async {
   } catch (e) {
     log('Local music auto-scan skipped', error: e, name: 'Bootstrap');
   }
+
+  // Special-event / win-back system messages (non-blocking).
+  unawaited(PromoNotificationService.onAppOpen());
 
   // Pre-load the plugin-bootstrap done-flag so that _MyAppState can check
   // it synchronously in initState() without an async call.

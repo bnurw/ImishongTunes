@@ -1,6 +1,7 @@
 import 'package:Bloomee/blocs/notification/notification_cubit.dart';
 import 'package:Bloomee/blocs/settings_cubit/cubit/settings_cubit.dart';
 import 'package:Bloomee/core/utils/app_distribution.dart';
+import 'package:Bloomee/services/promo_notification_service.dart';
 import 'package:Bloomee/screens/screen/home_views/setting_views/check_update_view.dart';
 import 'package:Bloomee/screens/screen/home_views/setting_views/setting_shared_widgets.dart';
 import 'package:flutter/material.dart';
@@ -95,6 +96,23 @@ class UpdatesSettings extends StatelessWidget {
                   value: showOnHome,
                   onChanged: (value) =>
                       context.read<NotificationCubit>().setShowOnHome(value),
+                ),
+                const SettingDivider(),
+                FutureBuilder<bool>(
+                  future: PromoNotificationService.isEnabled(),
+                  builder: (context, snapshot) => SettingToggleTile(
+                    icon: MingCute.notification_fill,
+                    title: 'Special messages',
+                    subtitle:
+                        'Special events, updates and gentle reminders',
+                    value: snapshot.data ?? true,
+                    onChanged: (value) async {
+                      await PromoNotificationService.setEnabled(value);
+                      if (context.mounted) {
+                        (context as Element).markNeedsBuild();
+                      }
+                    },
+                  ),
                 ),
               ],
             ),

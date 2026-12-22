@@ -1,0 +1,172 @@
+import 'dart:convert';
+import 'dart:developer';
+import 'dart:io';
+import 'dart:ui' show Locale;
+
+import 'package:Bloomee/core/constants/setting_keys.dart';
+import 'package:Bloomee/services/db/dao/settings_dao.dart';
+import 'package:Bloomee/services/db/db_provider.dart';
+import 'package:Bloomee/services/feed/feed_service.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+/// Beautifully arranged system messages, in English, only when they matter:
+///
+/// 1. Special event / special update — a new announcement in feed.json
+///    (urgent or home card) is shown once as a system notification.
+/// 2. Win-back — if the user has not come back when the algorithm expects
+///    them, a gentle message arrives. Every app open reschedules it
+///    3 days ahead at 7 PM, so it only fires after real absence.
+///
+/// No daily spam. Quiet hours 10 PM–8 AM for non-urgent messages.
+/// User can turn it off in Settings → Notifications.
+class PromoNotificationService {
+  PromoNotificationService._();
+
+  static const _channelId = 'imishong_tunes_messages';
+  static const _channelName = 'Imishong Tunes messages';
+  static const _winBackId = 9001;
+  static const _specialBaseId = 9100;
+
+  static final _plugin = FlutterLocalNotificationsPlugin();
+  static bool _initialized = false;
+
+  static const _winBackMessages = <(String, String)>[
+    (
+      '🎧 Your For You missed you',
+      'New songs picked for your taste are waiting in Imishong Tunes. '
+          'Tap to start listening.'
+    ),
+    (
+      '🔥 Trending now, just for you',
+      'See what everyone is listening to today — matched with your taste.'
+    ),
+    (
+      '✨ Something special is waiting',
+      'Your personal mix has been refreshed. Come back and press play.'
+    ),
+  ];
+
+  static Future<bool> isEnabled() async {
+    try {
+      final dao = SettingsDAO(DBProvider.db);
+      return await dao.getSettingBool(SettingKeys.promoNotifications) ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> setEnabled(bool value) async {
+    final dao = SettingsDAO(DBProvider.db);
+    await dao.putSettingBool(SettingKeys.promoNotifications, value);
+    if (!value) {
+      await _ensureInit();
+      await _plugin.cancel(_winBackId);
+    } else {
+      await onAppOpen();
+    }
+  }
+
+  static Future<void> _ensureInit() async {
+    if (_initialized) return;
+    tzdata.initializeTimeZones();
+    const settings = InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    );
+    await _plugin.initialize(settings);
+    _initialized = true;
+  }
+
+  static NotificationDetails _details(String body) => NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: 'Special events, updates and gentle reminders',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+          styleInformation: BigTextStyleInformation(body),
+        ),
+      );
+
+  /// Call once on every app open (fire-and-forget).
+  static Future<void> onAppOpen() async {
+    if (!Platform.isAndroid) return;
+    try {
+      if (!await isEnabled()) return;
+      await _ensureInit();
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+
+      await _scheduleWinBack();
+      await _checkSpecialMessages();
+    } catch (e) {
+      log('Promo notification skipped: $e', name: 'PromoNotification');
+    }
+  }
+
+  static Future<void> _scheduleWinBack() async {
+    await _plugin.cancel(_winBackId);
+    final now = DateTime.now();
+    var when = DateTime(now.year, now.month, now.day + 3, 19);
+    if (when.isBefore(now)) when = when.add(const Duration(days: 1));
+    final (title, body) =
+        _winBackMessages[now.day % _winBackMessages.length];
+    await _plugin.zonedSchedule(
+      _winBackId,
+      title,
+      body,
+      tz.TZDateTime.from(when, tz.local),
+      _details(body),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      payload: 'winback',
+    );
+  }
+
+  static Future<void> _checkSpecialMessages() async {
+    // Only when the net is on, like the messages Nur saw.
+    final connectivity = await Connectivity().checkConnectivity();
+    if (connectivity.contains(ConnectivityResult.none)) return;
+
+    final items = await FeedService().refresh() ??
+        await FeedService().cached();
+    final special = items.where((i) => !i.draft && (i.urgent || i.home));
+    if (special.isEmpty) return;
+
+    final dao = SettingsDAO(DBProvider.db);
+    final seenRaw =
+        await dao.getSettingStr(SettingKeys.promoNotificationSeenIds);
+    final seen = <String>{
+      if (seenRaw != null && seenRaw.isNotEmpty)
+        ...(jsonDecode(seenRaw) as List).cast<String>(),
+    };
+
+    final hour = DateTime.now().hour;
+    final quiet = hour >= 22 || hour < 8;
+
+    for (final item in special) {
+      if (seen.contains(item.id)) continue;
+      if (quiet && !item.urgent) continue;
+      final title = '✨ ${item.title.resolve(const Locale('en'))}';
+      final body = item.body?.resolve(const Locale('en')) ??
+          'Open Imishong Tunes to see what is new.';
+      await _plugin.show(
+        _specialBaseId + (item.id.hashCode.abs() % 800),
+        title,
+        body,
+        _details(body),
+        payload: 'special:${item.id}',
+      );
+      seen.add(item.id);
+      break; // One special message at a time.
+    }
+    await dao.putSettingStr(
+        SettingKeys.promoNotificationSeenIds, jsonEncode(seen.toList()));
+  }
+}
+

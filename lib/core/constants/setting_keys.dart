@@ -90,6 +90,12 @@ class SettingKeys {
   /// Whether announcements may appear as a card on Home.
   static const String feedOnHome = "feedOnHome";
 
+  /// Whether special-event / win-back system messages are enabled.
+  static const String promoNotifications = "promoNotifications";
+
+  /// JSON list of announcement ids already shown as system messages.
+  static const String promoNotificationSeenIds = "promoNotificationSeenIds";
+
   /// Whether the first-run plugin repository bootstrap has been completed.
   /// Once true, the bootstrap is never run again even if the user uninstalls plugins.
   static const String repositoriesBootstrapped = "repositoriesBootstrapped";
