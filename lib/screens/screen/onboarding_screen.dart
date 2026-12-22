@@ -41,8 +41,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: ElevatedButton(
                 onPressed: () async {
                   for (final lang in _selected) {
-                    await FeedEngine.instance
-                        .signal(SignalType.search, lang, lang);
+                    FeedEngine.instance.signal(SignalType.search, lang, lang);
                   }
                   if (mounted) Navigator.of(context).maybePop();
                 },

@@ -78,7 +78,7 @@ class PlayerInitializer {
   Future<BloomeeMusicPlayer> _initializeInternal() async {
     final player = await AudioService.init(
       builder: () => BloomeeMusicPlayer(),
-      config: const AudioServiceConfig(
+      config: AudioServiceConfig(
         androidNotificationChannelId: 'com.BloomeePlayer.notification.status',
         androidNotificationChannelName: 'Imishong Tunes',
         androidNotificationOngoing: true,
