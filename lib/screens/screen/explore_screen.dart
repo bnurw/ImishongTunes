@@ -261,12 +261,49 @@ class _HomeSections extends StatelessWidget {
 
         if (sections.isNotEmpty) {
           final pluginId = state.activePluginId ?? '';
+          // Single songs first: pull track items out of sections so
+          // Home opens with songs one by one, shelves interleaved.
+          final songs = <Track>[];
+          for (final sec in sections) {
+            for (final item in sec.items) {
+              if (item is MediaItem_Track) songs.add(item.field0);
+              if (songs.length >= 30) break;
+            }
+            if (songs.length >= 30) break;
+          }
           return SliverList.builder(
-            itemCount: sections.length,
-            itemBuilder: (context, i) => Padding(
-              padding: _sectionSpacing,
-              child: _shelf(sections[i], pluginId, state),
-            ),
+            itemCount: sections.length + (songs.isEmpty ? 0 : 1),
+            itemBuilder: (context, i) {
+              if (songs.isNotEmpty && i == 0) {
+                return Padding(
+                  padding: _sectionSpacing,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(left: 20, bottom: 8),
+                        child: Text('Songs for you',
+                            style: TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.bold)),
+                      ),
+                      for (final song in songs.take(10))
+                        ListTile(
+                          leading: const Icon(Icons.music_note),
+                          title: Text(song.title,
+                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(song.artists.map((a) => a.name).join(', '),
+                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                  ),
+                );
+              }
+              final idx = songs.isEmpty ? i : i - 1;
+              return Padding(
+                padding: _sectionSpacing,
+                child: _shelf(sections[idx], pluginId, state),
+              );
+            },
           );
         }
 
