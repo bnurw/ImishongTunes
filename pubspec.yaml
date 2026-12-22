@@ -47,6 +47,8 @@ dependencies:
   marquee: ^2.2.3
   package_info_plus: ^9.0.1
   url_launcher: ^6.3.2
+  app_links: ^6.3.3
+  flutter_secure_storage: ^9.2.4
   badges: ^3.1.2
   flutter_displaymode: ^0.6.0
   country_codes: ^3.3.0

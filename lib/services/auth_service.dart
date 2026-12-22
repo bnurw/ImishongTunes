@@ -1,0 +1,140 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:app_links/app_links.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+
+import 'package:Bloomee/core/feed/feed_engine.dart';
+import 'package:Bloomee/core/feed/tunes_sync.dart';
+
+/// Google login via Supabase Auth: browser -> deep link callback ->
+/// session in secure storage -> taste sync. Guest mode untouched.
+class AuthService {
+  static const _storage = FlutterSecureStorage();
+  static StreamSubscription<Uri>? _sub;
+  static String? email;
+
+  static bool get isSignedIn => TunesSync.userId != null;
+
+  static Future<void> init() async {
+    await _restore();
+    final links = AppLinks();
+    final initial = await links.getInitialLink();
+    if (initial != null) await handleCallback(initial);
+    _sub ??= links.uriLinkStream.listen(handleCallback);
+    if (isSignedIn) unawaited(syncTasteNow());
+  }
+
+  static Future<void> _restore() async {
+    try {
+      final raw = await _storage.read(key: 'tunes_session');
+      if (raw == null) return;
+      final s = jsonDecode(raw) as Map<String, dynamic>;
+      TunesSync.accessToken = s['access_token']?.toString();
+      TunesSync.userId = s['user_id']?.toString();
+      email = s['email']?.toString();
+      final expiresAt = (s['expires_at'] as num?)?.toInt() ?? 0;
+      if (DateTime.now().millisecondsSinceEpoch ~/ 1000 > expiresAt) {
+        await _refresh(s['refresh_token']?.toString());
+      }
+    } catch (_) {
+      // Corrupt session: stay guest, never crash.
+    }
+  }
+
+  static Future<bool> handleCallback(Uri uri) async {
+    if (uri.scheme != 'imishongtunes' || uri.host != 'login-callback') {
+      return false;
+    }
+    final params = Uri.splitQueryString(uri.fragment);
+    final access = params['access_token'];
+    if (access == null || access.isEmpty) return false;
+    try {
+      final res = await http.get(
+        Uri.parse('${TunesSync.supabaseUrl}/auth/v1/user'),
+        headers: {
+          'apikey': TunesSync.publishableKey,
+          'Authorization': 'Bearer $access',
+        },
+      ).timeout(const Duration(seconds: 10));
+      if (res.statusCode >= 300) return false;
+      final user = jsonDecode(res.body) as Map<String, dynamic>;
+      TunesSync.accessToken = access;
+      TunesSync.userId = user['id']?.toString();
+      email = user['email']?.toString();
+      await _storage.write(
+        key: 'tunes_session',
+        value: jsonEncode({
+          'access_token': access,
+          'refresh_token': params['refresh_token'],
+          'expires_at': int.tryParse(params['expires_at'] ?? '') ??
+              DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600,
+          'user_id': TunesSync.userId,
+          'email': email,
+        }),
+      );
+      unawaited(syncTasteNow());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> _refresh(String? refreshToken) async {
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await signOut();
+      return;
+    }
+    try {
+      final res = await http.post(
+        Uri.parse(
+            '${TunesSync.supabaseUrl}/auth/v1/token?grant_type=refresh_token'),
+        headers: {
+          'apikey': TunesSync.publishableKey,
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'refresh_token': refreshToken}),
+      ).timeout(const Duration(seconds: 10));
+      if (res.statusCode >= 300) {
+        await signOut();
+        return;
+      }
+      final s = jsonDecode(res.body) as Map<String, dynamic>;
+      TunesSync.accessToken = s['access_token']?.toString();
+      final user = s['user'] as Map<String, dynamic>?;
+      TunesSync.userId = user?['id']?.toString() ?? TunesSync.userId;
+      email = user?['email']?.toString() ?? email;
+      await _storage.write(
+        key: 'tunes_session',
+        value: jsonEncode({
+          'access_token': TunesSync.accessToken,
+          'refresh_token': s['refresh_token'] ?? refreshToken,
+          'expires_at': s['expires_at'],
+          'user_id': TunesSync.userId,
+          'email': email,
+        }),
+      );
+    } catch (_) {
+      // Offline: keep session, retry next launch.
+    }
+  }
+
+  static Future<void> syncTasteNow() async {
+    if (!isSignedIn) return;
+    final profile = FeedEngine.instance.profile;
+    await TunesSync.syncTaste({
+      'artists': profile.artistAffinity,
+      'counts': profile.playCounts,
+      'langs': profile.musicLanguages,
+      'topArtists': profile.topArtists,
+    });
+  }
+
+  static Future<void> signOut() async {
+    TunesSync.accessToken = null;
+    TunesSync.userId = null;
+    email = null;
+    await _storage.delete(key: 'tunes_session');
+  }
+}
