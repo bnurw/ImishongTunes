@@ -186,7 +186,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     const CustomDiscoverBar(),
                     const SliverToBoxAdapter(child: HomeFeedCard()),
                     SliverToBoxAdapter(child: ChartCarousel(metrics: m)),
-                    SliverToBoxAdapter(child: _RecentlyShelf(metrics: m)),
                     SliverToBoxAdapter(
                       child: _LastFmShelf(future: _lastFm, metrics: m),
                     ),
