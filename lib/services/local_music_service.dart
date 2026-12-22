@@ -145,18 +145,17 @@ class LocalMusicService {
         if (file == null) continue;
 
         final filePath = file.path;
-        // Skip app downloads: they belong to Offline, not Local.
+        // ID is the source of truth: a file whose song ID is in the
+        // download playlist is Downloaded (Offline); a file with no
+        // matching ID is Local — including files in the app download
+        // folder left from older versions.
         final dl = await _playlistDao
             .loadPlaylist(SettingKeys.downloadPlaylist);
-        // ID present in download playlist (or file inside app download
-        // folder) = Downloaded; no ID = Local.
-        final inDownloadFolder = filePath.contains('/Imishong/');
-        if (inDownloadFolder ||
-            dl.tracks.any((t) =>
-                t.id.isNotEmpty &&
-                (t.title == p.basenameWithoutExtension(filePath)))) {
-          continue;
-        }
+        final base = p.basenameWithoutExtension(filePath);
+        final downloaded = dl.tracks.any((t) =>
+            t.id.isNotEmpty &&
+            (t.title == base || filePath.contains(t.id)));
+        if (downloaded) continue;
         final mediaId = buildMobileLocalMediaId(asset.id);
         scannedMediaIds.add(mediaId);
 
