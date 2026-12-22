@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/core/friendly_error.dart';
+import 'package:Bloomee/core/search/fuzzy_index.dart';
 import 'package:Bloomee/core/search/language_detector.dart';
 import 'package:Bloomee/core/search/reranker.dart';
 import 'package:flutter/services.dart';
@@ -1200,7 +1201,9 @@ class _ContentSliver extends StatelessWidget {
                     state.searchStatus == SearchStatus.loadingMore) &&
                 hasResults) {
               return _SliverSearchResults(
-                  state: state, activePluginNotifier: activePluginNotifier);
+                  state: state,
+                  activePluginNotifier: activePluginNotifier,
+                  onSearch: _doSearch);
             }
             if (state.searchStatus == SearchStatus.loaded &&
                 state.searchResults != null &&
@@ -1233,9 +1236,12 @@ class _ContentSliver extends StatelessWidget {
 class _SliverSearchResults extends StatelessWidget {
   final ContentState state;
   final ValueNotifier<String?> activePluginNotifier;
+  final void Function(String query) onSearch;
 
   const _SliverSearchResults(
-      {required this.state, required this.activePluginNotifier});
+      {required this.state,
+      required this.activePluginNotifier,
+      required this.onSearch});
 
   @override
   Widget build(BuildContext context) {
@@ -1338,6 +1344,54 @@ class _SliverSearchResults extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+          ),
+        // Typo tolerance: few/no results -> "Did you mean ...?"
+        if (tracks.length < 3)
+          SliverToBoxAdapter(
+            child: FutureBuilder<List<String>>(
+              future: FeedEngine.instance.cachedFeed().then((cached) => [
+                    ...cached.map((c) => c.title),
+                    ...cached.map((c) => c.primaryArtist),
+                    ...FeedEngine.instance.profile.topArtists,
+                  ]),
+              builder: (context, snapshot) {
+                final terms = snapshot.data ?? const <String>[];
+                if (terms.isEmpty || state.searchQuery.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                final suggestion =
+                    FuzzyIndex(terms).suggest(state.searchQuery);
+                if (suggestion == null ||
+                    suggestion.toLowerCase() ==
+                        state.searchQuery.toLowerCase()) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: InkWell(
+                    onTap: () => onSearch(suggestion),
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Default_Theme.primaryColor2
+                            .withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        'Did you mean: $suggestion?',
+                        style: TextStyle(
+                          color: Default_Theme.accentColor2,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         if (tracks.isNotEmpty) ...[

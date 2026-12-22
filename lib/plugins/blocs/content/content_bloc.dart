@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rxdart/rxdart.dart';
 
 import 'package:Bloomee/core/di/service_locator.dart';
+import 'package:Bloomee/core/search/provider_router.dart';
 import 'package:Bloomee/core/events/global_event_bus.dart';
 import 'package:Bloomee/core/models/exported.dart';
 import 'package:Bloomee/plugins/blocs/content/content_event.dart';
@@ -91,16 +92,54 @@ class ContentBloc extends Bloc<ContentEvent, ContentState> {
     ));
 
     try {
-      final response = await _pluginService.execute(
-        pluginId: pluginId,
-        request: PluginRequest.contentResolver(
-          ContentResolverCommand.search(
-            query: event.query,
-            filter: event.filter,
-            pageToken: event.pageToken,
-          ),
-        ),
-      );
+      // Provider router fallback: active plugin first, then other loaded
+      // plugins. 4s timeout each; circuit breaker skips a plugin after
+      // 3 consecutive failures for a cooldown. Empty result also falls
+      // through to the next provider.
+      final candidates = <String>[
+        pluginId,
+        ..._pluginService
+            .getLoadedPlugins()
+            .where((id) => id != pluginId),
+      ];
+      final router = ProviderRouter(candidates);
+      PluginResponse? response;
+      Object? lastError;
+      for (final candidate in candidates) {
+        if (!router.isAvailable(candidate)) continue;
+        try {
+          final result = await _pluginService
+              .execute(
+                pluginId: candidate,
+                request: PluginRequest.contentResolver(
+                  ContentResolverCommand.search(
+                    query: event.query,
+                    filter: event.filter,
+                    pageToken: event.pageToken,
+                  ),
+                ),
+              )
+              .timeout(const Duration(seconds: 4));
+          final isEmptySearch = result.whenOrNull(
+                search: (results) => results.items.isEmpty,
+              ) ??
+              false;
+          if (isEmptySearch && candidate != candidates.last) {
+            router.recordFailure(candidate);
+            continue;
+          }
+          router.recordSuccess(candidate);
+          response = result;
+          break;
+        } catch (e) {
+          router.recordFailure(candidate);
+          lastError = e;
+          continue;
+        }
+      }
+      if (response == null) {
+        throw lastError ?? Exception('All search providers failed');
+      }
 
       response.when(
         search: (results) {

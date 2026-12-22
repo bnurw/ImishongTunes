@@ -1,7 +1,7 @@
 class ProviderRouter {
   final List<String> priority;
-  final Map<String, int> _failures = {};
-  final Map<String, DateTime> _cooldownUntil = {};
+  static final Map<String, int> _failures = {};
+  static final Map<String, DateTime> _cooldownUntil = {};
   ProviderRouter(this.priority);
   String? next() {
     for (final p in priority) {
@@ -10,6 +10,11 @@ class ProviderRouter {
     }
     return null;
   }
+  bool isAvailable(String p) {
+    final until = _cooldownUntil[p];
+    return until == null || DateTime.now().isAfter(until);
+  }
+
   void recordFailure(String p) {
     _failures[p] = (_failures[p] ?? 0) + 1;
     if (_failures[p]! >= 3) {
