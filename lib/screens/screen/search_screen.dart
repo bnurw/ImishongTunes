@@ -1235,6 +1235,20 @@ class _ContentSliver extends StatelessWidget {
 }
 
 class _SliverSearchResults extends StatelessWidget {
+  /// Typo terms loaded once per query — fast typing must not refetch
+  /// or hit autocomplete repeatedly (rate-limit safety).
+  static final Map<String, Future<List<String>>> _typoTermsCache = {};
+
+  static Future<List<String>> _typoTerms(String query) =>
+      _typoTermsCache.putIfAbsent(
+        query,
+        () => FeedEngine.instance.cachedFeed().then((cached) => [
+              ...cached.map((c) => c.title),
+              ...cached.map((c) => c.primaryArtist),
+              ...FeedEngine.instance.profile.topArtists,
+            ]),
+      );
+
   final ContentState state;
   final ValueNotifier<String?> activePluginNotifier;
   final void Function(String query) onSearch;
@@ -1367,11 +1381,7 @@ class _SliverSearchResults extends StatelessWidget {
                   }()))
           SliverToBoxAdapter(
             child: FutureBuilder<List<String>>(
-              future: FeedEngine.instance.cachedFeed().then((cached) => [
-                    ...cached.map((c) => c.title),
-                    ...cached.map((c) => c.primaryArtist),
-                    ...FeedEngine.instance.profile.topArtists,
-                  ]),
+              future: _typoTerms(state.searchQuery),
               builder: (context, snapshot) {
                 final terms = snapshot.data ?? const <String>[];
                 if (terms.isEmpty || state.searchQuery.isEmpty) {

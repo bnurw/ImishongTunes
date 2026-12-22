@@ -6,7 +6,7 @@ class SearchConfig {
   /// …or when the top result's text match is below this (0–1).
   /// Plugin search often returns 20+ partial results for a typo,
   /// so result count alone never triggers the suggestion.
-  static const typoTopTextMatchThreshold = 0.6;
+  static const typoTopTextMatchThreshold = 0.55;
 
   /// Primary provider timeout; fallbacks get less so total wait stays low.
   static const primaryTimeout = Duration(seconds: 4);
