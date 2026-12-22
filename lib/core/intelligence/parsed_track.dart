@@ -1,4 +1,4 @@
-enum ContentType { track, song, short, playlist, jukebox, mix, live, nonMusic, unknown }
+enum ContentType { track, song, short, shortTune, playlist, jukebox, mix, live, nonMusic, unknown }
 enum TrackVersion { original, remix, slowed, lofi, cover, live, acoustic, karaoke }
 
 class ParsedTrack {
@@ -27,5 +27,6 @@ class ParsedTrack {
       confidence >= 0.6 &&
       contentType != ContentType.track &&
       contentType != ContentType.song &&
-      contentType != ContentType.live;
+      contentType != ContentType.live &&
+      contentType != ContentType.shortTune;
 }

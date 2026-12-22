@@ -29,8 +29,14 @@ class ContentClassifier {
       type = lower.contains('jukebox') ? ContentType.jukebox : ContentType.playlist;
       confidence = 0.85;
     } else if (durationSec != null && durationSec < 45) {
-      type = ContentType.short;
-      confidence = 0.8;
+      // Short tune/BGM is valid content, never suppressed or demoted.
+      final tuneWords = RegExp(
+          r'\b(tune|bgm|theme|ringtone|interlude|flute|piano|ost|intro|outro|instrumental)\b',
+          caseSensitive: false);
+      type = tuneWords.hasMatch(title)
+          ? ContentType.shortTune
+          : ContentType.short;
+      confidence = 0.85;
     } else if (durationSec != null && durationSec > 25 * 60) {
       type = ContentType.jukebox;
       confidence = 0.65;
