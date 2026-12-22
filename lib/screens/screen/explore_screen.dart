@@ -19,7 +19,6 @@ import 'package:Bloomee/screens/screen/home/home_layout.dart';
 import 'package:Bloomee/screens/screen/home/media_shelf.dart';
 import 'package:Bloomee/screens/screen/home/track_shelf.dart';
 import 'package:Bloomee/screens/screen/home_views/notification_view.dart';
-import 'package:Bloomee/screens/screen/home_views/recents_view.dart';
 import 'package:Bloomee/screens/screen/home_views/setting_view.dart';
 import 'package:Bloomee/screens/screen/home_views/setting_views/about.dart';
 import 'package:Bloomee/screens/screen/home_views/timer_view.dart';
@@ -205,34 +204,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
 // Spacing of the original design.
 const _trackShelfSpacing = EdgeInsets.only(top: 15);
 const _sectionSpacing = EdgeInsets.only(top: 20);
-
-class _RecentlyShelf extends StatelessWidget {
-  final HomeMetrics metrics;
-  const _RecentlyShelf({required this.metrics});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return BlocBuilder<RecentlyCubit, RecentlyCubitState>(
-      builder: (context, state) {
-        if (state.tracks.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: _trackShelfSpacing,
-          child: HomeTrackShelf(
-            label: 'History',
-            queueTitle: 'History',
-            tracks: state.tracks,
-            metrics: metrics,
-            onLabelTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const HistoryView()),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
 
 class _LastFmShelf extends StatelessWidget {
   final Future<List<Track>>? future;
