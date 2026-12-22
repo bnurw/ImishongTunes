@@ -199,12 +199,14 @@ class About extends StatelessWidget {
                 child: Icon(icon, color: _coral, size: 20),
               ),
               const SizedBox(width: 12),
-              Text(
+              Expanded(
+                child: Text(
                 title,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
+                ),
                 ),
               ),
             ],
