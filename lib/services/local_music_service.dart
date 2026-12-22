@@ -148,8 +148,13 @@ class LocalMusicService {
         // Skip app downloads: they belong to Offline, not Local.
         final dl = await _playlistDao
             .loadPlaylist(SettingKeys.downloadPlaylist);
-        if (dl.tracks.any((t) =>
-            t.title == p.basenameWithoutExtension(filePath))) {
+        // ID present in download playlist (or file inside app download
+        // folder) = Downloaded; no ID = Local.
+        final inDownloadFolder = filePath.contains('/Imishong/');
+        if (inDownloadFolder ||
+            dl.tracks.any((t) =>
+                t.id.isNotEmpty &&
+                (t.title == p.basenameWithoutExtension(filePath)))) {
           continue;
         }
         final mediaId = buildMobileLocalMediaId(asset.id);
