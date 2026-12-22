@@ -7,6 +7,7 @@ import 'package:Bloomee/services/server_announcements.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// The inbox: an available update, then news, new apps, sign-ups and
 /// notices from `feed.json`. Opening it marks everything as seen; entries
@@ -210,7 +211,13 @@ class _AnnouncementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => _AnnouncementDetailPage(item: item)),
+      ),
+      child: Container(
       decoration: BoxDecoration(
         color: Default_Theme.primaryColor1.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16),
@@ -255,6 +262,112 @@ class _AnnouncementCard extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+      ),
+    );
+  }
+}
+
+
+/// Full announcement, opened by tapping its card in the inbox.
+class _AnnouncementDetailPage extends StatelessWidget {
+  final ServerAnnouncement item;
+  const _AnnouncementDetailPage({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Default_Theme.themeColor,
+      appBar: AppBar(
+        backgroundColor: Default_Theme.themeColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Default_Theme.primaryColor1),
+        title: const Text(
+          'Announcement',
+          style: TextStyle(
+            color: Default_Theme.primaryColor1,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.network(
+                item.imageUrl!,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          const SizedBox(height: 20),
+          Text(
+            item.title,
+            style: const TextStyle(
+              color: Default_Theme.primaryColor1,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              height: 1.25,
+            ),
+          ),
+          if (item.createdAt != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${item.createdAt!.day}/${item.createdAt!.month}/${item.createdAt!.year}',
+              style: TextStyle(
+                color: Default_Theme.primaryColor2.withValues(alpha: 0.6),
+                fontSize: 13,
+              ),
+            ),
+          ],
+          if (item.body != null && item.body!.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              item.body!,
+              style: TextStyle(
+                color: Default_Theme.primaryColor2.withValues(alpha: 0.9),
+                fontSize: 16,
+                height: 1.6,
+              ),
+            ),
+          ],
+          if (item.linkUrl != null && item.linkUrl!.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFFF3B5C),
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28),
+                ),
+              ),
+              onPressed: () => launchUrl(
+                Uri.parse(item.linkUrl!),
+                mode: LaunchMode.externalApplication,
+              ),
+              child: Text(
+                item.linkLabel ?? 'Open link',
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SelectableText(
+              item.linkUrl!,
+              style: TextStyle(
+                color: Default_Theme.primaryColor2.withValues(alpha: 0.7),
+                fontSize: 13,
+              ),
+            ),
+          ],
         ],
       ),
     );

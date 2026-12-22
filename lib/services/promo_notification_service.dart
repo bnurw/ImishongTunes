@@ -13,6 +13,9 @@ import 'package:Bloomee/services/occasion_messages.dart';
 import 'package:Bloomee/services/song_card_image.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:http/http.dart' as http;
+import 'package:Bloomee/routes/app_router.dart';
+import 'package:Bloomee/screens/screen/home_views/notification_view.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -80,8 +83,17 @@ class PromoNotificationService {
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
     );
-    await _plugin.initialize(settings);
+    await _plugin.initialize(
+      settings,
+      onDidReceiveNotificationResponse: (response) =>
+          _openAnnouncements(),
+    );
     _initialized = true;
+    // App was opened by tapping a message: go straight to Announcements.
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) {
+      _openAnnouncements();
+    }
   }
 
   static NotificationDetails _details(String body,
@@ -105,6 +117,24 @@ class PromoNotificationService {
                 ),
         ),
       );
+
+  /// Tap on a system message opens the full Announcements page,
+  /// where every announcement that arrived is kept in full.
+  static void _openAnnouncements() {
+    void tryOpen(int attempt) {
+      final navigator = AppRouter.globalRouterKey.currentState;
+      if (navigator != null) {
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const NotificationView()),
+        );
+      } else if (attempt < 20) {
+        Future.delayed(
+            const Duration(milliseconds: 500), () => tryOpen(attempt + 1));
+      }
+    }
+
+    tryOpen(0);
+  }
 
   /// Call once on every app open (fire-and-forget).
   static Future<void> onAppOpen() async {

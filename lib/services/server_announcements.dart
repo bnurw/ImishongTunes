@@ -9,6 +9,8 @@ class ServerAnnouncement {
   final String title;
   final String? body;
   final String? imageUrl;
+  final String? linkUrl;
+  final String? linkLabel;
   final bool urgent;
   final DateTime? createdAt;
 
@@ -17,6 +19,8 @@ class ServerAnnouncement {
     required this.title,
     this.body,
     this.imageUrl,
+    this.linkUrl,
+    this.linkLabel,
     this.urgent = false,
     this.createdAt,
   });
@@ -43,6 +47,8 @@ Future<List<ServerAnnouncement>> fetchServerAnnouncements() async {
               title: '${row['title']}',
               body: row['body'] as String?,
               imageUrl: row['image_url'] as String?,
+              linkUrl: row['link_url'] as String?,
+              linkLabel: row['link_label'] as String?,
               urgent: row['urgent'] == true,
               createdAt: DateTime.tryParse('${row['created_at']}'),
             ))
