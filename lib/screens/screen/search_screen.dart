@@ -969,7 +969,7 @@ class _SuggestionTile extends StatelessWidget {
       cursor: SystemMouseCursors.click,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => onSearch(suggestionText),
+        onTap: () => onSearch(suggestion),
         splashColor: Colors.transparent,
         highlightColor: Default_Theme.primaryColor1.withValues(alpha: 0.05),
         child: ValueListenableBuilder<int>(
