@@ -94,4 +94,9 @@ void main() {
       );
     });
   });
+
+  test('did-you-mean tap searches only the name, not the label', () {
+    expect(cleanSuggestionQuery('Did you mean: Arijit Singh?'), 'Arijit Singh');
+    expect(cleanSuggestionQuery('Arijit Singh'), 'Arijit Singh');
+  });
 }

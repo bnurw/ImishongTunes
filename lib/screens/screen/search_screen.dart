@@ -1448,7 +1448,7 @@ class _SliverSearchResults extends StatelessWidget {
                           normalizedQuery: state.searchQuery.toLowerCase(),
                           selectedId: suggestionText,
                         ));
-                        onSearch(suggestionText);
+                        onSearch(cleanSuggestionQuery(suggestionText));
                       },
                     borderRadius: BorderRadius.circular(16),
                     child: Container(

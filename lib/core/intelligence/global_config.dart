@@ -64,7 +64,7 @@ class GlobalConfig {
           : const [],
       weights: rawWeights is Map
           ? rawWeights.map(
-              (k, v) => MapEntry(k.toString(), (v as num?)?.toDouble() ?? 0))
+              (k, v) => MapEntry(k.toString(), v is num ? v.toDouble() : 0))
           : const {},
     );
   }

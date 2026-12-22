@@ -37,3 +37,11 @@ Future<T> staleWhileRevalidate<T>({
     rethrow;
   }
 }
+
+/// A tapped "Did you mean: X?" must search only X — never the label.
+String cleanSuggestionQuery(String raw) {
+  var q = raw.trim();
+  q = q.replaceFirst(RegExp(r'^did you mean:\s*', caseSensitive: false), '');
+  q = q.replaceAll(RegExp(r'\?+$'), '').trim();
+  return q;
+}
