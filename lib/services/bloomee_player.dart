@@ -441,6 +441,14 @@ class BloomeeMusicPlayer extends BaseAudioHandler
       EngineState.error => AudioProcessingState.error,
     };
 
+    // Keep media item duration in sync so notification/lock screen
+    // shows the seek bar.
+    final item = mediaItem.valueOrNull;
+    if (item != null &&
+        engine.duration > Duration.zero &&
+        item.duration != engine.duration) {
+      mediaItem.add(item.copyWith(duration: engine.duration));
+    }
     playbackState.add(PlaybackState(
       controls: [
         MediaControl.skipToPrevious,
