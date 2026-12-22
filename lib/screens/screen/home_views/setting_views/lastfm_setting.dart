@@ -53,7 +53,6 @@ class _LastDotFMState extends State<LastDotFM> {
     final apiSecret = await lastdotfmCubit.getApiToken(CacheKeys.lFMSecret);
     if (apiKey != null) apiKeyController.text = apiKey;
     if (apiSecret != null) apiSecretController.text = apiSecret;
-    log("Last.FM Keys from DB: $apiKey, $apiSecret", name: "Last.FM");
     setState(() {});
   }
 
