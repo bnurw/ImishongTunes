@@ -158,14 +158,16 @@ void main() {
       final restored = NotInterestedStore.decode(store.encode());
       expect(restored.items.length, 3);
     });
-    test('feedback gate once per session + cooldown', () {
+    test('feedback gate doubt-driven, per-context cooldown', () {
       final gate = FeedbackPromptGate();
-      expect(gate.shouldShow(), isTrue);
-      gate.markShown();
-      expect(gate.shouldShow(), isFalse);
-      final old = FeedbackPromptGate(
-          lastPromptAt: DateTime.now().subtract(const Duration(days: 6)));
-      expect(old.shouldShow(), isTrue);
+      // Confident result: never ask.
+      expect(gate.shouldShow(context: 'search', uncertain: false), isFalse);
+      // Uncertain: ask, then same context cools down...
+      expect(gate.shouldShow(context: 'did_you_mean', uncertain: true), isTrue);
+      gate.markShown('did_you_mean');
+      expect(gate.shouldShow(context: 'did_you_mean', uncertain: true), isFalse);
+      // ...but a different doubt may still ask.
+      expect(gate.shouldShow(context: 'smart_replace', uncertain: true), isTrue);
     });
   });
 }
