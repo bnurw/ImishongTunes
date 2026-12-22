@@ -220,8 +220,8 @@ class _RecentlyShelf extends StatelessWidget {
         return Padding(
           padding: _trackShelfSpacing,
           child: HomeTrackShelf(
-            label: l10n.exploreRecently,
-            queueTitle: 'Recently',
+            label: 'History',
+            queueTitle: 'History',
             tracks: state.tracks,
             metrics: metrics,
             onLabelTap: () => Navigator.push(
