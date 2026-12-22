@@ -1,6 +1,7 @@
 import 'package:Bloomee/core/intelligence/content_classifier.dart';
 import 'package:Bloomee/core/intelligence/event_queue.dart';
 import 'package:Bloomee/core/intelligence/global_config.dart';
+import 'package:Bloomee/core/intelligence/personal_lens.dart';
 import 'package:Bloomee/core/intelligence/parsed_track.dart';
 import 'package:Bloomee/core/intelligence/title_cleaner.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,6 +102,40 @@ void main() {
       expect(killed.learningEnabled, isFalse);
       expect(GlobalConfig.resolve(killed, const GlobalConfig(version: 3)),
           GlobalConfig.safeDefault);
+    });
+  });
+
+  group('personal lens + graph config', () {
+    test('cold start global-heavy, regular personal-heavy', () {
+      expect(PersonalLens.weights(historyCount: 0), (0.8, 0.2));
+      final (g, p) = PersonalLens.weights(historyCount: 500);
+      expect(g, closeTo(0.4, 0.001));
+      expect(p, closeTo(0.6, 0.001));
+    });
+    test('night slow morning energetic', () {
+      expect(PersonalLens.energyForHour(23), lessThan(0.5));
+      expect(PersonalLens.energyForHour(8), greaterThan(0.5));
+    });
+    test('live performance classified live, original kept', () {
+      final parsed = ContentClassifier.classify(
+          title: 'Song Live Performance Official Video', durationSec: 300);
+      expect(parsed.contentType, ContentType.live);
+      expect(parsed.originalTitle, contains('Official Video'));
+      expect(parsed.canSuppress, isFalse);
+    });
+    test('graph fields parse, unknown ignored', () {
+      final c = GlobalConfig.tryParse({
+        'schemaVersion': 1,
+        'version': 2,
+        'trendingTerms': ['FOMO'],
+        'coPlayEdges': {'a': ['b']},
+        'relatedArtists': {'x': ['y']},
+        'nonMusicChannelIds': ['c1'],
+        'futureField': 123,
+      })!;
+      expect(c.trendingTerms, ['FOMO']);
+      expect(c.coPlayEdges['a'], ['b']);
+      expect(c.relatedArtists['x'], ['y']);
     });
   });
 }

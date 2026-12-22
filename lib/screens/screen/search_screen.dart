@@ -9,6 +9,8 @@ import 'package:Bloomee/core/search/reranker.dart';
 import 'package:Bloomee/core/search/search_logic.dart';
 import 'package:Bloomee/core/intelligence/content_classifier.dart';
 import 'package:Bloomee/core/intelligence/event_queue.dart';
+import 'package:Bloomee/core/intelligence/global_config.dart';
+import 'package:Bloomee/core/intelligence/personal_lens.dart';
 import 'package:Bloomee/services/learning_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -1250,9 +1252,13 @@ class _SliverSearchResults extends StatelessWidget {
       _typoTermsCache.putIfAbsent(
         query,
         () => FeedEngine.instance.cachedFeed().then((cached) => [
+              // 1) play history / taste feed, 2) cached trending shelf
+              // tracks inside the feed, 3) server trendingTerms (Step 2).
               ...cached.map((c) => c.title),
               ...cached.map((c) => c.primaryArtist),
               ...FeedEngine.instance.profile.topArtists,
+              ...GlobalConfig.safeDefault.trendingTerms,
+              ...GlobalConfig.safeDefault.typoMap.values,
             ]),
       );
 
@@ -1313,16 +1319,19 @@ class _SliverSearchResults extends StatelessWidget {
         for (var i = 0; i < tracks.length; i++)
           (
             i,
-            Reranker.finalScore(
-              textMatch: textMatch(tracks[i]),
-              taste: tracks[i]
-                      .artists
-                      .map((a) => profile.artistAffinity[a.name] ?? 0)
-                      .fold(0.0, (a, b) => a > b ? a : b)
-                      .clamp(0.0, 1.0),
-              history: Reranker.historyBoost(
-                  profile.playCounts[tracks[i].id] ?? 0, 1),
-              langBoost: LanguageDetector.boost(query, tracks[i].title),
+            PersonalLens.finalScore(
+              relevance: textMatch(tracks[i]),
+              global: LanguageDetector.boost(query, tracks[i].title),
+              personal: (tracks[i]
+                          .artists
+                          .map((a) => profile.artistAffinity[a.name] ?? 0)
+                          .fold(0.0, (a, b) => a > b ? a : b)
+                          .clamp(0.0, 1.0) +
+                      Reranker.historyBoost(
+                          profile.playCounts[tracks[i].id] ?? 0, 1)) /
+                  2,
+              historyCount:
+                  profile.playCounts.values.fold(0, (a, b) => a + b),
             ) -
                 (ContentClassifier.classify(
                           title: tracks[i].title,

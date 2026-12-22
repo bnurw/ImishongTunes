@@ -21,7 +21,11 @@ class ContentClassifier {
     var confidence = 0.4;
     final lower = title.toLowerCase();
 
-    if (_playlistWords.hasMatch(lower)) {
+    if (RegExp(r'\b(live performance|concert|live session|unplugged session)\b')
+        .hasMatch(lower)) {
+      type = ContentType.live;
+      confidence = 0.8;
+    } else if (_playlistWords.hasMatch(lower)) {
       type = lower.contains('jukebox') ? ContentType.jukebox : ContentType.playlist;
       confidence = 0.85;
     } else if (durationSec != null && durationSec < 45) {
@@ -74,6 +78,7 @@ class ContentClassifier {
     return ParsedTrack(
       contentType: type,
       cleanTitle: cleanTitle,
+      originalTitle: title,
       artists: artists,
       movie: cleaned.movie,
       version: cleaned.version,

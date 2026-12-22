@@ -10,6 +10,12 @@ class GlobalConfig {
   final Map<String, String> typoMap;
   final Map<String, String> artistAliases;
   final Map<String, double> weights;
+  final List<String> trendingTerms;
+  final Map<String, List<String>> coPlayEdges;
+  final Map<String, List<String>> relatedArtists;
+  final Map<String, String> smartReplaceOverrides;
+  final Map<String, String> contentTypeOverrides;
+  final List<String> nonMusicChannelIds;
 
   const GlobalConfig({
     this.schemaVersion = supportedSchemaVersion,
@@ -18,6 +24,12 @@ class GlobalConfig {
     this.typoMap = const {},
     this.artistAliases = const {},
     this.weights = const {},
+    this.trendingTerms = const [],
+    this.coPlayEdges = const {},
+    this.relatedArtists = const {},
+    this.smartReplaceOverrides = const {},
+    this.contentTypeOverrides = const {},
+    this.nonMusicChannelIds = const [],
   });
 
   static const safeDefault = GlobalConfig();
@@ -38,12 +50,29 @@ class GlobalConfig {
       killSwitch: json['killSwitch'] == true,
       typoMap: strMap(json['typoMap']),
       artistAliases: strMap(json['artistAliases']),
+      trendingTerms: json['trendingTerms'] is List
+          ? (json['trendingTerms'] as List).map((e) => e.toString()).toList()
+          : const [],
+      coPlayEdges: _listMap(json['coPlayEdges']),
+      relatedArtists: _listMap(json['relatedArtists']),
+      smartReplaceOverrides: strMap(json['smartReplaceOverrides']),
+      contentTypeOverrides: strMap(json['contentTypeOverrides']),
+      nonMusicChannelIds: json['nonMusicChannelIds'] is List
+          ? (json['nonMusicChannelIds'] as List)
+              .map((e) => e.toString())
+              .toList()
+          : const [],
       weights: rawWeights is Map
           ? rawWeights.map(
               (k, v) => MapEntry(k.toString(), (v as num?)?.toDouble() ?? 0))
           : const {},
     );
   }
+
+  static Map<String, List<String>> _listMap(dynamic v) => v is Map
+      ? v.map((k, val) => MapEntry(k.toString(),
+          val is List ? val.map((e) => e.toString()).toList() : <String>[]))
+      : const {};
 
   /// Apply a remote config over [lastKnownGood]: rejected or killed
   /// configs never replace safe behaviour.

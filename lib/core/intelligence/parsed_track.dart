@@ -1,9 +1,10 @@
-enum ContentType { track, short, playlist, jukebox, mix, nonMusic, unknown }
+enum ContentType { track, song, short, playlist, jukebox, mix, live, nonMusic, unknown }
 enum TrackVersion { original, remix, slowed, lofi, cover, live, acoustic, karaoke }
 
 class ParsedTrack {
   final ContentType contentType;
   final String cleanTitle;
+  final String originalTitle;
   final List<String> artists;
   final String? movie;
   final TrackVersion version;
@@ -13,6 +14,7 @@ class ParsedTrack {
   const ParsedTrack({
     required this.contentType,
     required this.cleanTitle,
+    this.originalTitle = '',
     this.artists = const [],
     this.movie,
     this.version = TrackVersion.original,
@@ -21,5 +23,9 @@ class ParsedTrack {
   });
 
   /// Confidence gate: below this, never suppress/filter content.
-  bool get canSuppress => confidence >= 0.6 && contentType != ContentType.track;
+  bool get canSuppress =>
+      confidence >= 0.6 &&
+      contentType != ContentType.track &&
+      contentType != ContentType.song &&
+      contentType != ContentType.live;
 }
