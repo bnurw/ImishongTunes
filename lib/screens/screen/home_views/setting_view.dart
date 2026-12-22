@@ -14,6 +14,7 @@ import 'package:Bloomee/screens/screen/home_views/setting_views/window_setting.d
 import 'package:Bloomee/screens/screen/home_views/setting_views/player_setting.dart';
 import 'package:Bloomee/screens/screen/home_views/setting_views/updates_setting.dart';
 import 'package:Bloomee/screens/screen/plugin_manager_screen.dart';
+import 'package:Bloomee/screens/screen/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:Bloomee/core/theme/app_theme.dart';
 import 'package:Bloomee/l10n/app_localizations.dart';
@@ -173,6 +174,13 @@ class SettingsView extends StatelessWidget {
               // ── Group 4: Info ──
               _SettingsSection(
                 children: [
+                  _SettingsTile(
+                    title: 'Sign in with Google',
+                    subtitle: 'Sync your taste and library',
+                    icon: MingCute.user_4_fill,
+                    iconColor: Default_Theme.accentColor2,
+                    onTap: () => _navigate(context, const LoginScreen()),
+                  ),
                   _SettingsTile(
                     title: AppLocalizations.of(context)!.settingsAbout,
                     subtitle:
