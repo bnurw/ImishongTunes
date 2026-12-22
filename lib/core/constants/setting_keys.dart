@@ -96,6 +96,12 @@ class SettingKeys {
   /// JSON list of announcement ids already shown as system messages.
   static const String promoNotificationSeenIds = "promoNotificationSeenIds";
 
+  /// Opt-out for local anonymous learning events (default on).
+  static const String helpImproveSearch = "helpImproveSearch";
+
+  /// JSON local learning event queue (90-day, FIFO-capped, never sent yet).
+  static const String learningEventQueue = "learningEventQueue";
+
   /// Whether the first-run plugin repository bootstrap has been completed.
   /// Once true, the bootstrap is never run again even if the user uninstalls plugins.
   static const String repositoriesBootstrapped = "repositoriesBootstrapped";

@@ -7,6 +7,9 @@ import 'package:Bloomee/core/search/fuzzy_index.dart';
 import 'package:Bloomee/core/search/language_detector.dart';
 import 'package:Bloomee/core/search/reranker.dart';
 import 'package:Bloomee/core/search/search_logic.dart';
+import 'package:Bloomee/core/intelligence/content_classifier.dart';
+import 'package:Bloomee/core/intelligence/event_queue.dart';
+import 'package:Bloomee/services/learning_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -1289,8 +1292,15 @@ class _SliverSearchResults extends StatelessWidget {
     if (query.isNotEmpty && tracks.length > 1) {
       final profile = FeedEngine.instance.profile;
       double textMatch(Track track) {
+        final parsed = ContentClassifier.classify(
+          title: track.title,
+          durationSec: track.durationMs == null
+              ? null
+              : (track.durationMs! / 1000).round(),
+          knownArtists: track.artists.map((a) => a.name).toList(),
+        );
         final haystack =
-            '${track.title} ${track.artists.map((a) => a.name).join(' ')}'
+            '${parsed.cleanTitle} ${track.artists.map((a) => a.name).join(' ')}'
                 .toLowerCase();
         final tokens =
             query.split(RegExp(r'\s+')).where((t) => t.isNotEmpty);
@@ -1313,7 +1323,15 @@ class _SliverSearchResults extends StatelessWidget {
               history: Reranker.historyBoost(
                   profile.playCounts[tracks[i].id] ?? 0, 1),
               langBoost: LanguageDetector.boost(query, tracks[i].title),
-            ),
+            ) -
+                (ContentClassifier.classify(
+                          title: tracks[i].title,
+                          durationSec: tracks[i].durationMs == null
+                              ? null
+                              : (tracks[i].durationMs! / 1000).round(),
+                        ).canSuppress
+                    ? 0.3
+                    : 0),
             tracks[i],
           ),
       ]..sort((a, b) {
@@ -1415,7 +1433,14 @@ class _SliverSearchResults extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: InkWell(
-                    onTap: () => onSearch(suggestionText),
+                    onTap: () {
+                        LearningService.record(LearningEvent(
+                          type: 'did_you_mean_tap',
+                          normalizedQuery: state.searchQuery.toLowerCase(),
+                          selectedId: suggestionText,
+                        ));
+                        onSearch(suggestionText);
+                      },
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
