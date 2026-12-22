@@ -6,6 +6,7 @@ import 'package:Bloomee/core/friendly_error.dart';
 import 'package:Bloomee/core/search/fuzzy_index.dart';
 import 'package:Bloomee/core/search/language_detector.dart';
 import 'package:Bloomee/core/search/reranker.dart';
+import 'package:Bloomee/core/search/search_logic.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
@@ -1346,8 +1347,24 @@ class _SliverSearchResults extends StatelessWidget {
               ),
             ),
           ),
-        // Typo tolerance: few/no results -> "Did you mean ...?"
-        if (tracks.length < 3)
+        // Typo tolerance: few results OR low top relevance.
+        if (shouldSuggestTypo(
+            resultCount: tracks.length,
+            topTextMatch: tracks.isEmpty
+                ? 0
+                : () {
+                    final q = state.searchQuery.toLowerCase();
+                    final haystack =
+                        '${tracks.first.title} ${tracks.first.artists.map((a) => a.name).join(' ')}'
+                            .toLowerCase();
+                    final tokens = q
+                        .split(RegExp(r'\s+'))
+                        .where((t) => t.isNotEmpty)
+                        .toList();
+                    if (tokens.isEmpty) return 1.0;
+                    return tokens.where(haystack.contains).length /
+                        tokens.length;
+                  }()))
           SliverToBoxAdapter(
             child: FutureBuilder<List<String>>(
               future: FeedEngine.instance.cachedFeed().then((cached) => [
@@ -1360,8 +1377,21 @@ class _SliverSearchResults extends StatelessWidget {
                 if (terms.isEmpty || state.searchQuery.isEmpty) {
                   return const SizedBox.shrink();
                 }
-                final suggestion =
+                var suggestion =
                     FuzzyIndex(terms).suggest(state.searchQuery);
+                // Cold start: name not in local history -> plugin
+                // autocomplete suggestions, if the plugin provides them.
+                if (suggestion == null) {
+                  final suggestionState =
+                      context.read<SearchSuggestionBloc>().state;
+                  if (suggestionState is SearchSuggestionLoaded) {
+                    suggestion = suggestionState.suggestionList
+                        .where((q) =>
+                            q.toLowerCase() !=
+                            state.searchQuery.toLowerCase())
+                        .firstOrNull;
+                  }
+                }
                 if (suggestion == null ||
                     suggestion.toLowerCase() ==
                         state.searchQuery.toLowerCase()) {

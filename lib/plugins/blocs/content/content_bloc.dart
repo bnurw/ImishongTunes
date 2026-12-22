@@ -6,6 +6,7 @@ import 'package:rxdart/rxdart.dart';
 
 import 'package:Bloomee/core/di/service_locator.dart';
 import 'package:Bloomee/core/search/provider_router.dart';
+import 'package:Bloomee/core/search/search_logic.dart';
 import 'package:Bloomee/core/events/global_event_bus.dart';
 import 'package:Bloomee/core/models/exported.dart';
 import 'package:Bloomee/plugins/blocs/content/content_event.dart';
@@ -105,8 +106,12 @@ class ContentBloc extends Bloc<ContentEvent, ContentState> {
       final router = ProviderRouter(candidates);
       PluginResponse? response;
       Object? lastError;
-      for (final candidate in candidates) {
-        if (!router.isAvailable(candidate)) continue;
+      // Half-open probe: all in cooldown -> probe primary once.
+      final probe = router.probeCandidate();
+      final attemptOrder = probe != null ? [probe] : candidates;
+      for (var i = 0; i < attemptOrder.length; i++) {
+        final candidate = attemptOrder[i];
+        if (probe == null && !router.isAvailable(candidate)) continue;
         try {
           final result = await _pluginService
               .execute(
@@ -119,13 +124,14 @@ class ContentBloc extends Bloc<ContentEvent, ContentState> {
                   ),
                 ),
               )
-              .timeout(const Duration(seconds: 4));
+              .timeout(timeoutForProvider(i));
           final isEmptySearch = result.whenOrNull(
                 search: (results) => results.items.isEmpty,
               ) ??
               false;
-          if (isEmptySearch && candidate != candidates.last) {
-            router.recordFailure(candidate);
+          if (isEmptySearch && candidate != attemptOrder.last) {
+            // Empty is not an error: next provider, no cooldown counter.
+            router.recordEmpty(candidate);
             continue;
           }
           router.recordSuccess(candidate);

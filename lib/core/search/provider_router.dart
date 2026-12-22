@@ -22,5 +22,27 @@ class ProviderRouter {
       _failures[p] = 0;
     }
   }
-  void recordSuccess(String p) => _failures[p] = 0;
+  /// Empty result: try the next provider, but this is NOT a failure.
+  /// A healthy plugin must not cool down because the user searched
+  /// three strange names in a row.
+  void recordEmpty(String p) {}
+
+  bool get allInCooldown =>
+      priority.isNotEmpty && priority.every((p) => !isAvailable(p));
+
+  /// Half-open probe: when every provider is in cooldown (e.g. a brief
+  /// network drop), allow one probe of the primary provider instead of
+  /// blocking search for the whole cooldown.
+  String? probeCandidate() => allInCooldown ? priority.first : null;
+
+  void recordSuccess(String p) {
+    _failures[p] = 0;
+    _cooldownUntil.remove(p);
+  }
+
+  /// Test/reset hook.
+  static void resetAll() {
+    _failures.clear();
+    _cooldownUntil.clear();
+  }
 }
