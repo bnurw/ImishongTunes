@@ -107,7 +107,9 @@ void main() {
 
   group('personal lens + graph config', () {
     test('cold start global-heavy, regular personal-heavy', () {
-      expect(PersonalLens.weights(historyCount: 0), (0.8, 0.2));
+      final (g0, p0) = PersonalLens.weights(historyCount: 0);
+      expect(g0, closeTo(0.8, 0.001));
+      expect(p0, closeTo(0.2, 0.001));
       final (g, p) = PersonalLens.weights(historyCount: 500);
       expect(g, closeTo(0.4, 0.001));
       expect(p, closeTo(0.6, 0.001));
