@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/core/feed/taste_profile.dart';
+import 'package:Bloomee/services/auth_service.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -10,6 +11,7 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _selected = <String>{};
+  bool _loginStep = false;
   static const _languages = ['Bangla', 'Hindi', 'English', 'Urdu', 'Korean', 'Arabic'];
 
   @override
@@ -36,18 +38,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
             ]),
             const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () async {
-                  for (final lang in _selected) {
-                    FeedEngine.instance.signal(SignalType.search, lang, lang);
-                  }
-                  if (mounted) Navigator.of(context).maybePop();
-                },
-                child: const Text('Start'),
+            if (_loginStep) ...[
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => AuthService.signInWithGoogle(),
+                  child: const Text('Sign in with Google'),
+                ),
               ),
-            ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: const Text('Continue as guest',
+                      style: TextStyle(color: Colors.white)),
+                ),
+              ),
+            ] else
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    for (final lang in _selected) {
+                      FeedEngine.instance.signal(SignalType.search, lang, lang);
+                    }
+                    setState(() => _loginStep = true);
+                  },
+                  child: const Text('Next'),
+                ),
+              ),
             Center(
               child: TextButton(
                 onPressed: () => Navigator.of(context).maybePop(),

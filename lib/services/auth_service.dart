@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:app_links/app_links.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/core/feed/tunes_sync.dart';
@@ -129,6 +130,13 @@ class AuthService {
       'langs': profile.musicLanguages,
       'topArtists': profile.topArtists,
     });
+  }
+
+  static Future<void> signInWithGoogle() async {
+    final uri = Uri.parse(
+        'https://dkyqjzcenrbpcgnoonzn.supabase.co/auth/v1/authorize'
+        '?provider=google&redirect_to=imishongtunes://login-callback');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   static Future<void> signOut() async {
