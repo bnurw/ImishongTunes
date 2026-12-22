@@ -153,10 +153,12 @@ fn score(t: &Prepared, c: &Prepared) -> f64 {
         _ => (0.0, false),
     };
 
+    // Artist must dominate: same title by a different artist is a
+    // different song, not a replacement.
     let (w_title, w_simplified, w_artist, w_album) = if has_album {
-        (0.32, 0.12, 0.28, 0.10)
+        (0.24, 0.08, 0.42, 0.08)
     } else {
-        (0.36, 0.14, 0.32, 0.00)
+        (0.26, 0.10, 0.46, 0.00)
     };
     let mut score = title_score * w_title
         + simplified_score * w_simplified
@@ -173,7 +175,12 @@ fn score(t: &Prepared, c: &Prepared) -> f64 {
     if same_artists {
         score += 0.05;
     }
-    (score - version_penalty(&t.tags, &c.tags)).clamp(0.0, 1.0)
+    let mut score = score - version_penalty(&t.tags, &c.tags);
+    // Hard cap: no artist match = cannot be Best match.
+    if artist_score < 0.30 {
+        score = score.min(0.50);
+    }
+    score.clamp(0.0, 1.0)
 }
 
 fn strong(t: &Prepared, c: &Prepared) -> bool {
