@@ -7,9 +7,11 @@ import 'package:Bloomee/core/constants/setting_keys.dart';
 import 'package:Bloomee/services/db/dao/settings_dao.dart';
 import 'package:Bloomee/services/db/db_provider.dart';
 import 'package:Bloomee/core/feed/feed_engine.dart';
+import 'package:Bloomee/core/feed/tunes_sync.dart';
 import 'package:Bloomee/services/feed/feed_service.dart';
 import 'package:Bloomee/services/song_card_image.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -115,7 +117,9 @@ class PromoNotificationService {
           ?.requestNotificationsPermission();
 
       await _scheduleWinBack();
-      await _checkSpecialMessages();
+      if (!await _checkServerAnnouncements()) {
+        await _checkSpecialMessages();
+      }
     } catch (e) {
       log('Promo notification skipped: $e', name: 'PromoNotification');
     }
@@ -160,6 +164,77 @@ class PromoNotificationService {
           UILocalNotificationDateInterpretation.absoluteTime,
       payload: 'winback',
     );
+  }
+
+  /// Nur's announcements from the server (Supabase tunes_announcements).
+  /// Insert a row there and, next time the net is on and the app opens,
+  /// it arrives as a system message — with an image card if image_url set.
+  /// Returns true if a message was shown.
+  static Future<bool> _checkServerAnnouncements() async {
+    try {
+      final connectivity = await Connectivity().checkConnectivity();
+      if (connectivity.contains(ConnectivityResult.none)) return false;
+      final response = await http.get(
+        Uri.parse(
+            '${TunesSync.supabaseUrl}/rest/v1/tunes_announcements'
+            '?select=id,title,body,image_url,urgent'
+            '&order=created_at.desc&limit=5'),
+        headers: {
+          'apikey': TunesSync.publishableKey,
+          'Authorization': 'Bearer ${TunesSync.publishableKey}',
+        },
+      ).timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return false;
+      final rows = (jsonDecode(response.body) as List)
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      if (rows.isEmpty) return false;
+
+      final dao = SettingsDAO(DBProvider.db);
+      final seenRaw =
+          await dao.getSettingStr(SettingKeys.promoNotificationSeenIds);
+      final seen = <String>{
+        if (seenRaw != null && seenRaw.isNotEmpty)
+          ...(jsonDecode(seenRaw) as List).cast<String>(),
+      };
+      final hour = DateTime.now().hour;
+      final quiet = hour >= 22 || hour < 8;
+
+      for (final row in rows) {
+        final id = 'server:${row['id']}';
+        if (seen.contains(id)) continue;
+        final urgent = row['urgent'] == true;
+        if (quiet && !urgent) continue;
+        final title = '✨ ${row['title']}';
+        final body = (row['body'] as String?) ??
+            'Open Imishong Tunes to see what is new.';
+        String? cardPath;
+        final imageUrl = row['image_url'] as String?;
+        if (imageUrl != null && imageUrl.isNotEmpty) {
+          cardPath = await SongCardImage.build(
+            imageUrl: imageUrl,
+            title: '${row['title']}',
+            subtitle: 'Imishong Tunes',
+            fileName: 'announcement_card.png',
+          );
+        }
+        await _plugin.show(
+          _specialBaseId + (id.hashCode.abs() % 800),
+          title,
+          body,
+          _details(body, cardPath: cardPath, cardTitle: title),
+          payload: id,
+        );
+        seen.add(id);
+        await dao.putSettingStr(
+            SettingKeys.promoNotificationSeenIds, jsonEncode(seen.toList()));
+        return true;
+      }
+      return false;
+    } catch (e) {
+      log('Server announcement skipped: $e', name: 'PromoNotification');
+      return false;
+    }
   }
 
   static Future<void> _checkSpecialMessages() async {
