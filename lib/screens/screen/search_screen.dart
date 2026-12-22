@@ -968,7 +968,7 @@ class _SuggestionTile extends StatelessWidget {
       cursor: SystemMouseCursors.click,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => onSearch(suggestion),
+        onTap: () => onSearch(suggestionText),
         splashColor: Colors.transparent,
         highlightColor: Default_Theme.primaryColor1.withValues(alpha: 0.05),
         child: ValueListenableBuilder<int>(
@@ -1168,9 +1168,12 @@ class _EntitySuggestionTile extends StatelessWidget {
 class _ContentSliver extends StatelessWidget {
   final ContentBloc contentBloc;
   final ValueNotifier<String?> activePluginNotifier;
+  final void Function(String query) onSearch;
 
   const _ContentSliver(
-      {required this.contentBloc, required this.activePluginNotifier});
+      {required this.contentBloc,
+      required this.activePluginNotifier,
+      required this.onSearch});
 
   @override
   Widget build(BuildContext context) {
@@ -1204,7 +1207,7 @@ class _ContentSliver extends StatelessWidget {
               return _SliverSearchResults(
                   state: state,
                   activePluginNotifier: activePluginNotifier,
-                  onSearch: _doSearch);
+                  onSearch: onSearch);
             }
             if (state.searchStatus == SearchStatus.loaded &&
                 state.searchResults != null &&
@@ -1402,15 +1405,16 @@ class _SliverSearchResults extends StatelessWidget {
                         .firstOrNull;
                   }
                 }
-                if (suggestion == null ||
-                    suggestion.toLowerCase() ==
+                final suggestionText = suggestion;
+                if (suggestionText == null ||
+                    suggestionText.toLowerCase() ==
                         state.searchQuery.toLowerCase()) {
                   return const SizedBox.shrink();
                 }
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: InkWell(
-                    onTap: () => onSearch(suggestion),
+                    onTap: () => onSearch(suggestionText),
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -1421,7 +1425,7 @@ class _SliverSearchResults extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
-                        'Did you mean: $suggestion?',
+                        'Did you mean: $suggestionText?',
                         style: TextStyle(
                           color: Default_Theme.accentColor2,
                           fontSize: 15,

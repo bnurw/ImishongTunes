@@ -76,7 +76,7 @@ class SongCardImage {
         painter.paint(canvas, Offset(48, y));
       }
 
-      drawText(title, height - 148, 54, FontWeight.w800, Colors.white);
+      drawText(title, height - 148, 54, FontWeight.w800, const Color(0xFFFFFFFF));
       drawText(subtitle, height - 78, 34, FontWeight.w500,
           const Color(0xFFDDDDDD));
       drawText('Imishong Tunes', 36, 30, FontWeight.w700,

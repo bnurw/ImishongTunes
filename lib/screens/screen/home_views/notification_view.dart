@@ -148,62 +148,6 @@ class _NotificationViewState extends State<NotificationView> {
   }
 }
 
-class _EmptyInbox extends StatelessWidget {
-  const _EmptyInbox();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    // Scrollable, so pull-to-refresh works on an empty inbox too.
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: SizedBox(
-          height: constraints.maxHeight,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: Default_Theme.primaryColor1.withValues(alpha: 0.06),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(MingCute.notification_line,
-                    size: 28,
-                    color: Default_Theme.primaryColor2.withValues(alpha: 0.5)),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.feedEmpty,
-                style: Default_Theme.secondoryTextStyleMedium.copyWith(
-                  color: Default_Theme.primaryColor1,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Text(
-                  l10n.feedEmptySubtitle,
-                  textAlign: TextAlign.center,
-                  style: Default_Theme.secondoryTextStyle.copyWith(
-                    color: Default_Theme.primaryColor2.withValues(alpha: 0.55),
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-
 /// One server announcement in the inbox: image card, title, body.
 class _AnnouncementCard extends StatelessWidget {
   final ServerAnnouncement item;
