@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:Bloomee/services/bloomee_player.dart';
+import 'package:Bloomee/core/theme/app_theme.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 
@@ -81,12 +81,13 @@ class PlayerInitializer {
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.BloomeePlayer.notification.status',
         androidNotificationChannelName: 'Imishong Tunes',
+        androidNotificationOngoing: true,
         androidNotificationIcon: 'mipmap/ic_launcher',
         androidResumeOnClick: true,
         androidShowNotificationBadge: true,
         // Keep foreground service alive while paused — reduces OEM process kills.
         androidStopForegroundOnPause: false,
-        notificationColor: Color(0xFFFF3B5C),
+        notificationColor: Default_Theme.accentColor2,
       ),
     );
     _player = player;
