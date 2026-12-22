@@ -6,7 +6,9 @@ import 'dart:ui' show Locale;
 import 'package:Bloomee/core/constants/setting_keys.dart';
 import 'package:Bloomee/services/db/dao/settings_dao.dart';
 import 'package:Bloomee/services/db/db_provider.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/services/feed/feed_service.dart';
+import 'package:Bloomee/services/song_card_image.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -79,14 +81,25 @@ class PromoNotificationService {
     _initialized = true;
   }
 
-  static NotificationDetails _details(String body) => NotificationDetails(
+  static NotificationDetails _details(String body,
+          {String? cardPath, String? cardTitle}) =>
+      NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
           channelDescription: 'Special events, updates and gentle reminders',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
-          styleInformation: BigTextStyleInformation(body),
+          largeIcon:
+              cardPath == null ? null : FilePathAndroidBitmap(cardPath),
+          styleInformation: cardPath == null
+              ? BigTextStyleInformation(body)
+              : BigPictureStyleInformation(
+                  FilePathAndroidBitmap(cardPath),
+                  contentTitle: cardTitle,
+                  summaryText: body,
+                  hideExpandedLargeIcon: true,
+                ),
         ),
       );
 
@@ -113,14 +126,35 @@ class PromoNotificationService {
     final now = DateTime.now();
     var when = DateTime(now.year, now.month, now.day + 3, 19);
     if (when.isBefore(now)) when = when.add(const Duration(days: 1));
-    final (title, body) =
+    var (title, body) =
         _winBackMessages[now.day % _winBackMessages.length];
+    String? cardPath;
+    // A song card, suddenly: top taste pick, name written over the card.
+    try {
+      final cached = await FeedEngine.instance.cachedFeed();
+      final song = cached.where((c) => c.artwork != null).firstOrNull;
+      if (song != null) {
+        cardPath = await SongCardImage.build(
+          imageUrl: song.artwork!,
+          title: song.title,
+          subtitle: song.primaryArtist,
+          fileName: 'winback_song_card.png',
+        );
+        if (cardPath != null) {
+          title = '🎁 A song picked for you';
+          body = '${song.title} — ${song.primaryArtist}. '
+              'Tap to listen in Imishong Tunes.';
+        }
+      }
+    } catch (_) {
+      cardPath = null;
+    }
     await _plugin.zonedSchedule(
       _winBackId,
       title,
       body,
       tz.TZDateTime.from(when, tz.local),
-      _details(body),
+      _details(body, cardPath: cardPath, cardTitle: title),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
@@ -155,11 +189,20 @@ class PromoNotificationService {
       final title = '✨ ${item.title.resolve(const Locale('en'))}';
       final body = item.body?.resolve(const Locale('en')) ??
           'Open Imishong Tunes to see what is new.';
+      String? cardPath;
+      if (item.image != null) {
+        cardPath = await SongCardImage.build(
+          imageUrl: item.image!,
+          title: item.title.resolve(const Locale('en')),
+          subtitle: 'Imishong Tunes',
+          fileName: 'special_card.png',
+        );
+      }
       await _plugin.show(
         _specialBaseId + (item.id.hashCode.abs() % 800),
         title,
         body,
-        _details(body),
+        _details(body, cardPath: cardPath, cardTitle: title),
         payload: 'special:${item.id}',
       );
       seen.add(item.id);
