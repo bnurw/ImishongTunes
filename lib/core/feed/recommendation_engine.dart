@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'feed_composition.dart';
+
 /// Part 2: Taxonomy, Taste dimensions, Co-occurrence graph,
 /// Recommendation engine, Attribution. 100% on-device.
 /// No multi-user collaborative filtering (single-user local DB).
@@ -59,9 +61,13 @@ class Attribution {
   final String algorithmVersion = '2.0';
   final int timestamp, rankingPosition;
   final Map<String, double> scoreComponents;
+
+  /// Machine-readable reason code (plan 2.4); scores stay internal.
+  final String reasonCode;
   String? userAction;
   Attribution(this.contentId, this.sectionId, this.rankingPosition,
-      this.scoreComponents)
+      this.scoreComponents,
+      {this.reasonCode = FeedReason.neutral})
       : recommendationId =
             '${DateTime.now().microsecondsSinceEpoch}-$contentId',
         timestamp = DateTime.now().millisecondsSinceEpoch;
@@ -91,28 +97,64 @@ class RecommendationEngine {
     return total.isFinite ? total : 0; // NaN/Infinity guard
   }
 
+  /// Personalized shelf ranking with Step 3 artist diversity:
+  /// 1.00/0.70/0.25 weights, hard max 2 per artist, >= 3-card
+  /// spacing (see feed_composition.dart for the precise rule).
   List<TrackTaxonomy> rank(List<TrackTaxonomy> candidates,
-      {String sectionId = 'for_you', int limit = 25}) {
+      {String sectionId = 'for_you',
+      int limit = 25,
+      String reasonCode = FeedReason.personalized}) {
     final seen = <String>{};
-    final artistCount = <String, int>{};
-    final scored = candidates
-        .where((t) => seen.add(t.trackId)) // dedup
-        .map((t) => (t, score(t)))
-        .toList()
-      ..sort((a, b) => b.$2.compareTo(a.$2));
-    final out = <TrackTaxonomy>[];
-    for (final (t, s) in scored) {
-      if (out.length >= limit) break;
-      if ((artistCount[t.artist] ?? 0) >= 3) continue; // diversity
-      artistCount[t.artist] = (artistCount[t.artist] ?? 0) + 1;
-      out.add(t);
-      attributions.add(Attribution(
-          t.trackId, sectionId, out.length, {'score': s}));
+    final scores = <String, double>{};
+    final unique = candidates.where((t) => seen.add(t.trackId)).toList();
+    for (final t in unique) {
+      scores[t.trackId] = score(t);
     }
+    final diversified = applyArtistDiversity<TrackTaxonomy>(
+      unique,
+      artistOf: (t) => t.artist,
+      scoreOf: (t) => scores[t.trackId] ?? 0,
+    );
+    final out = diversified.take(limit).toList();
+    for (var i = 0; i < out.length; i++) {
+      attributions.add(Attribution(
+          out[i].trackId, sectionId, i + 1,
+          {'score': scores[out[i].trackId] ?? 0},
+          reasonCode: reasonCode));
+    }
+    _pruneAttributions();
+    return out;
+  }
+
+  /// Objective sections (Billboard / Trending Now / Top Searches):
+  /// pure popularity rank, no taste score, no artist cap or spacing,
+  /// reason always trending_objective. Input order breaks ties, so a
+  /// chart supplied in chart order keeps that exact order.
+  List<TrackTaxonomy> rankObjective(List<TrackTaxonomy> candidates,
+      {String sectionId = 'trending', int limit = 25}) {
+    final seen = <String>{};
+    final indexed = <(int, TrackTaxonomy)>[];
+    for (var i = 0; i < candidates.length; i++) {
+      if (seen.add(candidates[i].trackId)) indexed.add((i, candidates[i]));
+    }
+    indexed.sort((a, b) {
+      final byPopularity = b.$2.popularity.compareTo(a.$2.popularity);
+      return byPopularity != 0 ? byPopularity : a.$1.compareTo(b.$1);
+    });
+    final out = indexed.take(limit).map((e) => e.$2).toList();
+    for (var i = 0; i < out.length; i++) {
+      attributions.add(Attribution(
+          out[i].trackId, sectionId, i + 1, const {},
+          reasonCode: FeedReason.trendingObjective));
+    }
+    _pruneAttributions();
+    return out;
+  }
+
+  void _pruneAttributions() {
     // Retention: keep attributions 45 days.
     final cutoff = DateTime.now()
         .subtract(const Duration(days: 45)).millisecondsSinceEpoch;
     attributions.removeWhere((a) => a.timestamp < cutoff);
-    return out;
   }
 }

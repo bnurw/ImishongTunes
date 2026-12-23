@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
+import 'feed_composition.dart';
 import 'track_candidate.dart';
 import 'taste_profile.dart';
 
@@ -30,8 +31,17 @@ double consensusScore(TrackCandidate c) =>
     c.sourceCount <= 1 ? 0 : c.sourceCount == 2 ? 0.5 : 1.0;
 
 /// Score + rank candidates against the taste profile.
+///
+/// Step 3 Explore independence (plan 2.6): Home and Explore may share
+/// the candidate pool but never the ranking. Home keeps the Step 2
+/// blended-affinity formula unchanged. Explore caps the taste
+/// contribution (affinity x 0.45, language x 0.7), weights freshness
+/// and consensus differently, and adds an exploration bonus for
+/// artists with no blended affinity yet, so new artists surface at a
+/// higher rate than on Home. Explore never copies the Home feed.
 List<TrackCandidate> rankCandidates(
-    List<TrackCandidate> candidates, TasteProfile profile) {
+    List<TrackCandidate> candidates, TasteProfile profile,
+    {FeedSurface surface = FeedSurface.home}) {
   // Three-profile blend (Step 2): long-term + short-term + session,
   // so rapid/session interest ranks now without rewriting long-term.
   final maxAffinity = profile.maxBlendedAffinity;
@@ -42,24 +52,50 @@ List<TrackCandidate> rankCandidates(
     final lang = c.musicLanguage == null
         ? 0.0
         : (profile.musicLanguages[c.musicLanguage] ?? 0);
-    c.finalScore = scoreCandidate(
-      artistAffinity: affinity.clamp(0, 1),
-      languageMatch: lang.clamp(0, 1),
-      consensus: consensusScore(c),
-      freshness: c.chartRank == null ? 0 : (1 / c.chartRank!).clamp(0, 1),
-      negativePenalty: profile.suppressed.contains(c.trackId) ? 10 : 0,
-      tempArtistPenalty: profile.tempArtistPenalty[c.primaryArtist] ?? 0,
-    );
+    final freshness =
+        c.chartRank == null ? 0.0 : (1 / c.chartRank!).clamp(0, 1).toDouble();
+    if (surface == FeedSurface.explore) {
+      final isNewArtist =
+          profile.blendedArtistAffinity(c.primaryArtist) <= 0;
+      c.finalScore = scoreCandidate(
+            artistAffinity: (affinity * 0.45).clamp(0, 1),
+            languageMatch: (lang * 0.7).clamp(0, 1),
+            consensus: consensusScore(c) * 0.5,
+            freshness: freshness,
+            negativePenalty:
+                profile.suppressed.contains(c.trackId) ? 10 : 0,
+            tempArtistPenalty:
+                profile.tempArtistPenalty[c.primaryArtist] ?? 0,
+          ) +
+          0.10 * freshness +
+          (isNewArtist ? 0.18 : 0);
+    } else {
+      c.finalScore = scoreCandidate(
+        artistAffinity: affinity.clamp(0, 1),
+        languageMatch: lang.clamp(0, 1),
+        consensus: consensusScore(c),
+        freshness: freshness,
+        negativePenalty: profile.suppressed.contains(c.trackId) ? 10 : 0,
+        tempArtistPenalty: profile.tempArtistPenalty[c.primaryArtist] ?? 0,
+      );
+    }
   }
   candidates.sort((a, b) => b.finalScore.compareTo(a.finalScore));
   return candidates.where((c) => !profile.suppressed.contains(c.trackId)).toList();
 }
 
-/// 60-25-15 mix with artist diversity (max 3 same artist in a row).
-List<TrackCandidate> mixFeed(List<TrackCandidate> ranked) {
-  final familiar = ranked.take((ranked.length * 0.6).ceil()).toList();
+/// Home 60-25-15 mix; Explore 30-30-40 (more fresh tail). Both keep
+/// the no-3-same-artist-in-a-row guard. Shelf-level diversity
+/// (1.00/0.70/0.25, max 2/artist, spacing) lives in feed_composition.
+List<TrackCandidate> mixFeed(List<TrackCandidate> ranked,
+    {FeedSurface surface = FeedSurface.home}) {
+  final familiarShare = surface == FeedSurface.explore ? 0.3 : 0.6;
+  final adjacentShare = surface == FeedSurface.explore ? 0.3 : 0.25;
+  final familiar =
+      ranked.take((ranked.length * familiarShare).ceil()).toList();
   final rest = ranked.skip(familiar.length).toList();
-  final adjacent = rest.take((ranked.length * 0.25).ceil()).toList();
+  final adjacent =
+      rest.take((ranked.length * adjacentShare).ceil()).toList();
   final fresh = rest.skip(adjacent.length).toList();
   final mixed = <TrackCandidate>[];
   final pools = [familiar, adjacent, fresh];
