@@ -21,6 +21,12 @@ import 'package:Bloomee/services/player/recently_played_tracker.dart';
 import 'package:Bloomee/services/plugin/plugin_service.dart';
 import 'package:Bloomee/services/meta_resolver/smart_track_replacement_service.dart';
 import 'package:Bloomee/services/discord_service.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
+import 'package:Bloomee/core/feed/taste_profile.dart';
+import 'package:Bloomee/core/intelligence/event_queue.dart';
+import 'package:Bloomee/core/intelligence/playback_signal_tracker.dart';
+import 'package:Bloomee/services/learning_service.dart';
+import 'package:Bloomee/services/visit_history_service.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:async/async.dart';
@@ -107,6 +113,121 @@ class BloomeeMusicPlayer extends BaseAudioHandler
   // True only when we paused due to an interruption with AudioInterruptionType.pause.
   // Per audio_session docs: only resume automatically on 'pause' end, never on 'unknown'.
   bool _shouldResumeAfterInterruption = false;
+
+  // ── Step 1 wiring: visit history + playback signals ─────────────────────
+  // Pure observers: every entry point is try/caught or fire-and-forget,
+  // so a wiring failure can never affect playback.
+  PlaybackSignalTracker? _signalTracker;
+  Track? _signalTrack;
+  Duration? _signalLastPosition;
+  final List<(int, int, double)> _signalSeeks = [];
+
+  String _artistOf(Track track) =>
+      track.artists.isNotEmpty ? track.artists.first.name : 'Unknown';
+
+  /// A new song started (tap, skip, auto-advance all funnel here):
+  /// finalize the previous song's signal, record the visit, and arm a
+  /// fresh duration-proportional tracker. Same-song resume/retry with a
+  /// position keeps the running tracker and adds no duplicate visit.
+  void _onSongStarted(Track track, {Duration? initialPosition}) {
+    try {
+      if (_signalTrack?.id == track.id && initialPosition != null) return;
+      _finalizeSignal();
+      _signalTrack = track;
+      _signalLastPosition = null;
+      _signalSeeks.clear();
+      final durationSec = ((track.durationMs ?? 0) / 1000).round();
+      _signalTracker = durationSec > 0
+          ? PlaybackSignalTracker(durationSec: durationSec)
+          : null; // armed from engine.duration on first position tick
+      final source = queueTitle.value.trim();
+      unawaited(VisitHistoryService.record(VisitEntry(
+        track.id,
+        track.title,
+        _artistOf(track),
+        source.isEmpty ? 'player' : source,
+        DateTime.now(),
+      )).catchError((Object _) {}));
+    } catch (_) {}
+  }
+
+  void _onSignalPosition(Duration pos) {
+    try {
+      final track = _signalTrack;
+      if (track == null || !engine.playing) {
+        _signalLastPosition = pos;
+        return;
+      }
+      if (_signalTracker == null && engine.duration > Duration.zero) {
+        _signalTracker =
+            PlaybackSignalTracker(durationSec: engine.duration.inSeconds);
+      }
+      final tracker = _signalTracker;
+      final last = _signalLastPosition;
+      _signalLastPosition = pos;
+      if (tracker == null || last == null) return;
+      final delta = (pos - last).inMilliseconds / 1000.0;
+      if (delta > 0 && delta <= 3.0) {
+        tracker.onPlayed(delta);
+      } else if (delta > 3.0 || delta < -1.0) {
+        // A position jump is a seek (progress bar, ±seconds, notification).
+        // Applied at finalize, when listened-after-seek is known.
+        _signalSeeks
+            .add((last.inSeconds, pos.inSeconds, tracker.actualListenedSec));
+      }
+    } catch (_) {}
+  }
+
+  void _finalizeSignal() {
+    final track = _signalTrack;
+    final tracker = _signalTracker;
+    _signalTrack = null;
+    _signalTracker = null;
+    _signalLastPosition = null;
+    if (track == null || tracker == null) {
+      _signalSeeks.clear();
+      return;
+    }
+    try {
+      for (final (from, to, listenedAtSeek) in _signalSeeks) {
+        tracker.onSeekEnd(
+          fromSec: from,
+          toSec: to,
+          listenedAfterSec:
+              (tracker.actualListenedSec - listenedAtSeek).round(),
+        );
+      }
+      _signalSeeks.clear();
+      final result = tracker.finalize();
+      unawaited(LearningService.record(LearningEvent(
+        type: 'playback_signal',
+        selectedId: track.id,
+        source: result.signal.name,
+        durationSec: tracker.actualListenedSec.round(),
+        timestamp: DateTime.now(),
+      )).catchError((Object _) {}));
+      // Taste signal only where nothing else records it: complete plays
+      // already flow through RecentlyPlayedTracker, so re-sending them
+      // would double-count. Graduated tiers live in TasteProfile's
+      // skip weighting by listenedRatio.
+      switch (result.signal) {
+        case PlaybackSignal.repeatPlay:
+        case PlaybackSignal.rewindReplay:
+          FeedEngine.instance
+              .signal(SignalType.repeat, track.id, _artistOf(track),
+                  listenedRatio: tracker.ratio);
+        case PlaybackSignal.earlySkip:
+        case PlaybackSignal.scrubAndSkip:
+          FeedEngine.instance.signal(SignalType.skip, track.id,
+              _artistOf(track),
+              listenedRatio: tracker.ratio);
+        case PlaybackSignal.completePlay:
+        case PlaybackSignal.skipIntro:
+        case PlaybackSignal.neutral:
+          break;
+      }
+    } catch (_) {}
+  }
 
   // ── M-12 ──────────────────────────────────────────────────────────────────
   Duration _savedPositionForRevive = Duration.zero;
@@ -373,6 +494,7 @@ class BloomeeMusicPlayer extends BaseAudioHandler
     // Mark a track as successfully playing only once we see real position
     // advancement — guards circuit breaker against false positives.
     _positionSuccessSub = engine.positionStream.listen((pos) {
+      _onSignalPosition(pos);
       if (pos > Duration.zero &&
           engine.state == EngineState.ready &&
           engine.playing) {
@@ -513,7 +635,10 @@ class BloomeeMusicPlayer extends BaseAudioHandler
       }
     }
     final current = _queueManager.currentTrack;
-    if (current != null) _errorHandler.registerAttempt(current.id);
+    if (current != null) {
+      _errorHandler.registerAttempt(current.id);
+      if (_signalTrack?.id != current.id) _onSongStarted(current);
+    }
     await engine.play();
   }
 
@@ -547,6 +672,7 @@ class BloomeeMusicPlayer extends BaseAudioHandler
 
   @override
   Future<void> stop() async {
+    _finalizeSignal();
     _playRequested = false;
     _retryPosition = Duration.zero;
     _errorHandler.resetCircuitBreaker();
@@ -609,6 +735,7 @@ class BloomeeMusicPlayer extends BaseAudioHandler
     _playRequested = doPlay;
     _retryPosition = initialPosition ?? Duration.zero;
     // Every track change (skip, auto-advance, jump) funnels through here.
+    if (doPlay) _onSongStarted(track, initialPosition: initialPosition);
     _schedulePersist();
 
     // Cancel any in-flight play operation — user changed track.
@@ -686,6 +813,9 @@ class BloomeeMusicPlayer extends BaseAudioHandler
           // Smart Replace swapped in another track: track its success and
           // retries under the id now in the queue.
           _errorHandler.registerAttempt(resolvedTrack.id);
+          // Smart Replace: signals/visit follow the song actually played,
+          // without finalizing the dead original as an early skip.
+          if (_signalTrack?.id == track.id) _signalTrack = resolvedTrack;
           _updateCurrentTrack(resolvedTrack);
         }
         isOffline.add(resolved.$2.isOffline);
@@ -863,7 +993,16 @@ class BloomeeMusicPlayer extends BaseAudioHandler
   // ─── Completion / Auto-Next ────────────────────────────────────────────────
 
   void _onTrackCompleted() {
-    if (loopMode.value == LoopMode.one || _isAdvancing) return;
+    if (loopMode.value == LoopMode.one) {
+      try {
+        _signalTracker?.onRepeat();
+        final track = _signalTrack;
+        _finalizeSignal();
+        if (track != null) _onSongStarted(track);
+      } catch (_) {}
+      return;
+    }
+    if (_isAdvancing) return;
     _isAdvancing = true;
     Future.microtask(() async {
       try {
@@ -872,6 +1011,7 @@ class BloomeeMusicPlayer extends BaseAudioHandler
           final next = _queueManager.currentTrack;
           if (next != null) await _enqueuePlayTrack(next, doPlay: true);
         } else {
+          _finalizeSignal();
           await engine.stop();
         }
       } finally {
@@ -1045,6 +1185,7 @@ class BloomeeMusicPlayer extends BaseAudioHandler
         final next = _queueManager.currentTrack;
         if (next != null) await _enqueuePlayTrack(next, doPlay: true);
       } else {
+        _finalizeSignal();
         _playCompleter?.operation.cancel();
         _playCompleter = null;
         _currentResolveOp?.cancel();
@@ -1071,6 +1212,7 @@ class BloomeeMusicPlayer extends BaseAudioHandler
         final prev = _queueManager.currentTrack;
         if (prev != null) await _enqueuePlayTrack(prev, doPlay: true);
       } else {
+        _finalizeSignal();
         _playCompleter?.operation.cancel();
         _playCompleter = null;
         await engine.stop();
@@ -1283,6 +1425,7 @@ class BloomeeMusicPlayer extends BaseAudioHandler
 
   Future<void> _cleanup() async {
     if (_isDisposed) return;
+    _finalizeSignal();
     _isDisposed = true;
 
     _playCompleter?.operation.cancel();

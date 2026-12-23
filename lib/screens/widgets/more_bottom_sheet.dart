@@ -23,6 +23,8 @@ import 'package:Bloomee/services/song_metadata_refresh_service.dart';
 import 'package:Bloomee/core/intelligence/content_classifier.dart';
 import 'package:Bloomee/core/intelligence/not_interested.dart';
 import 'package:Bloomee/services/not_interested_service.dart';
+import 'package:Bloomee/screens/widgets/mood_vote_card.dart';
+import 'package:Bloomee/screens/widgets/feedback_card.dart';
 
 void showMoreBottomSheet(
   BuildContext context,
@@ -97,6 +99,15 @@ class _TrackOptionsBottomSheet extends StatelessWidget {
     // Local files have no streaming source: Smart Replace, metadata
     // refresh, Download and Open original link cannot work for them.
     final isLocal = isLocalMediaId(song.id);
+    // Doubt-driven feedback: ask only when classification is unsure
+    // (unknown/long-mix confidence), never on confident results.
+    final classification = ContentClassifier.classify(
+      title: song.title,
+      durationSec: song.durationMs == null
+          ? null
+          : (song.durationMs! / 1000).round(),
+    );
+    final uncertain = classification.confidence < 0.6;
     final hasWebUrl = (song.url?.startsWith('http') ?? false);
     final maxHeight = MediaQuery.of(context).size.height * 0.85;
 
@@ -144,6 +155,22 @@ class _TrackOptionsBottomSheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                        child: MoodVoteCard(
+                          songId: song.id,
+                          title: song.title,
+                          artist: song.artists.map((a) => a.name).join(', '),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                        child: FeedbackCard(
+                          contextKey: 'song_menu:${song.id}',
+                          songId: song.id,
+                          uncertain: uncertain,
+                        ),
+                      ),
                       if (showSinglePlay || showPlayNext || showAddToQueue) ...[
                         _ActionRow(
                           children: [

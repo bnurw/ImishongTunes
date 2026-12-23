@@ -40,4 +40,29 @@ class MoodVoteService {
       timestamp: DateTime.now(),
     ));
   }
+
+  /// Unmatched custom category: saved as a new category candidate
+  /// (`custom:<normalized>`) instead of being dropped. Same storage and
+  /// learning-event path as a matched mood vote.
+  static Future<void> voteCustom({
+    required String songId,
+    required String title,
+    required String artist,
+    required String category,
+  }) async {
+    final normalized = normalizeCategory(category);
+    if (normalized.isEmpty) return;
+    final value = 'custom:$normalized';
+    final votes = await loadVotes();
+    votes[songId] = value;
+    final dao = SettingsDAO(DBProvider.db);
+    await dao.putSettingStr(SettingKeys.moodVotes, jsonEncode(votes));
+    await LearningService.record(LearningEvent(
+      type: 'mood_vote',
+      normalizedQuery: title,
+      selectedId: songId,
+      source: value,
+      timestamp: DateTime.now(),
+    ));
+  }
 }

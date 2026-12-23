@@ -20,7 +20,33 @@ class MoodVoteCard extends StatefulWidget {
 
 class _MoodVoteCardState extends State<MoodVoteCard> {
   SongMood? _selected;
+  String? _customSelected;
   final _custom = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExisting();
+  }
+
+  Future<void> _loadExisting() async {
+    try {
+      final votes = await MoodVoteService.loadVotes();
+      final existing = votes[widget.songId];
+      if (!mounted || existing == null) return;
+      setState(() {
+        if (existing.startsWith('custom:')) {
+          _customSelected = existing.substring('custom:'.length);
+        } else {
+          for (final m in SongMood.values) {
+            if (m.name == existing) _selected = m;
+          }
+        }
+      });
+    } catch (_) {
+      // A failed vote lookup must never break the song menu.
+    }
+  }
 
   @override
   void dispose() {
@@ -29,13 +55,39 @@ class _MoodVoteCardState extends State<MoodVoteCard> {
   }
 
   Future<void> _vote(SongMood mood) async {
-    setState(() => _selected = mood);
-    await MoodVoteService.vote(
-      songId: widget.songId,
-      title: widget.title,
-      artist: widget.artist,
-      mood: mood,
-    );
+    setState(() {
+      _selected = mood;
+      _customSelected = null;
+    });
+    try {
+      await MoodVoteService.vote(
+        songId: widget.songId,
+        title: widget.title,
+        artist: widget.artist,
+        mood: mood,
+      );
+    } catch (_) {
+      // Vote storage failure stays inside this card.
+    }
+  }
+
+  Future<void> _voteCustom(String value) async {
+    final normalized = normalizeCategory(value);
+    if (normalized.isEmpty) return;
+    setState(() {
+      _selected = null;
+      _customSelected = normalized;
+    });
+    try {
+      await MoodVoteService.voteCustom(
+        songId: widget.songId,
+        title: widget.title,
+        artist: widget.artist,
+        category: normalized,
+      );
+    } catch (_) {
+      // Vote storage failure stays inside this card.
+    }
   }
 
   @override
@@ -56,6 +108,14 @@ class _MoodVoteCardState extends State<MoodVoteCard> {
               ),
           ],
         ),
+        if (_customSelected != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Chip(
+              label: Text(_customSelected!),
+              avatar: const Icon(Icons.check, size: 16),
+            ),
+          ),
         TextField(
           controller: _custom,
           decoration: const InputDecoration(
@@ -63,7 +123,13 @@ class _MoodVoteCardState extends State<MoodVoteCard> {
           ),
           onSubmitted: (value) {
             final matched = matchCategory(value);
-            if (matched != null) _vote(matched);
+            if (matched != null) {
+              _vote(matched);
+            } else {
+              // Unmatched category is saved as a new candidate,
+              // never silently dropped.
+              _voteCustom(value);
+            }
           },
         ),
       ],

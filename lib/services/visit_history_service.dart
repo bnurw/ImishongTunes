@@ -48,7 +48,10 @@ class VisitHistoryService {
   }
 
   static Future<void> record(VisitEntry entry) async {
+    if (entry.songId.isEmpty) return;
     final entries = await load();
+    // Consecutive replays/retries of the same song are one visit.
+    if (entries.isNotEmpty && entries.first.songId == entry.songId) return;
     entries.insert(0, entry);
     final capped = entries.take(maxEntries).toList();
     final dao = SettingsDAO(DBProvider.db);
