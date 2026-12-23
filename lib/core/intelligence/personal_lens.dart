@@ -19,6 +19,16 @@ class PersonalLens {
     return relevance + wGlobal * global + wPersonal * personal;
   }
 
+  /// Three-profile blend (Step 2): long-term taste is the base,
+  /// short-term interest tilts it, session interest tilts it most
+  /// for right now — without rewriting long-term taste.
+  static double blendedAffinity({
+    required double longTerm,
+    required double shortTerm,
+    required double session,
+  }) =>
+      longTerm + 0.5 * shortTerm + 0.75 * session;
+
   /// Time-of-day mood hint: night slow, morning energetic (0..1 energy).
   static double energyForHour(int hour) {
     if (hour >= 22 || hour < 5) return 0.25;

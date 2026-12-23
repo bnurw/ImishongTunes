@@ -32,11 +32,12 @@ double consensusScore(TrackCandidate c) =>
 /// Score + rank candidates against the taste profile.
 List<TrackCandidate> rankCandidates(
     List<TrackCandidate> candidates, TasteProfile profile) {
-  final maxAffinity = profile.artistAffinity.values
-      .fold(0.0, (a, b) => b > a ? b : a);
+  // Three-profile blend (Step 2): long-term + short-term + session,
+  // so rapid/session interest ranks now without rewriting long-term.
+  final maxAffinity = profile.maxBlendedAffinity;
   for (final c in candidates) {
     final affinity = maxAffinity > 0
-        ? (profile.artistAffinity[c.primaryArtist] ?? 0) / maxAffinity
+        ? profile.blendedArtistAffinity(c.primaryArtist) / maxAffinity
         : 0.0;
     final lang = c.musicLanguage == null
         ? 0.0
