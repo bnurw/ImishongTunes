@@ -41,6 +41,13 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
+  /// Step 4 scroll rule at the UI surface: this controller owns the
+  /// Home scroll offset. Non-manual section updates keep the offset
+  /// (nothing here ever jumps it); only the manual pull-to-refresh
+  /// in [_refresh] may return to the top, mirroring
+  /// feedScrollDecision for the snapshot feed.
+  final ScrollController _scrollController = ScrollController();
+
   late final ContentBloc _home =
       ContentBloc(pluginService: ServiceLocator.pluginService);
 
@@ -56,6 +63,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _home.close();
     super.dispose();
   }
@@ -125,6 +133,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
     _loadLastFm(force: true);
     await context.read<NotificationCubit>().refresh(force: true);
+    // Manual refresh is the only publish allowed to scroll to top
+    // (Step 4 scroll rule); background updates keep the offset.
+    if (mounted && _scrollController.hasClients) {
+      await _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
   }
 
   @override
@@ -178,6 +195,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 backgroundColor: Default_Theme.themeColor,
                 onRefresh: _refresh,
                 child: CustomScrollView(
+                  controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics()),
                   slivers: [
