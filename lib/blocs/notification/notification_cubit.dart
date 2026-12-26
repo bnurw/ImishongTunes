@@ -48,6 +48,7 @@ class NotificationCubit extends Cubit<NotificationState> {
   FeedMemory _memory = const FeedMemory();
   Timer? _startTimer;
   late final Future<void> _ready;
+  final Completer<void> _initialLoad = Completer<void>();
   Future<void>? _announcementsInFlight;
 
   NotificationCubit({
@@ -74,6 +75,15 @@ class NotificationCubit extends Cubit<NotificationState> {
   /// Preview is for checking entries before they go live.
   bool get canPreview => kDebugMode || _feed.isPreviewSource;
 
+  /// Completes when the startup loads (feed refresh, update check,
+  /// announcements) have all settled. Lets callers/tests wait for
+  /// quiescence instead of polling partial state while real-zone
+  /// completions are still landing.
+  Future<void> get initialLoad async {
+    await _ready;
+    await _initialLoad.future;
+  }
+
   Future<void> _start(Duration delay) async {
     try {
       _audience = await _audienceLoader();
@@ -94,11 +104,22 @@ class NotificationCubit extends Cubit<NotificationState> {
     } catch (e) {
       debugPrint('Inbox start failed: $e');
     }
-    if (isClosed) return;
-    _startTimer = Timer(delay, () {
-      unawaited(refresh());
-      unawaited(_loadUpdate());
-      unawaited(loadAnnouncements());
+    if (isClosed) {
+      if (!_initialLoad.isCompleted) _initialLoad.complete();
+      return;
+    }
+    _startTimer = Timer(delay, () async {
+      try {
+        await Future.wait([
+          refresh(),
+          _loadUpdate(),
+          loadAnnouncements(),
+        ]);
+      } catch (e) {
+        debugPrint('Inbox initial load failed: $e');
+      } finally {
+        if (!_initialLoad.isCompleted) _initialLoad.complete();
+      }
     });
   }
 
@@ -107,6 +128,15 @@ class NotificationCubit extends Cubit<NotificationState> {
   Future<void> refresh({bool force = false}) async {
     await _ready;
     if (_audience == null || isClosed) return;
+    try {
+      await _refresh(force: force);
+    } catch (e) {
+      debugPrint('Inbox refresh failed: $e');
+      if (!isClosed) _publish(state.copyWith(refreshing: false));
+    }
+  }
+
+  Future<void> _refresh({bool force = false}) async {
     emit(state.copyWith(refreshing: true));
     // Pull-to-refresh refetches announcements through the same gate;
     // run it alongside the feed refresh and await both.
@@ -131,9 +161,13 @@ class NotificationCubit extends Cubit<NotificationState> {
   }
 
   Future<void> _loadUpdate() async {
-    final update = await _checkUpdate();
-    if (isClosed || update == null) return;
-    _publish(state.copyWith(update: () => update));
+    try {
+      final update = await _checkUpdate();
+      if (isClosed || update == null) return;
+      _publish(state.copyWith(update: () => update));
+    } catch (e) {
+      debugPrint('Inbox update check failed: $e');
+    }
   }
 
   /// Fetches deliverable server announcements (delivery gate +
@@ -155,7 +189,15 @@ class NotificationCubit extends Cubit<NotificationState> {
 
   Future<void> _loadAnnouncements() async {
     await _ready;
-    final announcements = await _announcementsLoader();
+    final List<ServerAnnouncement> announcements;
+    try {
+      announcements = await _announcementsLoader();
+    } catch (e) {
+      // Keep what we already show; a failed fetch must not become
+      // an unhandled error or clear the inbox/dot.
+      debugPrint('Announcements load failed: $e');
+      return;
+    }
     if (isClosed) return;
     // A failed fetch returns []: keep what we already show rather
     // than clearing the inbox (and the dot) on a network hiccup.
@@ -326,6 +368,7 @@ class NotificationCubit extends Cubit<NotificationState> {
   @override
   Future<void> close() {
     _startTimer?.cancel();
+    if (!_initialLoad.isCompleted) _initialLoad.complete();
     return super.close();
   }
 }

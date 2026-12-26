@@ -93,12 +93,13 @@ void main() {
         ],
         startDelay: Duration.zero,
       );
-      for (var i = 0;
-          i < 200 &&
-              (c.state.items.length < 2 || c.state.announcements.isEmpty);
-          i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
+      // Wait for ALL startup loads to settle (see inbox test):
+      // polling partial state let real-zone completions race the
+      // fake-async widget phase.
+      await c.initialLoad.timeout(const Duration(seconds: 10));
+      expect(c.state.items.length, 2, reason: 'feed loaded');
+      expect(c.state.announcements, isNotEmpty,
+          reason: 'announcements loaded');
     });
     return c;
   }
@@ -136,12 +137,12 @@ void main() {
     // snippet in the inbox underneath.
     expect(
         find.descendant(
-            of: find.byType(ListView).last,
+            of: find.byKey(const ValueKey('announcement-detail-srv1')),
             matching: find.text('Notification updated')),
         findsOneWidget);
     expect(
         find.descendant(
-            of: find.byType(ListView).last,
+            of: find.byKey(const ValueKey('announcement-detail-srv1')),
             matching: find.text('Server body text.')),
         findsOneWidget);
     // The read mark is persisted through the cubit's settings store,
@@ -159,7 +160,8 @@ void main() {
     // Full detail inside the app; only 'one' is read now.
     expect(
         find.descendant(
-            of: find.byType(ListView).last, matching: find.text('Body one')),
+            of: find.byKey(const ValueKey('feed-detail-one')),
+            matching: find.text('Body one')),
         findsOneWidget);
     expect(c.state.newIds, isNot(contains('one')));
     expect(c.state.newIds, contains('two'));
@@ -172,6 +174,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.state.newIds, isEmpty);
     expect(c.state.hasUnread, isFalse);
+    await tester.pumpWidget(const SizedBox());
     await c.close();
   });
 
@@ -179,9 +182,8 @@ void main() {
       'clears only it', (tester) async {
     final c = await ready(tester, update: '9.9.9+99');
     await tester.runAsync(() async {
-      for (var i = 0; i < 200 && c.state.update == null; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-      }
+      await c.initialLoad.timeout(const Duration(seconds: 10));
+      expect(c.state.update, '9.9.9+99');
     });
     expect(c.state.newIds, contains(NotificationState.updateKey));
     await c.markUpdateSeen();

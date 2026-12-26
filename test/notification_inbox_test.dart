@@ -92,6 +92,10 @@ void main() {
         audience: () async => const FeedAudience(
             platform: 'windows', storeBuild: false, appVersion: '3.1.1'),
         checkUpdate: () async => update,
+        // Server announcements are not under test here (the mail
+        // test covers them); injecting an empty loader keeps this
+        // widget test off the network/http-timeout path entirely.
+        announcements: () async => const [],
         startDelay: Duration.zero,
       );
 
@@ -101,12 +105,13 @@ void main() {
     late NotificationCubit c;
     await tester.runAsync(() async {
       c = cubit(update: update);
-      for (var i = 0; i < 200; i++) {
-        if (c.state.items.isNotEmpty &&
-            (update == null || c.state.update != null)) {
-          break;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+      // Wait for ALL startup loads to settle, not just the first
+      // state that looks ready: real-zone completions landing
+      // during the fake-async widget phase made these tests race.
+      await c.initialLoad.timeout(const Duration(seconds: 10));
+      expect(c.state.items, isNotEmpty, reason: 'feed loaded');
+      if (update != null) {
+        expect(c.state.update, update, reason: 'update loaded');
       }
     });
     return c;
@@ -158,11 +163,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         find.descendant(
-            of: find.byType(ListView).last, matching: find.text('Get it')),
+            of: find.byKey(const ValueKey('feed-detail-store')),
+            matching: find.text('Get it')),
         findsOneWidget);
     expect(
         find.descendant(
-            of: find.byType(ListView).last,
+            of: find.byKey(const ValueKey('feed-detail-store')),
             matching: find.text('Automatic updates.')),
         findsOneWidget);
     expect(c.state.newIds, isNot(contains('store')));
@@ -196,6 +202,7 @@ void main() {
     // Let the undo snackbar expire so no timer is left pending.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
     await c.close();
   });
 
@@ -208,20 +215,21 @@ void main() {
 
     expect(find.text('Join the beta'), findsNothing, reason: 'one at a time');
 
-    await tester.tap(find.byTooltip('Dismiss'));
+    await tester.tap(find.byKey(const ValueKey('home-dismiss-store')));
     await tester.pumpAndSettle();
     expect(find.text('Bloomee is on the Store'), findsNothing);
     expect(find.text('Join the beta'), findsOneWidget, reason: 'next in line');
     expect(c.state.items.map((i) => i.id), contains('store'),
         reason: 'still in the inbox');
 
-    await tester.tap(find.byTooltip('Dismiss'));
+    await tester.tap(find.byKey(const ValueKey('home-dismiss-form')));
     await tester.pumpAndSettle();
     expect(find.byType(FeedCard), findsNothing);
     expect(c.state.homeCard, isNull, reason: 'queue empty');
 
     await c.setShowOnHome(false);
     expect(settings.bools[SettingKeys.feedOnHome], isFalse);
+    await tester.pumpWidget(const SizedBox());
     await c.close();
   });
 
@@ -239,6 +247,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bloomee im Store'), findsOneWidget);
     expect(find.text('Join the beta'), findsOneWidget, reason: 'English');
+    await tester.pumpWidget(const SizedBox());
     await c.close();
   });
 }

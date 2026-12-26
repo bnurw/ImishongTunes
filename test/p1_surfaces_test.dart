@@ -270,7 +270,9 @@ void main() {
           stored: restored,
           pool: pool.reversed.toList(),
           playedTrackIds: const {},
-          now: now.add(const Duration(days: 2)))!;
+          // now is Sat 2026-12-26: +1d (Sun) is the same Mon-start
+          // week; +2d (Mon) would already be the next week.
+          now: now.add(const Duration(days: 1)))!;
       expect(sameWeek.trackIds, w.trackIds);
       final nextWeek = resolveWeeklyDiscovery(
           stored: restored,

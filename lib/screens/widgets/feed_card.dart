@@ -317,6 +317,7 @@ class _HomeCardBody extends StatelessWidget {
                 ),
               ],
               _SmallIconButton(
+                key: ValueKey('home-dismiss-${item.id}'),
                 icon: MingCute.close_line,
                 tooltip: l10n.feedDismiss,
                 onTap: () => cubit.closeHomeCard(item),
@@ -455,7 +456,10 @@ class _SmallIconButton extends StatelessWidget {
   final String tooltip;
   final VoidCallback onTap;
   const _SmallIconButton(
-      {required this.icon, required this.tooltip, required this.onTap});
+      {super.key,
+      required this.icon,
+      required this.tooltip,
+      required this.onTap});
 
   @override
   Widget build(BuildContext context) => IconButton(

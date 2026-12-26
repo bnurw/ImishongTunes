@@ -43,7 +43,9 @@ class _NotificationViewState extends State<NotificationView> {
     context.read<NotificationCubit>().markAnnouncementSeen(item);
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => _AnnouncementDetailPage(item: item)),
+      MaterialPageRoute(
+          builder: (_) => _AnnouncementDetailPage(
+              key: ValueKey('announcement-detail-${item.id}'), item: item)),
     );
   }
 
@@ -164,7 +166,9 @@ class _NotificationViewState extends State<NotificationView> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (_) => _FeedDetailPage(item: item)),
+                          builder: (_) => _FeedDetailPage(
+                              key: ValueKey('feed-detail-${item.id}'),
+                              item: item)),
                     );
                   },
                 ),
@@ -376,7 +380,7 @@ class _MailRow extends StatelessWidget {
 /// used to be crammed into the list card lives here.
 class _FeedDetailPage extends StatelessWidget {
   final FeedItem item;
-  const _FeedDetailPage({required this.item});
+  const _FeedDetailPage({super.key, required this.item});
 
   @override
   Widget build(BuildContext context) {
@@ -522,7 +526,7 @@ class _SwipeToDelete extends StatelessWidget {
 /// Full announcement, opened by tapping its card in the inbox.
 class _AnnouncementDetailPage extends StatelessWidget {
   final ServerAnnouncement item;
-  const _AnnouncementDetailPage({required this.item});
+  const _AnnouncementDetailPage({super.key, required this.item});
 
   @override
   Widget build(BuildContext context) {
