@@ -109,9 +109,12 @@ class HomeFeedSnapshotSections extends StatelessWidget {
     }
   }
 
-  /// Vertical lead rows shown before the horizontal shelves. The
-  /// playback queue still contains the whole lead section.
-  static const leadRowLimit = 10;
+  /// Vertical lead rows shown on Home (Nur: For You shows 4 songs
+  /// one below another, the rest of the sections go sideways).
+  /// Tapping the For You title opens the full section page where
+  /// every song can be scrolled and selected. The playback queue
+  /// still contains the whole lead section.
+  static const leadRowLimit = 4;
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +135,7 @@ class HomeFeedSnapshotSections extends StatelessWidget {
               tracksById: tracksById,
               record: _record,
               snapshotId: snapshot.snapshotId,
+              onOpen: () => _openSection(context, section),
             ),
           );
         }
@@ -150,6 +154,7 @@ class HomeFeedSnapshotSections extends StatelessWidget {
               tracks: tracks,
               metrics: metrics,
               subtitle: _subtitleFor(section),
+              onLabelTap: () => _openSection(context, section),
               onTrackVisibility: onVisibility,
               // Manual shelf tap: user + manual, entry = this
               // feed section. The player records it for the tapped
@@ -175,6 +180,20 @@ class HomeFeedSnapshotSections extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  void _openSection(BuildContext context, FeedSection section) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _FeedSectionPage(
+          section: section,
+          tracksById: tracksById,
+          record: _record,
+          snapshotId: snapshot.snapshotId,
+        ),
+      ),
     );
   }
 
@@ -423,12 +442,14 @@ class _LeadSection extends StatelessWidget {
   final Map<String, Track> tracksById;
   final _RecordExposure record;
   final String snapshotId;
+  final VoidCallback onOpen;
 
   const _LeadSection({
     required this.section,
     required this.tracksById,
     required this.record,
     required this.snapshotId,
+    required this.onOpen,
   });
 
   @override
@@ -439,7 +460,19 @@ class _LeadSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        HomeSectionTitle(section.title),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onOpen,
+          child: Row(
+            children: [
+              Flexible(child: HomeSectionTitle(section.title)),
+              const Padding(
+                padding: EdgeInsets.only(left: 2, top: 5),
+                child: Icon(Icons.chevron_right_rounded, size: 22),
+              ),
+            ],
+          ),
+        ),
         if (_subtitleFor(section) != null)
           Padding(
             padding: const EdgeInsets.only(left: 20, top: 2),
@@ -535,4 +568,103 @@ class _LeadSection extends StatelessWidget {
           showMoreBottomSheet(context, track, showSinglePlay: true),
     );
   }
+}
+
+
+/// Full section page (For You / Recently Played / Weekly / New For
+/// You / any feed section): every song in the section, vertical
+/// scroll, tap to play with the whole section as queue. Opened by
+/// tapping the section title on Home.
+class _FeedSectionPage extends StatelessWidget {
+  final FeedSection section;
+  final Map<String, Track> tracksById;
+  final _RecordExposure record;
+  final String snapshotId;
+
+  const _FeedSectionPage({
+    required this.section,
+    required this.tracksById,
+    required this.record,
+    required this.snapshotId,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final queue = resolvedPluginTracks(section.tracks, tracksById);
+    return Scaffold(
+      appBar: AppBar(title: Text(section.title)),
+      body: ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        itemCount: section.tracks.length,
+        itemBuilder: (context, i) {
+          final candidate = section.tracks[i];
+          return _RowVisibilityReporter(
+            key: ValueKey(
+                'feed-detail:$snapshotId:${section.id}:${candidate.trackId}'),
+            section: section,
+            track: candidate,
+            record: record,
+            child: _sectionRow(
+                context, section, candidate, queue, tracksById, record),
+          );
+        },
+      ),
+    );
+  }
+}
+
+Widget _sectionRow(
+  BuildContext context,
+  FeedSection section,
+  TrackCandidate candidate,
+  List<Track> queue,
+  Map<String, Track> tracksById,
+  _RecordExposure record,
+) {
+  final track = tracksById[candidate.trackId] ??
+      (candidate.playableId == null
+          ? null
+          : tracksById[candidate.playableId]);
+  if (track == null) {
+    return ListTile(
+      key: ValueKey('feed-detail-row:${candidate.trackId}'),
+      enabled: false,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: LoadImageCached(
+          imageUrl: candidate.artwork ?? '',
+          width: 48,
+          height: 48,
+        ),
+      ),
+      title: Text(candidate.title,
+          maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [candidate.primaryArtist, ...candidate.featuredArtists].join(', '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+  final queueIndex = queue.indexWhere((t) => t.id == track.id);
+  return SongCardWidget(
+    key: ValueKey('feed-detail-row:${track.id}'),
+    song: track,
+    onTap: () {
+      record(kind: ExposureKind.click, track: candidate, section: section);
+      context.read<BloomeePlayerCubit>().bloomeePlayer.loadPlaylist(
+            Playlist(tracks: queue, title: section.title),
+            idx: queueIndex < 0 ? 0 : queueIndex,
+            doPlay: true,
+            originDetail: PlayOriginDetail(
+              entrySource: 'feed:${section.id}',
+              initiation: PlayInitiation.user,
+              context: PlaybackContext.manual,
+            ),
+          );
+    },
+    onOptionsTap: () =>
+        showMoreBottomSheet(context, track, showSinglePlay: true),
+  );
 }
