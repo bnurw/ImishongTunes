@@ -120,6 +120,13 @@ class NotificationCubit extends Cubit<NotificationState> {
     await _save();
   }
 
+  /// Undo of [dismiss] (swipe-to-delete snackbar).
+  Future<void> restore(FeedItem item) async {
+    _memory = FeedRules.restore(_memory, item);
+    _publish(state);
+    await _save();
+  }
+
   /// Closes the Home card; the next queued one takes its place. The
   /// closed entry stays in the inbox.
   Future<void> closeHomeCard(FeedItem item) async {

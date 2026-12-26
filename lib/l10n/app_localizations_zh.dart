@@ -2298,6 +2298,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feedDismiss => '忽略';
 
   @override
+  String get feedDeleted => 'Deleted';
+
+  @override
+  String get feedUndo => 'Undo';
+
+  @override
   String get feedNew => '新';
 
   @override

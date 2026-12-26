@@ -4376,6 +4376,18 @@ abstract class AppLocalizations {
   /// **'Dismiss'**
   String get feedDismiss;
 
+  /// No description provided for @feedDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get feedDeleted;
+
+  /// No description provided for @feedUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get feedUndo;
+
   /// No description provided for @feedNew.
   ///
   /// In en, this message translates to:

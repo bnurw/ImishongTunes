@@ -2437,6 +2437,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedDismiss => 'Dismiss';
 
   @override
+  String get feedDeleted => 'Deleted';
+
+  @override
+  String get feedUndo => 'Undo';
+
+  @override
   String get feedNew => 'New';
 
   @override

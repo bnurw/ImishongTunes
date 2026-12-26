@@ -2310,6 +2310,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get feedDismiss => '閉じる';
 
   @override
+  String get feedDeleted => 'Deleted';
+
+  @override
+  String get feedUndo => 'Undo';
+
+  @override
   String get feedNew => '新着';
 
   @override

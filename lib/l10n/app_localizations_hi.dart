@@ -2450,6 +2450,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get feedDismiss => 'हटाएँ';
 
   @override
+  String get feedDeleted => 'Deleted';
+
+  @override
+  String get feedUndo => 'Undo';
+
+  @override
   String get feedNew => 'नया';
 
   @override

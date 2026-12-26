@@ -90,6 +90,10 @@ class SettingKeys {
   /// Whether announcements may appear as a card on Home.
   static const String feedOnHome = "feedOnHome";
 
+  /// JSON list of server announcement ids swiped away on this device.
+  /// Hidden locally only; the announcement stays on the server.
+  static const String hiddenServerAnnouncements = "hiddenServerAnnouncements";
+
   /// Whether special-event / win-back system messages are enabled.
   static const String promoNotifications = "promoNotifications";
 

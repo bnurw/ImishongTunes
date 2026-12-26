@@ -850,6 +850,8 @@
   "feedUpdateAction": "View update",
   "feedOpen": "Open",
   "feedDismiss": "Dismiss",
+  "feedDeleted": "Deleted",
+  "feedUndo": "Undo",
   "feedWhyTrending": "Trending now",
   "feedWhyBecauseArtist": "Because you played {artist}",
   "@feedWhyBecauseArtist": { "placeholders": { "artist": { "type": "String" } } },

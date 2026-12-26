@@ -1,6 +1,9 @@
 import 'dart:convert';
 
+import 'package:Bloomee/core/constants/setting_keys.dart';
 import 'package:Bloomee/core/feed/tunes_sync.dart';
+import 'package:Bloomee/services/db/dao/settings_dao.dart';
+import 'package:Bloomee/services/db/db_provider.dart';
 import 'package:http/http.dart' as http;
 
 /// One announcement Nur published on the server.
@@ -32,7 +35,7 @@ Future<List<ServerAnnouncement>> fetchServerAnnouncements() async {
   try {
     final response = await http.get(
       Uri.parse('${TunesSync.supabaseUrl}/rest/v1/tunes_announcements'
-          '?select=id,title,body,image_url,urgent,created_at'
+          '?select=id,title,body,image_url,link_url,link_label,urgent,created_at'
           '&order=created_at.desc&limit=50'),
       headers: {
         'apikey': TunesSync.publishableKey,
@@ -55,5 +58,31 @@ Future<List<ServerAnnouncement>> fetchServerAnnouncements() async {
         .toList();
   } catch (_) {
     return const [];
+  }
+}
+
+/// Server announcements swiped away on this device. Hidden locally
+/// only — nothing is deleted on the server, so other devices and a
+/// reinstall still see the announcement until it expires.
+Future<Set<String>> loadHiddenAnnouncementIds() async {
+  try {
+    final raw = await SettingsDAO(DBProvider.db)
+        .getSettingStr(SettingKeys.hiddenServerAnnouncements);
+    if (raw == null || raw.isEmpty) return {};
+    return (jsonDecode(raw) as List).map((e) => '$e').toSet();
+  } catch (_) {
+    return {};
+  }
+}
+
+Future<void> saveHiddenAnnouncementIds(Set<String> ids) async {
+  try {
+    // Cap so the record cannot grow without bound; announcements
+    // expire server-side long before this matters.
+    final kept = ids.length > 200 ? ids.skip(ids.length - 200) : ids;
+    await SettingsDAO(DBProvider.db).putSettingStr(
+        SettingKeys.hiddenServerAnnouncements, jsonEncode(kept.toList()));
+  } catch (_) {
+    // Hiding is best-effort; a failed save must not break the inbox.
   }
 }

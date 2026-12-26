@@ -151,4 +151,10 @@ abstract final class FeedRules {
         dismissed: {...memory.dismissed, item.id},
         seen: {...memory.seen, item.id},
       );
+
+  /// Undo of [dismiss]: the entry returns to the inbox.
+  static FeedMemory restore(FeedMemory memory, FeedItem item) =>
+      memory.copyWith(
+        dismissed: {...memory.dismissed}..remove(item.id),
+      );
 }

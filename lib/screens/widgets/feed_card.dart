@@ -92,7 +92,7 @@ class FeedCard extends StatelessWidget {
       actionLabel:
           hasLink ? item.actionLabel?.resolve(locale) ?? l10n.feedOpen : null,
       onAction: hasLink ? () => openFeedAction(context, item) : null,
-      onDismiss: () => cubit.dismiss(item),
+      // No X button: swipe-to-delete in the inbox instead (Nur, 2026-12-26).
       isNew: isNew,
       urgent: item.urgent,
       draft: item.draft,

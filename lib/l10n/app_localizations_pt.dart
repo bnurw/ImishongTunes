@@ -2469,6 +2469,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get feedDismiss => 'Dispensar';
 
   @override
+  String get feedDeleted => 'Deleted';
+
+  @override
+  String get feedUndo => 'Undo';
+
+  @override
   String get feedNew => 'Novo';
 
   @override

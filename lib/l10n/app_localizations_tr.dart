@@ -2399,6 +2399,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get feedDismiss => 'Kapat';
 
   @override
+  String get feedDeleted => 'Deleted';
+
+  @override
+  String get feedUndo => 'Undo';
+
+  @override
   String get feedNew => 'Yeni';
 
   @override

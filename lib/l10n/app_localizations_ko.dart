@@ -2311,6 +2311,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get feedDismiss => '닫기';
 
   @override
+  String get feedDeleted => 'Deleted';
+
+  @override
+  String get feedUndo => 'Undo';
+
+  @override
   String get feedNew => '새 소식';
 
   @override
