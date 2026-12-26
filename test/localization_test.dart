@@ -89,7 +89,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(1.3)),
+                .copyWith(textScaler: const TextScaler.linear(1.3)),
             child: ShortcutIndicatorOverlay(child: child!),
           ),
           home: const Scaffold(),
@@ -145,7 +145,7 @@ void main() {
         routerConfig: router,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(1.3)),
+              .copyWith(textScaler: const const TextScaler.linear(1.3)),
           child: child!,
         ),
       ));

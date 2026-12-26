@@ -48,7 +48,7 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
       await OpenFilex.open(path);
     } catch (_) {
       if (mounted) setState(() => _downloadProgress = null);
-      launch_Url(Uri.parse(url));
+      launchExternalUrl(Uri.parse(url));
     }
   }
 
@@ -87,7 +87,7 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
                       padding: const EdgeInsets.all(5.0),
                       child: FilledButton(
                         onPressed: () {
-                          launch_Url(Uri.parse(
+                          launchExternalUrl(Uri.parse(
                               "https://github.com/bnurw/ImishongTunes/releases"));
                         },
                         child: SizedBox(

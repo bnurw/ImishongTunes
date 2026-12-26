@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
-import 'dart:ui' show Locale;
 
 import 'package:Bloomee/core/constants/setting_keys.dart';
 import 'package:Bloomee/services/db/dao/settings_dao.dart';

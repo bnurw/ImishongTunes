@@ -82,6 +82,7 @@ class _ImishongPlaceholderState extends State<_ImishongPlaceholder>
   @override
   void dispose() { _c.dispose(); super.dispose(); }
   @override
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => _c.forward(from: 0),
@@ -281,6 +282,7 @@ class _LoadImageCachedState extends State<LoadImageCached> {
     );
   }
 
+  @override
   Widget build(BuildContext context) {
     // 350ms long-press: wins over row/menu long-press (500ms) on the image
     // itself, so preview opens instead of the options menu.

@@ -24,7 +24,7 @@ void main() {
       final h = ExposureHistory();
       h.recordShown(trackId: 't1', artist: 'A');
       h.recordVisible(
-          trackId: 't1', artist: 'A', visibleFor: Duration(seconds: 3));
+          trackId: 't1', artist: 'A', visibleFor: const Duration(seconds: 3));
       expect(h.countOf(ExposureKind.shown), 1);
       expect(h.countOf(ExposureKind.visible), 1);
       expect(h.countOf(ExposureKind.played), 0);
@@ -38,14 +38,14 @@ void main() {
         h.recordVisible(
             trackId: 't1',
             artist: 'A',
-            visibleFor: Duration(milliseconds: 200));
+            visibleFor: const Duration(milliseconds: 200));
       }
-      expect(classifyVisible(Duration(milliseconds: 200)),
+      expect(classifyVisible(const Duration(milliseconds: 200)),
           VisibilityClass.quickScroll);
       expect(h.trackFatigue('t1'), 0);
       for (var i = 0; i < 4; i++) {
         h.recordVisible(
-            trackId: 't1', artist: 'A', visibleFor: Duration(seconds: 3));
+            trackId: 't1', artist: 'A', visibleFor: const Duration(seconds: 3));
       }
       expect(h.trackFatigue('t1'), greaterThan(0));
     });
@@ -58,12 +58,12 @@ void main() {
         h.recordVisible(
             trackId: 't1',
             artist: 'A',
-            visibleFor: Duration(seconds: 3),
+            visibleFor: const Duration(seconds: 3),
             at: t0.add(Duration(minutes: i)));
         h.recordVisible(
             trackId: 'probe1',
             artist: 'B',
-            visibleFor: Duration(seconds: 3),
+            visibleFor: const Duration(seconds: 3),
             reasonCode: 'taste_probe',
             at: t0.add(Duration(minutes: i)));
       }
@@ -71,7 +71,7 @@ void main() {
       expect(h.trackFatigue('probe1'), 0);
       expect(h.countOf(ExposureKind.visible, probe: true), 6);
       h.recordPlayed(
-          trackId: 't1', artist: 'A', at: t0.add(Duration(hours: 1)));
+          trackId: 't1', artist: 'A', at: t0.add(const Duration(hours: 1)));
       expect(h.trackFatigue('t1'), 0);
     });
 
@@ -79,15 +79,15 @@ void main() {
       final h = ExposureHistory();
       for (var i = 0; i < 20; i++) {
         h.recordVisible(
-            trackId: 't1', artist: 'A', visibleFor: Duration(seconds: 5));
+            trackId: 't1', artist: 'A', visibleFor: const Duration(seconds: 5));
       }
       final c = TrackCandidate(trackId: 't1', title: 'T', primaryArtist: 'A');
       final penalty =
-          CooldownPolicy().penaltyFor(c, TasteProfile(), exposure: h);
+          const CooldownPolicy().penaltyFor(c, TasteProfile(), exposure: h);
       expect(penalty, greaterThan(0));
       expect(penalty, lessThanOrEqualTo(1));
       // Without exposure history: neutral, as before Step 6.
-      expect(CooldownPolicy().penaltyFor(c, TasteProfile()), 0);
+      expect(const CooldownPolicy().penaltyFor(c, TasteProfile()), 0);
     });
   });
 
@@ -127,7 +127,7 @@ void main() {
       h.recordShown(
           trackId: 'old',
           artist: 'A',
-          at: now.subtract(Duration(days: 90)));
+          at: now.subtract(const Duration(days: 90)));
       for (var i = 0; i < ResourceCaps.exposureHistoryEvents + 50; i++) {
         h.recordShown(trackId: 't$i', artist: 'A', at: now);
       }
