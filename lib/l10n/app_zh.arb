@@ -834,5 +834,19 @@
   "feedWhyReleaseRadar": "你喜欢的艺人的新作",
   "feedWhyTrending": "正在热门",
   "feedWhyWeeklyDiscovery": "本周新鲜精选",
-  "smartReplaceDifferentVersion": "不同版本"
+  "smartReplaceDifferentVersion": "不同版本",
+  "loginTagline": "Built for Music. Made for You.",
+  "loginFeatureSync": "同步你的品味和音乐库",
+  "loginFeatureFeed": "从你的聆听中学习的动态",
+  "loginFeatureGuest": "访客模式无需账号",
+  "loginContinueGoogle": "使用 Google 继续",
+  "loginContinueGuest": "以访客身份继续",
+  "loginWaitingGoogle": "在浏览器中完成登录，然后回到这里。",
+  "loginOpenFailed": "无法打开 Google 登录。请检查网络后重试，或以访客身份继续。",
+  "loginLaterHint": "你可以稍后在设置中登录。",
+  "loginSignedIn": "已登录",
+  "loginSignedInAs": "已以 {email} 登录",
+  "@loginSignedInAs": { "placeholders": { "email": { "type": "String" } } },
+  "loginSignOut": "退出登录",
+  "loginBack": "返回"
 }

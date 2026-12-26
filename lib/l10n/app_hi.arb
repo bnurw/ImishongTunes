@@ -834,5 +834,19 @@
   "feedWhyReleaseRadar": "आपके पसंदीदा कलाकार का नया गाना",
   "feedWhyTrending": "अभी ट्रेंडिंग",
   "feedWhyWeeklyDiscovery": "इस सप्ताह के लिए ताज़ा चयन",
-  "smartReplaceDifferentVersion": "अलग संस्करण"
+  "smartReplaceDifferentVersion": "अलग संस्करण",
+  "loginTagline": "Built for Music. Made for You.",
+  "loginFeatureSync": "अपनी पसंद और लाइब्रेरी सिंक करें",
+  "loginFeatureFeed": "आपके सुनने से सीखने वाला फ़ीड",
+  "loginFeatureGuest": "गेस्ट मोड के लिए खाता नहीं चाहिए",
+  "loginContinueGoogle": "Google से जारी रखें",
+  "loginContinueGuest": "गेस्ट के रूप में जारी रखें",
+  "loginWaitingGoogle": "ब्राउज़र में साइन इन पूरा करके यहाँ वापस आएँ।",
+  "loginOpenFailed": "Google साइन इन नहीं खुल सका। कनेक्शन जाँचकर फिर कोशिश करें, या गेस्ट के रूप में जारी रखें।",
+  "loginLaterHint": "आप बाद में सेटिंग्स से साइन इन कर सकते हैं।",
+  "loginSignedIn": "साइन इन हो गया",
+  "loginSignedInAs": "{email} के रूप में साइन इन",
+  "@loginSignedInAs": { "placeholders": { "email": { "type": "String" } } },
+  "loginSignOut": "साइन आउट",
+  "loginBack": "वापस"
 }

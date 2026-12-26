@@ -2479,4 +2479,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get feedOnHomeSubtitle =>
       'A small card for news and new apps. Important notices always show.';
+
+  @override
+  String get loginTagline => 'Built for Music. Made for You.';
+
+  @override
+  String get loginFeatureSync => 'Sync your taste and library';
+
+  @override
+  String get loginFeatureFeed => 'A feed that learns from your listening';
+
+  @override
+  String get loginFeatureGuest => 'Guest mode needs no account';
+
+  @override
+  String get loginContinueGoogle => 'Continue with Google';
+
+  @override
+  String get loginContinueGuest => 'Continue as Guest';
+
+  @override
+  String get loginWaitingGoogle => 'Finish signing in in your browser, then come back here.';
+
+  @override
+  String get loginOpenFailed => 'Could not open Google sign-in. Check your connection and try again, or continue as guest.';
+
+  @override
+  String get loginLaterHint => 'You can sign in later from Settings.';
+
+  @override
+  String get loginSignedIn => 'Signed in';
+
+  @override
+  String loginSignedInAs(String email) => 'Signed in as $email';
+
+  @override
+  String get loginSignOut => 'Sign out';
+
+  @override
+  String get loginBack => 'Back';
 }

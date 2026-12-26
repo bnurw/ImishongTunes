@@ -4459,6 +4459,45 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A small card for news and new apps. Important notices always show.'**
   String get feedOnHomeSubtitle;
+
+  /// No description provided for @loginTagline.
+  String get loginTagline;
+
+  /// No description provided for @loginFeatureSync.
+  String get loginFeatureSync;
+
+  /// No description provided for @loginFeatureFeed.
+  String get loginFeatureFeed;
+
+  /// No description provided for @loginFeatureGuest.
+  String get loginFeatureGuest;
+
+  /// No description provided for @loginContinueGoogle.
+  String get loginContinueGoogle;
+
+  /// No description provided for @loginContinueGuest.
+  String get loginContinueGuest;
+
+  /// No description provided for @loginWaitingGoogle.
+  String get loginWaitingGoogle;
+
+  /// No description provided for @loginOpenFailed.
+  String get loginOpenFailed;
+
+  /// No description provided for @loginLaterHint.
+  String get loginLaterHint;
+
+  /// No description provided for @loginSignedIn.
+  String get loginSignedIn;
+
+  /// No description provided for @loginSignedInAs.
+  String loginSignedInAs(String email);
+
+  /// No description provided for @loginSignOut.
+  String get loginSignOut;
+
+  /// No description provided for @loginBack.
+  String get loginBack;
 }
 
 class _AppLocalizationsDelegate

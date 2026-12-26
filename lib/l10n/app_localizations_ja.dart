@@ -2349,4 +2349,43 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get feedOnHomeSubtitle => 'お知らせや新しいアプリを小さなカードで表示します。重要なお知らせは常に表示されます。';
+
+  @override
+  String get loginTagline => 'Built for Music. Made for You.';
+
+  @override
+  String get loginFeatureSync => '好みとライブラリを同期';
+
+  @override
+  String get loginFeatureFeed => 'あなたの再生から学ぶフィード';
+
+  @override
+  String get loginFeatureGuest => 'ゲストモードはアカウント不要';
+
+  @override
+  String get loginContinueGoogle => 'Googleで続ける';
+
+  @override
+  String get loginContinueGuest => 'ゲストとして続ける';
+
+  @override
+  String get loginWaitingGoogle => 'ブラウザでサインインを終えて、ここに戻ってください。';
+
+  @override
+  String get loginOpenFailed => 'Googleサインインを開けませんでした。接続を確認して再試行するか、ゲストとして続けてください。';
+
+  @override
+  String get loginLaterHint => 'あとから設定でサインインできます。';
+
+  @override
+  String get loginSignedIn => 'サインイン済み';
+
+  @override
+  String loginSignedInAs(String email) => '$email としてサインイン中';
+
+  @override
+  String get loginSignOut => 'サインアウト';
+
+  @override
+  String get loginBack => '戻る';
 }

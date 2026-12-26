@@ -1177,5 +1177,19 @@
   "feedWhyReleaseRadar": "Novidade de um artista que você ama",
   "feedWhyTrending": "Em alta agora",
   "feedWhyWeeklyDiscovery": "Seleções novas para esta semana",
-  "smartReplaceDifferentVersion": "Versão diferente"
+  "smartReplaceDifferentVersion": "Versão diferente",
+  "loginTagline": "Built for Music. Made for You.",
+  "loginFeatureSync": "Sincronize seu gosto e sua biblioteca",
+  "loginFeatureFeed": "Um feed que aprende com o que você ouve",
+  "loginFeatureGuest": "O modo convidado não precisa de conta",
+  "loginContinueGoogle": "Continuar com o Google",
+  "loginContinueGuest": "Continuar como convidado",
+  "loginWaitingGoogle": "Termine de entrar no navegador e volte aqui.",
+  "loginOpenFailed": "Não foi possível abrir o login do Google. Verifique sua conexão e tente de novo, ou continue como convidado.",
+  "loginLaterHint": "Você pode entrar depois nas Configurações.",
+  "loginSignedIn": "Conectado",
+  "loginSignedInAs": "Conectado como {email}",
+  "@loginSignedInAs": { "placeholders": { "email": { "type": "String" } } },
+  "loginSignOut": "Sair",
+  "loginBack": "Voltar"
 }

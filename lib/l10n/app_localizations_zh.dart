@@ -2337,4 +2337,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get feedOnHomeSubtitle => '用小卡片显示动态和新应用。重要通知始终显示。';
+
+  @override
+  String get loginTagline => 'Built for Music. Made for You.';
+
+  @override
+  String get loginFeatureSync => '同步你的品味和音乐库';
+
+  @override
+  String get loginFeatureFeed => '从你的聆听中学习的动态';
+
+  @override
+  String get loginFeatureGuest => '访客模式无需账号';
+
+  @override
+  String get loginContinueGoogle => '使用 Google 继续';
+
+  @override
+  String get loginContinueGuest => '以访客身份继续';
+
+  @override
+  String get loginWaitingGoogle => '在浏览器中完成登录，然后回到这里。';
+
+  @override
+  String get loginOpenFailed => '无法打开 Google 登录。请检查网络后重试，或以访客身份继续。';
+
+  @override
+  String get loginLaterHint => '你可以稍后在设置中登录。';
+
+  @override
+  String get loginSignedIn => '已登录';
+
+  @override
+  String loginSignedInAs(String email) => '已以 $email 登录';
+
+  @override
+  String get loginSignOut => '退出登录';
+
+  @override
+  String get loginBack => '返回';
 }

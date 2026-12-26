@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
@@ -18,8 +19,20 @@ class AuthService {
 
   static bool get isSignedIn => TunesSync.userId != null;
 
+  /// Notifies when sign-in state flips (session restore, browser
+  /// callback, sign-out) so the login page can react live instead
+  /// of reading [isSignedIn] once at build time.
+  static final ValueNotifier<bool> signedInNotifier =
+      ValueNotifier<bool>(false);
+
+  static void _publishSignedIn() {
+    final value = isSignedIn;
+    if (signedInNotifier.value != value) signedInNotifier.value = value;
+  }
+
   static Future<void> init() async {
     await _restore();
+    _publishSignedIn();
     final links = AppLinks();
     final initial = await links.getInitialLink();
     if (initial != null) await handleCallback(initial);
@@ -78,6 +91,7 @@ class AuthService {
           'email': email,
         }),
       );
+      _publishSignedIn();
       unawaited(SyncService.syncNow());
       return true;
     } catch (_) {
@@ -119,6 +133,7 @@ class AuthService {
           'email': email,
         }),
       );
+      _publishSignedIn();
     } catch (_) {
       // Offline: keep session, retry next launch.
     }
@@ -143,6 +158,7 @@ class AuthService {
     TunesSync.accessToken = null;
     TunesSync.userId = null;
     email = null;
+    _publishSignedIn();
     await _storage.delete(key: 'tunes_session');
   }
 }

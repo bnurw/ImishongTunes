@@ -2526,4 +2526,43 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get feedOnHomeSubtitle =>
       'Une petite carte pour les actualités et les nouvelles apps. Les avis importants s\'affichent toujours.';
+
+  @override
+  String get loginTagline => 'Built for Music. Made for You.';
+
+  @override
+  String get loginFeatureSync => 'Synchronisez vos goûts et votre bibliothèque';
+
+  @override
+  String get loginFeatureFeed => 'Un fil qui apprend de votre écoute';
+
+  @override
+  String get loginFeatureGuest => 'Le mode invité ne demande aucun compte';
+
+  @override
+  String get loginContinueGoogle => 'Continuer avec Google';
+
+  @override
+  String get loginContinueGuest => 'Continuer en invité';
+
+  @override
+  String get loginWaitingGoogle => 'Terminez la connexion dans votre navigateur, puis revenez ici.';
+
+  @override
+  String get loginOpenFailed => 'Impossible d\'ouvrir la connexion Google. Vérifiez votre connexion et réessayez, ou continuez en invité.';
+
+  @override
+  String get loginLaterHint => 'Vous pourrez vous connecter plus tard depuis les Réglages.';
+
+  @override
+  String get loginSignedIn => 'Connecté';
+
+  @override
+  String loginSignedInAs(String email) => 'Connecté en tant que $email';
+
+  @override
+  String get loginSignOut => 'Se déconnecter';
+
+  @override
+  String get loginBack => 'Retour';
 }

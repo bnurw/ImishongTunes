@@ -2441,4 +2441,43 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get feedOnHomeSubtitle =>
       'Haberler ve yeni uygulamalar için küçük bir kart. Önemli bildirimler her zaman görünür.';
+
+  @override
+  String get loginTagline => 'Built for Music. Made for You.';
+
+  @override
+  String get loginFeatureSync => 'Zevkini ve kitaplığını senkronize et';
+
+  @override
+  String get loginFeatureFeed => 'Dinlediklerinden öğrenen bir akış';
+
+  @override
+  String get loginFeatureGuest => 'Misafir modu hesap gerektirmez';
+
+  @override
+  String get loginContinueGoogle => 'Google ile devam et';
+
+  @override
+  String get loginContinueGuest => 'Misafir olarak devam et';
+
+  @override
+  String get loginWaitingGoogle => 'Tarayıcıda girişi bitirip buraya geri dön.';
+
+  @override
+  String get loginOpenFailed => 'Google girişi açılamadı. Bağlantını kontrol edip tekrar dene veya misafir olarak devam et.';
+
+  @override
+  String get loginLaterHint => 'Daha sonra Ayarlar\'dan giriş yapabilirsin.';
+
+  @override
+  String get loginSignedIn => 'Giriş yapıldı';
+
+  @override
+  String loginSignedInAs(String email) => '$email olarak giriş yapıldı';
+
+  @override
+  String get loginSignOut => 'Çıkış yap';
+
+  @override
+  String get loginBack => 'Geri';
 }

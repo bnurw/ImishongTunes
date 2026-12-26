@@ -2511,4 +2511,43 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get feedOnHomeSubtitle =>
       'Um pequeno cartão para novidades e novos apps. Avisos importantes sempre aparecem.';
+
+  @override
+  String get loginTagline => 'Built for Music. Made for You.';
+
+  @override
+  String get loginFeatureSync => 'Sincronize seu gosto e sua biblioteca';
+
+  @override
+  String get loginFeatureFeed => 'Um feed que aprende com o que você ouve';
+
+  @override
+  String get loginFeatureGuest => 'O modo convidado não precisa de conta';
+
+  @override
+  String get loginContinueGoogle => 'Continuar com o Google';
+
+  @override
+  String get loginContinueGuest => 'Continuar como convidado';
+
+  @override
+  String get loginWaitingGoogle => 'Termine de entrar no navegador e volte aqui.';
+
+  @override
+  String get loginOpenFailed => 'Não foi possível abrir o login do Google. Verifique sua conexão e tente de novo, ou continue como convidado.';
+
+  @override
+  String get loginLaterHint => 'Você pode entrar depois nas Configurações.';
+
+  @override
+  String get loginSignedIn => 'Conectado';
+
+  @override
+  String loginSignedInAs(String email) => 'Conectado como $email';
+
+  @override
+  String get loginSignOut => 'Sair';
+
+  @override
+  String get loginBack => 'Voltar';
 }

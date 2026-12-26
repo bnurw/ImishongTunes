@@ -1177,5 +1177,19 @@
   "feedWhyReleaseRadar": "Sevdiğin bir sanatçıdan yeni",
   "feedWhyTrending": "Şu an trend",
   "feedWhyWeeklyDiscovery": "Bu hafta için taze seçimler",
-  "smartReplaceDifferentVersion": "Farklı sürüm"
+  "smartReplaceDifferentVersion": "Farklı sürüm",
+  "loginTagline": "Built for Music. Made for You.",
+  "loginFeatureSync": "Zevkini ve kitaplığını senkronize et",
+  "loginFeatureFeed": "Dinlediklerinden öğrenen bir akış",
+  "loginFeatureGuest": "Misafir modu hesap gerektirmez",
+  "loginContinueGoogle": "Google ile devam et",
+  "loginContinueGuest": "Misafir olarak devam et",
+  "loginWaitingGoogle": "Tarayıcıda girişi bitirip buraya geri dön.",
+  "loginOpenFailed": "Google girişi açılamadı. Bağlantını kontrol edip tekrar dene veya misafir olarak devam et.",
+  "loginLaterHint": "Daha sonra Ayarlar'dan giriş yapabilirsin.",
+  "loginSignedIn": "Giriş yapıldı",
+  "loginSignedInAs": "{email} olarak giriş yapıldı",
+  "@loginSignedInAs": { "placeholders": { "email": { "type": "String" } } },
+  "loginSignOut": "Çıkış yap",
+  "loginBack": "Geri"
 }

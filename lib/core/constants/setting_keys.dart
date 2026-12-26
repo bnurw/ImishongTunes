@@ -158,6 +158,11 @@ class SettingKeys {
   static const String repositoriesBootstrapped = "repositoriesBootstrapped";
   static const String appSetupCompleted = "appSetupCompleted";
 
+  /// Whether the first-interface login page has been answered
+  /// (signed in, or Continue as Guest). Once true the login gate
+  /// never shows again; Settings keeps the sign-in entry.
+  static const String loginGateCompleted = "loginGateCompleted";
+
   // ── Plugins ────────────────────────────────────────────────────────────────
   /// JSON-encoded list of plugin IDs that should auto-load on app startup.
   static const String autoLoadPluginIds = "autoLoadPluginIds";

@@ -2350,4 +2350,43 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get feedOnHomeSubtitle => '소식과 새 앱을 작은 카드로 보여줍니다. 중요한 공지는 항상 표시됩니다.';
+
+  @override
+  String get loginTagline => 'Built for Music. Made for You.';
+
+  @override
+  String get loginFeatureSync => '취향과 라이브러리 동기화';
+
+  @override
+  String get loginFeatureFeed => '듣는 음악에서 배우는 피드';
+
+  @override
+  String get loginFeatureGuest => '게스트 모드는 계정이 필요 없어요';
+
+  @override
+  String get loginContinueGoogle => 'Google로 계속하기';
+
+  @override
+  String get loginContinueGuest => '게스트로 계속하기';
+
+  @override
+  String get loginWaitingGoogle => '브라우저에서 로그인을 마치고 여기로 돌아오세요.';
+
+  @override
+  String get loginOpenFailed => 'Google 로그인을 열 수 없었어요. 연결을 확인하고 다시 시도하거나 게스트로 계속하세요.';
+
+  @override
+  String get loginLaterHint => '나중에 설정에서 로그인할 수 있어요.';
+
+  @override
+  String get loginSignedIn => '로그인됨';
+
+  @override
+  String loginSignedInAs(String email) => '$email(으)로 로그인됨';
+
+  @override
+  String get loginSignOut => '로그아웃';
+
+  @override
+  String get loginBack => '뒤로';
 }

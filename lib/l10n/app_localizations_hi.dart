@@ -2491,4 +2491,43 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get feedOnHomeSubtitle =>
       'समाचार और नए ऐप के लिए एक छोटा कार्ड। ज़रूरी सूचनाएँ हमेशा दिखती हैं।';
+
+  @override
+  String get loginTagline => 'Built for Music. Made for You.';
+
+  @override
+  String get loginFeatureSync => 'अपनी पसंद और लाइब्रेरी सिंक करें';
+
+  @override
+  String get loginFeatureFeed => 'आपके सुनने से सीखने वाला फ़ीड';
+
+  @override
+  String get loginFeatureGuest => 'गेस्ट मोड के लिए खाता नहीं चाहिए';
+
+  @override
+  String get loginContinueGoogle => 'Google से जारी रखें';
+
+  @override
+  String get loginContinueGuest => 'गेस्ट के रूप में जारी रखें';
+
+  @override
+  String get loginWaitingGoogle => 'ब्राउज़र में साइन इन पूरा करके यहाँ वापस आएँ।';
+
+  @override
+  String get loginOpenFailed => 'Google साइन इन नहीं खुल सका। कनेक्शन जाँचकर फिर कोशिश करें, या गेस्ट के रूप में जारी रखें।';
+
+  @override
+  String get loginLaterHint => 'आप बाद में सेटिंग्स से साइन इन कर सकते हैं।';
+
+  @override
+  String get loginSignedIn => 'साइन इन हो गया';
+
+  @override
+  String loginSignedInAs(String email) => '$email के रूप में साइन इन';
+
+  @override
+  String get loginSignOut => 'साइन आउट';
+
+  @override
+  String get loginBack => 'वापस';
 }

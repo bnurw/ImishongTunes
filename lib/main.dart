@@ -65,6 +65,8 @@ import 'package:Bloomee/services/desktop_window.dart';
 import 'package:Bloomee/services/discord_service.dart';
 import 'package:Bloomee/screens/widgets/window_frame.dart';
 import 'package:Bloomee/screens/widgets/onboarding_overlay.dart';
+import 'package:Bloomee/screens/screen/login_screen.dart';
+import 'package:Bloomee/services/auth_service.dart';
 import 'package:Bloomee/screens/widgets/plugin_bootstrap_overlay.dart';
 import 'package:Bloomee/services/onboarding_service.dart';
 import 'package:Bloomee/services/plugin_bootstrap_service.dart';
@@ -180,6 +182,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final _importReady = Completer<void>();
   final _disposed = Completer<void>();
 
+  bool _loginPending = false;
   bool _onboardingPending = false;
   bool _pluginBootstrapPending = false;
   // ------------------
@@ -189,6 +192,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
+    // First interface after the splash logo: login page, once.
+    // Signed-in users and guests who already answered skip it.
+    _loginPending =
+        !OnboardingService.loginGateDone && !AuthService.isSignedIn;
     _onboardingPending = !OnboardingService.onboardingDone;
     _pluginBootstrapPending = !PluginBootstrapService.bootstrapDone;
     //--------------------------------------------------------------------
@@ -292,6 +299,19 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (_loginPending) {
+      return LoginGate(
+        onComplete: () async {
+          // Persist the answer before opening the app so the gate
+          // never reappears on the next launch.
+          await OnboardingService.markLoginGateDone(
+              SettingsDAO(DBProvider.db));
+          if (!mounted) return;
+          setState(() => _loginPending = false);
+        },
+      );
+    }
+
     if (_onboardingPending) {
       return OnboardingOverlay(
         onComplete: () {

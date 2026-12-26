@@ -834,5 +834,19 @@
   "feedWhyReleaseRadar": "お気に入りアーティストの新曲",
   "feedWhyTrending": "今のトレンド",
   "feedWhyWeeklyDiscovery": "今週の新しいおすすめ",
-  "smartReplaceDifferentVersion": "別のバージョン"
+  "smartReplaceDifferentVersion": "別のバージョン",
+  "loginTagline": "Built for Music. Made for You.",
+  "loginFeatureSync": "好みとライブラリを同期",
+  "loginFeatureFeed": "あなたの再生から学ぶフィード",
+  "loginFeatureGuest": "ゲストモードはアカウント不要",
+  "loginContinueGoogle": "Googleで続ける",
+  "loginContinueGuest": "ゲストとして続ける",
+  "loginWaitingGoogle": "ブラウザでサインインを終えて、ここに戻ってください。",
+  "loginOpenFailed": "Googleサインインを開けませんでした。接続を確認して再試行するか、ゲストとして続けてください。",
+  "loginLaterHint": "あとから設定でサインインできます。",
+  "loginSignedIn": "サインイン済み",
+  "loginSignedInAs": "{email} としてサインイン中",
+  "@loginSignedInAs": { "placeholders": { "email": { "type": "String" } } },
+  "loginSignOut": "サインアウト",
+  "loginBack": "戻る"
 }

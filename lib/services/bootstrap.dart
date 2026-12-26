@@ -95,6 +95,7 @@ Future<void> bootstrapApp() async {
   try {
     final settingsDao = SettingsDAO(DBProvider.db);
     await OnboardingService.checkAndCacheDone(settingsDao);
+    await OnboardingService.checkAndCacheLoginGate(settingsDao);
     await PluginBootstrapService.checkAndCacheDone(settingsDao);
   } catch (e) {
     log('Could not load bootstrap flag (will re-run bootstrap)',

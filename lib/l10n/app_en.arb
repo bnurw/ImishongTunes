@@ -873,5 +873,19 @@
   "settingsNotificationsSubtitle": "Update alerts, news and announcements",
   "feedSection": "News & announcements",
   "feedOnHome": "Show on Home",
-  "feedOnHomeSubtitle": "A small card for news and new apps. Important notices always show."
+  "feedOnHomeSubtitle": "A small card for news and new apps. Important notices always show.",
+  "loginTagline": "Built for Music. Made for You.",
+  "loginFeatureSync": "Sync your taste and library",
+  "loginFeatureFeed": "A feed that learns from your listening",
+  "loginFeatureGuest": "Guest mode needs no account",
+  "loginContinueGoogle": "Continue with Google",
+  "loginContinueGuest": "Continue as Guest",
+  "loginWaitingGoogle": "Finish signing in in your browser, then come back here.",
+  "loginOpenFailed": "Could not open Google sign-in. Check your connection and try again, or continue as guest.",
+  "loginLaterHint": "You can sign in later from Settings.",
+  "loginSignedIn": "Signed in",
+  "loginSignedInAs": "Signed in as {email}",
+  "@loginSignedInAs": { "placeholders": { "email": { "type": "String" } } },
+  "loginSignOut": "Sign out",
+  "loginBack": "Back"
 }
