@@ -291,6 +291,7 @@
   "updateVersion": "Version: {ver}+{build}",
   "@updateVersion": { "placeholders": { "ver": { "type": "String" }, "build": { "type": "String" } } },
   "updateDownloadNow": "Jetzt herunterladen",
+  "updateLegacyInstallNotice": "Die alte Version ist noch als separate App installiert. Android zeigte Installieren statt Aktualisieren, weil sich die App-Identität geändert hat, und ihre Daten wurden nicht übernommen. Nach dem Prüfen dieser App kannst du die alte deinstallieren. Zukünftige Updates werden über diese App installiert.",
   "updateChecking": "Es wird nach neuen Versionen gesucht...",
 
   "timerTitle": "Sleep Timer",

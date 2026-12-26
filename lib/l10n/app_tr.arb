@@ -399,6 +399,7 @@
     }
   },
   "updateDownloadNow": "Şimdi indir",
+  "updateLegacyInstallNotice": "Eski sürüm hâlâ ayrı bir uygulama olarak yüklü. Uygulama kimliği değiştiği ve verileri taşınmadığı için Android, Güncelle yerine Yükle gösterdi. Bu uygulamayı kontrol ettikten sonra eskisini kaldırabilirsiniz. Gelecek güncellemeler bu uygulamanın üzerine yüklenecek.",
   "updateChecking": "Güncellemeler denetleniyor…",
   "timerTitle": "Uyku zamanlayıcısı",
   "timerInterludeMessage": "Oynatma şu süre sonra duracak:",

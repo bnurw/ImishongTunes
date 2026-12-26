@@ -117,6 +117,9 @@
     </application>
 
     <queries>
+        <!-- Detect the pre-rebrand app (different application ID) so the
+             update screen can explain why Android showed Install. -->
+        <package android:name="ls.bloomee.musicplayer" />
         <intent>
             <action android:name="android.intent.action.CREATE_DOCUMENT" />
             <data android:mimeType="*/*" />

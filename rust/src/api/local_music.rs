@@ -10,8 +10,9 @@ use std::fs;
 use std::path::Path;
 
 const AUDIO_EXTENSIONS: &[&str] = &[
-    "mp3", "flac", "m4a", "ogg", "opus", "wav", "aac", "aiff", "wv", "ape", "mpc", "oga", "spx",
-    "wma", "webm",
+    "mp3", "flac", "m4a", "m4b", "ogg", "opus", "wav", "aac", "aiff", "aif",
+    "wv", "ape", "mpc", "oga", "spx", "wma", "webm", "amr", "3gp", "mid",
+    "midi", "caf",
 ];
 
 #[frb]
@@ -106,19 +107,42 @@ pub fn scan_audio_files(
     cover_cache_dir: String,
 ) -> Vec<LocalTrackMeta> {
     let mut results = Vec::new();
+    // Canonical dirs already walked: stops symlink cycles and prevents
+    // duplicates when configured folders overlap (Music + Music/Sub).
+    let mut visited_dirs = std::collections::HashSet::new();
+    let mut seen_files = std::collections::HashSet::new();
 
     for dir in &directories {
         let dir_path = Path::new(dir);
         if !dir_path.is_dir() {
             continue;
         }
-        walk_directory(dir_path, &cover_cache_dir, &mut results);
+        walk_directory(
+            dir_path,
+            &cover_cache_dir,
+            &mut results,
+            &mut visited_dirs,
+            &mut seen_files,
+        );
     }
 
     results
 }
 
-fn walk_directory(dir: &Path, cover_cache_dir: &str, results: &mut Vec<LocalTrackMeta>) {
+fn walk_directory(
+    dir: &Path,
+    cover_cache_dir: &str,
+    results: &mut Vec<LocalTrackMeta>,
+    visited_dirs: &mut std::collections::HashSet<std::path::PathBuf>,
+    seen_files: &mut std::collections::HashSet<std::path::PathBuf>,
+) {
+    let canonical = match fs::canonicalize(dir) {
+        Ok(c) => c,
+        Err(_) => return,
+    };
+    if !visited_dirs.insert(canonical) {
+        return;
+    }
     let entries = match fs::read_dir(dir) {
         Ok(e) => e,
         Err(_) => return,
@@ -127,8 +151,13 @@ fn walk_directory(dir: &Path, cover_cache_dir: &str, results: &mut Vec<LocalTrac
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
-            walk_directory(&path, cover_cache_dir, results);
+            walk_directory(&path, cover_cache_dir, results, visited_dirs, seen_files);
         } else if is_audio_file(&path) {
+            if let Ok(canonical_file) = fs::canonicalize(&path) {
+                if !seen_files.insert(canonical_file) {
+                    continue;
+                }
+            }
             let path_str = path.to_string_lossy().to_string();
             match read_audio_metadata(path_str, cover_cache_dir.to_string()) {
                 Ok(meta) => results.push(meta),

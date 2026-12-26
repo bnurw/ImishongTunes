@@ -291,6 +291,7 @@
   "updateVersion": "バージョン: {ver}+{build}",
   "@updateVersion": { "placeholders": { "ver": { "type": "String" }, "build": { "type": "String" } } },
   "updateDownloadNow": "今すぐダウンロード",
+  "updateLegacyInstallNotice": "旧バージョンは別のアプリとしてまだインストールされています。アプリのIDが変わりデータが引き継がれなかったため、Androidでは「更新」ではなく「インストール」と表示されました。このアプリを確認した後、旧バージョンをアンインストールできます。今後の更新はこのアプリに上書きされます。",
   "updateChecking": "最新バージョンの有無を確認中...",
 
   "timerTitle": "おやすみタイマー",

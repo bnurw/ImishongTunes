@@ -823,6 +823,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get updateDownloadNow => '今すぐダウンロード';
+  @override
+  String get updateLegacyInstallNotice => '旧バージョンは別のアプリとしてまだインストールされています。アプリのIDが変わりデータが引き継がれなかったため、Androidでは「更新」ではなく「インストール」と表示されました。このアプリを確認した後、旧バージョンをアンインストールできます。今後の更新はこのアプリに上書きされます。';
 
   @override
   String get updateChecking => '最新バージョンの有無を確認中...';

@@ -1656,6 +1656,12 @@ abstract class AppLocalizations {
   /// **'Download Now'**
   String get updateDownloadNow;
 
+  /// No description provided for @updateLegacyInstallNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The old version is still installed as a separate app. Android showed Install instead of Update because the app identity changed, and its data did not carry over. After checking this app, you can uninstall the old one. Future updates will install over this app.'**
+  String get updateLegacyInstallNotice;
+
   /// No description provided for @updateChecking.
   ///
   /// In en, this message translates to:

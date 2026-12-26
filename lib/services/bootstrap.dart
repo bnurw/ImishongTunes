@@ -12,6 +12,7 @@ import 'package:Bloomee/services/auth_service.dart';
 import 'package:Bloomee/src/rust/frb_generated.dart';
 import 'package:Bloomee/services/db/db_provider.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:photo_manager/photo_manager.dart'; // PermissionState.hasAccess
 
 /// Application bootstrap — run once before [runApp].
 ///
@@ -72,7 +73,14 @@ Future<void> bootstrapApp() async {
         await settingsDao.getSettingBool(SettingKeys.localMusicAutoScan) ??
             true;
     if (autoScan) {
-      unawaited(LocalMusicService.create().scanAndPersist());
+      final service = LocalMusicService.create();
+      // Never scan (and prune) before the user has granted audio access.
+      // Check only — do not pop a permission request at launch; the
+      // Local Music screen owns requesting. Desktop reports authorized.
+      final permissionState = await service.getPermissionState();
+      if (permissionState.hasAccess) {
+        unawaited(service.scanAndPersist());
+      }
     }
   } catch (e) {
     log('Local music auto-scan skipped', error: e, name: 'Bootstrap');

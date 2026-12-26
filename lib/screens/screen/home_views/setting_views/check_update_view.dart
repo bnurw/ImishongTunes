@@ -5,8 +5,6 @@ import 'package:Bloomee/utils/url_launcher.dart';
 import 'package:Bloomee/l10n/app_localizations.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:open_filex/open_filex.dart';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
 
 class CheckUpdateView extends StatefulWidget {
   const CheckUpdateView({super.key});
@@ -17,34 +15,54 @@ class CheckUpdateView extends StatefulWidget {
 
 class _CheckUpdateViewState extends State<CheckUpdateView> {
   double? _downloadProgress;
-  String? _cachedApkPath;
 
-  @override
-  void initState() {
-    super.initState();
-    _checkCachedApk();
+  // Created once: building the future in build() re-ran the update
+  // check (and reset the result) on every download-progress rebuild.
+  late final Future<Map<String, dynamic>> _updates =
+      getAppUpdates(force: true);
+
+  Widget _legacyNotice(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+      child: Text(
+        l10n.updateLegacyInstallNotice,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+                color: Default_Theme.primaryColor2.withValues(alpha: 0.75),
+                fontSize: 13)
+            .merge(Default_Theme.tertiaryTextStyle),
+      ),
+    );
   }
 
-  Future<void> _checkCachedApk() async {
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/imishong-tunes-update.apk');
-    if (await file.exists() && await file.length() > 0 && mounted) {
-      setState(() => _cachedApkPath = file.path);
+  Future<void> _downloadAndInstall(
+    String url, {
+    required String version,
+    required String build,
+  }) async {
+    // Reuse a cached APK only when it provably belongs to this exact
+    // release; a stale/partial file is deleted and downloaded fresh.
+    final cached = await validCachedUpdateApk(
+      url: url,
+      version: version,
+      build: build,
+    );
+    if (cached != null) {
+      await OpenFilex.open(cached);
+      return;
     }
-  }
-
-  Future<void> _downloadAndInstall(String url) async {
+    if (!mounted) return;
     setState(() => _downloadProgress = 0);
     try {
-      final path = await downloadUpdateApk(url, onProgress: (progress) {
-        if (mounted) setState(() => _downloadProgress = progress);
-      });
-      if (mounted) {
-        setState(() {
-          _downloadProgress = null;
-          _cachedApkPath = path;
-        });
-      }
+      final path = await downloadUpdateApk(
+        url,
+        version: version,
+        build: build,
+        onProgress: (progress) {
+          if (mounted) setState(() => _downloadProgress = progress);
+        },
+      );
+      if (mounted) setState(() => _downloadProgress = null);
       await OpenFilex.open(path);
     } catch (_) {
       if (mounted) setState(() => _downloadProgress = null);
@@ -69,7 +87,7 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
       ),
       body: Center(
         child: FutureBuilder(
-          future: getAppUpdates(force: true),
+          future: _updates,
           builder: (context, snapshot) {
             if (snapshot.hasData) {
               if (!snapshot.data?["results"]) {
@@ -113,6 +131,8 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
                         ),
                       ),
                     ),
+                    if (snapshot.data?["legacyAppInstalled"] == true)
+                      _legacyNotice(l10n),
                     const Spacer(),
                     Padding(
                       padding: const EdgeInsets.only(top: 20),
@@ -159,10 +179,15 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
                       child: FilledButton(
                         onPressed: _downloadProgress != null
                             ? null
-                            : _cachedApkPath != null
-                                ? () => OpenFilex.open(_cachedApkPath!)
-                                : () => _downloadAndInstall(
-                                    snapshot.data?["download_url"] ?? ''),
+                            : () => _downloadAndInstall(
+                                  snapshot.data?["download_url"] ?? '',
+                                  version:
+                                      snapshot.data?["newVer"]?.toString() ??
+                                          '',
+                                  build:
+                                      snapshot.data?["newBuild"]?.toString() ??
+                                          '',
+                                ),
                         child: SizedBox(
                           width: 150,
                           child: Row(
@@ -183,6 +208,31 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
                         ),
                       ),
                     ),
+                    if (_downloadProgress != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 32, vertical: 8),
+                        child: Column(
+                          children: [
+                            LinearProgressIndicator(
+                              value: _downloadProgress! > 0
+                                  ? _downloadProgress
+                                  : null,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${(_downloadProgress! * 100).round()}%',
+                              style: TextStyle(
+                                      color: Default_Theme.primaryColor1
+                                          .withValues(alpha: 0.8),
+                                      fontSize: 13)
+                                  .merge(Default_Theme.tertiaryTextStyle),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (snapshot.data?["legacyAppInstalled"] == true)
+                      _legacyNotice(l10n),
                     const Spacer(),
                     Padding(
                       padding: const EdgeInsets.only(top: 20),

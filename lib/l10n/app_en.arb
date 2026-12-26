@@ -294,6 +294,7 @@
   "updateVersion": "Version: {ver}+{build}",
   "@updateVersion": { "placeholders": { "ver": { "type": "String" }, "build": { "type": "String" } } },
   "updateDownloadNow": "Download Now",
+  "updateLegacyInstallNotice": "The old version is still installed as a separate app. Android showed Install instead of Update because the app identity changed, and its data did not carry over. After checking this app, you can uninstall the old one. Future updates will install over this app.",
   "updateChecking": "Checking for updates…",
 
   "timerTitle": "Sleep Timer",

@@ -886,6 +886,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get updateDownloadNow => 'Télécharger maintenant';
+  @override
+  String get updateLegacyInstallNotice => 'L\'ancienne version est toujours installée comme une application séparée. Android a affiché Installer au lieu de Mettre à jour car l\'identité de l\'application a changé et ses données n\'ont pas été transférées. Après avoir vérifié cette application, vous pouvez désinstaller l\'ancienne. Les futures mises à jour s\'installeront par-dessus celle-ci.';
 
   @override
   String get updateChecking => 'Recherche de mises à jour…';

@@ -25,6 +25,22 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ls.bloomee/download_storage")
             .setMethodCallHandler(downloadStorage::handle)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.imishong.tunes/package")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isPackageInstalled" -> {
+                        val pkg = call.argument<String>("package")
+                        val installed = pkg != null && try {
+                            packageManager.getPackageInfo(pkg, 0)
+                            true
+                        } catch (e: Exception) {
+                            false
+                        }
+                        result.success(installed)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ls.bloomee/imports")
         channel!!.setMethodCallHandler { call, result ->
             when (call.method) {

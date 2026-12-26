@@ -105,12 +105,21 @@ class LocalMusicService {
 
   // ── Scanning ────────────────────────────────────────────────────────────────
 
+  static Future<List<Track>>? _scanInFlight;
+
   Future<List<Track>> scanAndPersist() async {
-    return isMobile ? _scanMobile() : _scanDesktop();
+    // Bootstrap auto-scan and a manual rescan must never interleave
+    // add/prune on the same playlist; share the in-flight scan.
+    return _scanInFlight ??= (isMobile ? _scanMobile() : _scanDesktop())
+        .whenComplete(() => _scanInFlight = null);
   }
 
   /// Android: MediaStore enumeration via photo_manager → Lofty metadata.
   Future<List<Track>> _scanMobile() async {
+    // Pruning is only safe with FULL access. A limited grant sees a
+    // partial library; pruning against it would delete unseen tracks.
+    final permissionState = await getPermissionState();
+    final canPrune = permissionState == PermissionState.authorized;
     final albums = await PhotoManager.getAssetPathList(
       type: RequestType.audio,
       onlyAll: true,
@@ -118,15 +127,41 @@ class LocalMusicService {
       // order produces invalid SQL ("ORDER BY LIMIT ...") on those devices.
       filterOption: FilterOptionGroup(orders: const [OrderOption()]),
     );
-    if (albums.isEmpty) return [];
+    final playlistId =
+        await _playlistDao.ensurePlaylist(SettingKeys.localMusicPlaylist);
+    if (albums.isEmpty) {
+      // Authorized + no audio at all: everything was deleted on-device,
+      // so clear the stale cache instead of showing ghost tracks.
+      if (canPrune) await _pruneDeletedTracks(playlistId, const {});
+      return [];
+    }
 
     final album = albums.first;
     final count = await album.assetCountAsync;
-    if (count == 0) return [];
+    if (count == 0) {
+      if (canPrune) await _pruneDeletedTracks(playlistId, const {});
+      return [];
+    }
 
     final coverCacheDir = await _getCoverCacheDir();
-    final playlistId =
-        await _playlistDao.ensurePlaylist(SettingKeys.localMusicPlaylist);
+
+    // Load the download playlist ONCE. A file is Downloaded only when a
+    // download record points at this exact file, or the file name carries
+    // the song id — never by title (same-title local files were hidden,
+    // renamed downloads reappeared as Local duplicates).
+    final downloadPlaylist =
+        await _playlistDao.loadPlaylist(SettingKeys.downloadPlaylist);
+    final downloadedIds = downloadPlaylist.tracks
+        .map((t) => t.id)
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    final downloadedPaths = <String>{};
+    for (final id in downloadedIds) {
+      final record = await _downloadDao.getDownloadRecord(id);
+      if (record != null) {
+        downloadedPaths.add(p.join(record.filePath, record.fileName));
+      }
+    }
 
     final tracks = <Track>[];
     final scannedMediaIds = <String>{};
@@ -145,16 +180,8 @@ class LocalMusicService {
         if (file == null) continue;
 
         final filePath = file.path;
-        // ID is the source of truth: a file whose song ID is in the
-        // download playlist is Downloaded (Offline); a file with no
-        // matching ID is Local — including files in the app download
-        // folder left from older versions.
-        final dl = await _playlistDao
-            .loadPlaylist(SettingKeys.downloadPlaylist);
-        final base = p.basenameWithoutExtension(filePath);
-        final downloaded = dl.tracks.any((t) =>
-            t.id.isNotEmpty &&
-            (t.title == base || filePath.contains(t.id)));
+        final downloaded = downloadedPaths.contains(filePath) ||
+            downloadedIds.any((id) => p.basename(filePath).contains(id));
         if (downloaded) continue;
         final mediaId = buildMobileLocalMediaId(asset.id);
         scannedMediaIds.add(mediaId);
@@ -183,12 +210,36 @@ class LocalMusicService {
           );
           await _playlistDao.addTrackToPlaylist(playlistId, track);
         } catch (e) {
-          log('Skipping $filePath: $e', name: 'LocalMusicService');
+          // Lofty could not parse it, but MediaStore says it is audio:
+          // still detect the song from filename + asset duration instead
+          // of making it invisible (or leaving a ghost entry).
+          log('Metadata fallback for $filePath: $e',
+              name: 'LocalMusicService');
+          final fallback = Track(
+            id: mediaId,
+            title: p.basenameWithoutExtension(filePath),
+            artists: const [],
+            durationMs: asset.duration > 0
+                ? BigInt.from(asset.duration * 1000)
+                : null,
+            thumbnail: const Artwork(url: '', layout: ImageLayout.square),
+            isExplicit: false,
+          );
+          tracks.add(fallback);
+          await _downloadDao.putDownloadRecord(
+            fileName: p.basename(filePath),
+            filePath: p.dirname(filePath),
+            track: fallback,
+            lastDownloaded: file.lastModifiedSync(),
+          );
+          await _playlistDao.addTrackToPlaylist(playlistId, fallback);
         }
       }
     }
 
-    await _pruneDeletedTracks(playlistId, scannedMediaIds);
+    if (canPrune) {
+      await _pruneDeletedTracks(playlistId, scannedMediaIds);
+    }
     await _settingsDao.putSettingStr(
       SettingKeys.localMusicLastScan,
       DateTime.now().toIso8601String(),

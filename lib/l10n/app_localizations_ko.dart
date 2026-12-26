@@ -824,6 +824,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get updateDownloadNow => '지금 다운로드';
+  @override
+  String get updateLegacyInstallNotice => '이전 버전이 별도 앱으로 아직 설치되어 있습니다. 앱 ID가 바뀌어 데이터가 이전되지 않았기 때문에 Android에 업데이트가 아닌 설치로 표시되었습니다. 이 앱을 확인한 뒤 이전 버전을 삭제할 수 있습니다. 앞으로의 업데이트는 이 앱 위에 설치됩니다.';
 
   @override
   String get updateChecking => '업데이트 확인 중...';

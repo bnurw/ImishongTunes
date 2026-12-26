@@ -879,6 +879,8 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get updateDownloadNow => 'अभी डाउनलोड करें';
+  @override
+  String get updateLegacyInstallNotice => 'पुराना वर्शन अभी भी अलग ऐप के रूप में इंस्टॉल है। Android ने Update की जगह Install दिखाया क्योंकि ऐप की पहचान बदल गई और उसका डेटा साथ नहीं आया। इस ऐप को जाँचने के बाद आप पुराने को अनइंस्टॉल कर सकते हैं। आगे के अपडेट इसी ऐप के ऊपर इंस्टॉल होंगे।';
 
   @override
   String get updateChecking => 'नए वर्शन की जाँच की जा रही है!';

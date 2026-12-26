@@ -26,6 +26,11 @@ import 'package:Bloomee/src/rust/api/plugin/commands.dart';
 /// Search uses a switchMap transformer to cancel in-flight requests when a
 /// new search is dispatched.
 class ContentBloc extends Bloc<ContentEvent, ContentState> {
+  /// Plugin that actually produced the current search results (may be a
+  /// fallback, not the active plugin). Pagination must reuse it, because
+  /// pageToken is only meaningful to the provider that issued it.
+  String? _searchResultPluginId;
+
   final PluginService _pluginService;
   final PluginCacheRepository _cache = ServiceLocator.pluginCache;
 
@@ -105,6 +110,8 @@ class ContentBloc extends Bloc<ContentEvent, ContentState> {
       ];
       final router = ProviderRouter(candidates);
       PluginResponse? response;
+      PluginResponse? emptyResponse;
+      String? emptyPluginId;
       Object? lastError;
       // Half-open probe: all in cooldown -> probe primary once.
       final probe = router.probeCandidate();
@@ -125,23 +132,38 @@ class ContentBloc extends Bloc<ContentEvent, ContentState> {
                 ),
               )
               .timeout(timeoutForProvider(i));
-          final isEmptySearch = result.whenOrNull(
-                search: (results) => results.items.isEmpty,
-              ) ??
-              false;
-          if (isEmptySearch && candidate != attemptOrder.last) {
-            // Empty is not an error: next provider, no cooldown counter.
+          final searchResults =
+              result.whenOrNull(search: (results) => results);
+          if (searchResults == null) {
+            // Wrong response type: this provider did not answer the
+            // search. Fall through instead of recording success.
+            router.recordFailure(candidate);
+            lastError = Exception('Unexpected response from $candidate');
+            continue;
+          }
+          if (searchResults.items.isEmpty &&
+              candidate != attemptOrder.last) {
+            // Empty is not an error: try the next provider, but keep this
+            // healthy "nothing found" answer. If later providers fail,
+            // the user sees no-results, not an error screen.
             router.recordEmpty(candidate);
+            emptyResponse ??= result;
+            emptyPluginId ??= candidate;
             continue;
           }
           router.recordSuccess(candidate);
           response = result;
+          _searchResultPluginId = candidate;
           break;
         } catch (e) {
           router.recordFailure(candidate);
           lastError = e;
           continue;
         }
+      }
+      if (response == null && emptyResponse != null) {
+        response = emptyResponse;
+        _searchResultPluginId = emptyPluginId;
       }
       if (response == null) {
         throw lastError ?? Exception('All search providers failed');
@@ -192,7 +214,8 @@ class ContentBloc extends Bloc<ContentEvent, ContentState> {
     LoadMoreSearchContent event,
     Emitter<ContentState> emit,
   ) async {
-    final pluginId = state.activePluginId;
+    // Paginate with the provider that issued the pageToken.
+    final pluginId = _searchResultPluginId ?? state.activePluginId;
     final currentResults = state.searchResults;
     final query = state.searchQuery.trim();
 

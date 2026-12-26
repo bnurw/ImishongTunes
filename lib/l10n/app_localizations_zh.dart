@@ -821,6 +821,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateDownloadNow => '立即下载';
+  @override
+  String get updateLegacyInstallNotice => '旧版本仍作为单独的应用安装。由于应用标识已更改且数据未迁移，Android 显示的是“安装”而不是“更新”。确认此应用无误后，您可以卸载旧版本。未来的更新将覆盖安装到此应用上。';
 
   @override
   String get updateChecking => '正在检查是否有新版本！';

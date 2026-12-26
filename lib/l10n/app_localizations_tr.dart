@@ -864,6 +864,8 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get updateDownloadNow => 'Şimdi indir';
+  @override
+  String get updateLegacyInstallNotice => 'Eski sürüm hâlâ ayrı bir uygulama olarak yüklü. Uygulama kimliği değiştiği ve verileri taşınmadığı için Android, Güncelle yerine Yükle gösterdi. Bu uygulamayı kontrol ettikten sonra eskisini kaldırabilirsiniz. Gelecek güncellemeler bu uygulamanın üzerine yüklenecek.';
 
   @override
   String get updateChecking => 'Güncellemeler denetleniyor…';

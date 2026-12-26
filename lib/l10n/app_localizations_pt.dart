@@ -883,6 +883,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get updateDownloadNow => 'Baixar agora';
+  @override
+  String get updateLegacyInstallNotice => 'A versão antiga ainda está instalada como um app separado. O Android mostrou Instalar em vez de Atualizar porque a identidade do app mudou e os dados não foram transferidos. Depois de verificar este app, você pode desinstalar o antigo. As próximas atualizações serão instaladas sobre este app.';
 
   @override
   String get updateChecking => 'Verificando atualizações…';
