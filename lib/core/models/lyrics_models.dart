@@ -177,7 +177,10 @@ Lyrics pluginLyricsToLyrics(
         : line.content;
     plainBuf.writeln(text);
 
-    hasTiming = true;
+    // Plain lines carry startMs 0; that is not timing. Only a real
+    // timestamp makes synced lyrics (previously every line became
+    // [00:00] and plain lyrics masqueraded as synced).
+    if (line.startMs > 0) hasTiming = true;
     final ms = line.startMs;
     final min = (ms ~/ 60000).toString().padLeft(2, '0');
     final sec = ((ms % 60000) ~/ 1000).toString().padLeft(2, '0');

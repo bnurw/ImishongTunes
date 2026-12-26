@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:developer';
-import 'package:Bloomee/blocs/media_player/bloomee_player_cubit.dart';
 import 'package:Bloomee/blocs/lyrics/lyrics_cubit.dart';
 import 'package:Bloomee/core/constants/setting_keys.dart';
 import 'package:Bloomee/core/di/service_locator.dart';
@@ -56,6 +55,61 @@ String buildLyricsSearchSeedQuery({
   return sanitizeLyricsQueryText(seed);
 }
 
+
+// ── Identity: dedupe + ranking (pure, tested) ──────────────────────────────
+const _versionWords = ['live','remix','acoustic','instrumental','cover','karaoke','demo','remaster','remastered','sped','slowed','nightcore','unplugged','reprise'];
+String _norm(String v)=>v.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u0980-\u09FF ]'),' ').replaceAll(RegExp(r'\s+'),' ').trim();
+Set<String> lyricsVersionTags(String title){final t=_norm(title).split(' ').toSet();return _versionWords.where(t.contains).toSet();}
+String lyricsBaseTitle(String title){var t=_norm(title);for(final w in _versionWords){t=t.replaceAll(RegExp('\\b$w\\b'),' ');}return t.replaceAll(RegExp(r'\s+'),' ').trim();}
+String _primaryArtist(String a)=>_norm(a.split(RegExp(r',|&|/|feat\.?|ft\.?')).first);
+/// Same recording from several plugins collapses to one card (first =
+/// highest-priority plugin wins). Synced vs plain stay separate choices,
+/// a different version (live/remix/...) is never merged into the studio
+/// one, and a clearly different duration stays separate.
+List<({String pluginId, plugin_models.LyricsMatch match})> dedupeLyricsMatches(
+    List<({String pluginId, plugin_models.LyricsMatch match})> input) {
+  final seen = <String>{};
+  final out = <({String pluginId, plugin_models.LyricsMatch match})>[];
+  for (final r in input) {
+    final m = r.match;
+    if (m.title.trim().isEmpty || m.artist.trim().isEmpty) continue;
+    final dur = m.durationMs == null ? '?' : '${(m.durationMs!.toInt() / 3000).round()}';
+    final key = '${lyricsBaseTitle(m.title)}|${_primaryArtist(m.artist)}|'
+        '${(lyricsVersionTags(m.title).toList()..sort()).join(',')}|'
+        '${m.syncType.name}|$dur';
+    final exact = '${r.pluginId}|${m.id}';
+    if (seen.contains(exact) || seen.contains(key)) continue;
+    seen.addAll([exact, key]);
+    out.add(r);
+  }
+  return out;
+}
+/// Exact title+artist first, synced above plain, and a version the user
+/// did not ask for (live/remix when the query has none) is demoted, never
+/// hidden -- manual choice stays, labelled by its version badge.
+List<({String pluginId, plugin_models.LyricsMatch match})> rankLyricsMatches(
+    List<({String pluginId, plugin_models.LyricsMatch match})> input, String query) {
+  final q = _norm(query);
+  final qTags = lyricsVersionTags(query);
+  double score(plugin_models.LyricsMatch m) {
+    var v = 0.0;
+    if (q.contains(lyricsBaseTitle(m.title)) && lyricsBaseTitle(m.title).isNotEmpty) v += 4;
+    if (q.contains(_primaryArtist(m.artist)) && _primaryArtist(m.artist).isNotEmpty) v += 3;
+    if (m.syncType != plugin_models.LyricsSyncType.none) v += 2;
+    final extra = lyricsVersionTags(m.title).difference(qTags);
+    v -= extra.length * 2.5;
+    return v;
+  }
+  final out = [...input];
+  out.sort((a, b) => score(b.match).compareTo(score(a.match)));
+  return out;
+}
+String formatLyricsDuration(BigInt? ms) {
+  if (ms == null) return '';
+  final sec = (ms ~/ BigInt.from(1000)).toInt();
+  return '${sec ~/ 60}:${(sec % 60).toString().padLeft(2, '0')}';
+}
+
 class LyricsSearchDelegate extends SearchDelegate {
   final String mediaID;
   final String searchFieldLabelText;
@@ -65,6 +119,8 @@ class LyricsSearchDelegate extends SearchDelegate {
   final PluginService _pluginService = ServiceLocator.pluginService;
   final SettingsDAO _settingsDao = SettingsDAO(DBProvider.db);
   int _searchEpoch = 0;
+  String? _cachedQuery;
+  Future<List<({String pluginId, plugin_models.LyricsMatch match})>>? _cachedFuture;
 
   LyricsSearchDelegate({
     required this.mediaID,
@@ -105,23 +161,31 @@ class LyricsSearchDelegate extends SearchDelegate {
     final pluginIds = await _getLyricsPluginIds();
     if (pluginIds.isEmpty) return [];
 
-    final results = <({String pluginId, plugin_models.LyricsMatch match})>[];
-    for (final pluginId in pluginIds) {
+    // Plugins in parallel, each bounded: one hanging plugin must not
+    // block every result (previously sequential, no timeout).
+    final perPlugin = await Future.wait(pluginIds.map((pluginId) async {
       try {
-        final response = await _pluginService.execute(
-          pluginId: pluginId,
-          request: PluginRequest.lyricsProvider(
-              LyricsProviderCommand.search(query: sanitizedQuery)),
-        );
+        final response = await _pluginService
+            .execute(
+              pluginId: pluginId,
+              request: PluginRequest.lyricsProvider(
+                  LyricsProviderCommand.search(query: sanitizedQuery)),
+            )
+            .timeout(const Duration(seconds: 10));
         if (response is PluginResponse_LyricsSearchResults) {
-          results.addAll(
-              response.field0.map((m) => (pluginId: pluginId, match: m)));
+          return response.field0
+              .map((m) => (pluginId: pluginId, match: m))
+              .toList();
         }
       } catch (e) {
         log('Lyrics search failed for $pluginId: $e', name: 'LyricsSearch');
       }
-    }
-    return results;
+      return <({String pluginId, plugin_models.LyricsMatch match})>[];
+    }));
+    final merged = [for (final list in perPlugin) ...list];
+    return rankLyricsMatches(dedupeLyricsMatches(merged), sanitizedQuery)
+        .take(30)
+        .toList();
   }
 
   Future<List<({String pluginId, plugin_models.LyricsMatch match})>>
@@ -207,7 +271,9 @@ class LyricsSearchDelegate extends SearchDelegate {
 
     return FutureBuilder<
         List<({String pluginId, plugin_models.LyricsMatch match})>>(
-      future: _debouncedSearch(query),
+      future: _cachedQuery == query && _cachedFuture != null
+          ? _cachedFuture
+          : (_cachedFuture = _debouncedSearch(_cachedQuery = query)),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
@@ -283,11 +349,9 @@ class _LyricsResultCard extends StatefulWidget {
 class _LyricsResultCardState extends State<_LyricsResultCard> {
   bool _isApplying = false;
 
-  String _targetMediaId() {
-    final current =
-        context.read<BloomeePlayerCubit>().bloomeePlayer.currentTrackInfo.id;
-    return current.isNotEmpty ? current : widget.mediaID;
-  }
+  // Identity lock: lyrics apply to the track this search was opened
+  // for, never to whatever happens to be playing at tap time.
+  String _targetMediaId() => widget.mediaID;
 
   Future<void> _applyDirectly() async {
     final l10n = AppLocalizations.of(context)!;
@@ -302,26 +366,31 @@ class _LyricsResultCardState extends State<_LyricsResultCard> {
         ),
       );
 
-      if (response is PluginResponse_LyricsById && mounted) {
-        final targetMediaId = _targetMediaId();
-        final fetchedLyrics = pluginLyricsToLyrics(
-          response.field0,
-          artist: widget.match.artist,
-          title: widget.match.title,
-          album: widget.match.album,
-          durationMs: widget.match.durationMs,
-          mediaID: targetMediaId,
-        );
-
-        context.read<LyricsCubit>().setLyricsToDB(fetchedLyrics, targetMediaId);
-        SnackbarService.showMessage(l10n.lyricsSearchApplied);
-        widget.searchDelegate.close(context, null);
+      if (response is! PluginResponse_LyricsById) {
+        throw StateError('unexpected lyrics response');
       }
+      final targetMediaId = _targetMediaId();
+      final fetchedLyrics = pluginLyricsToLyrics(
+        response.field0,
+        artist: widget.match.artist,
+        title: widget.match.title,
+        album: widget.match.album,
+        durationMs: widget.match.durationMs,
+        mediaID: targetMediaId,
+      );
+      if (fetchedLyrics.lyricsPlain.trim().isEmpty &&
+          (fetchedLyrics.lyricsSynced ?? '').trim().isEmpty) {
+        throw StateError('empty lyrics');
+      }
+      if (!mounted) return;
+      await context.read<LyricsCubit>().setLyricsToDB(fetchedLyrics, targetMediaId);
+      if (!mounted) return;
+      SnackbarService.showMessage(l10n.lyricsSearchApplied);
+      widget.searchDelegate.close(context, null);
     } catch (e) {
-      if (mounted) {
-        setState(() => _isApplying = false);
-        SnackbarService.showMessage(l10n.lyricsSearchFetchFailed);
-      }
+      if (mounted) SnackbarService.showMessage(l10n.lyricsSearchFetchFailed);
+    } finally {
+      if (mounted) setState(() => _isApplying = false);
     }
   }
 
@@ -453,7 +522,17 @@ class _LyricsResultCardState extends State<_LyricsResultCard> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          widget.match.artist,
+                          [
+                            widget.match.artist,
+                            if ((widget.match.album ?? '').trim().isNotEmpty)
+                              widget.match.album!.trim(),
+                            if (formatLyricsDuration(widget.match.durationMs)
+                                .isNotEmpty)
+                              formatLyricsDuration(widget.match.durationMs),
+                            ...lyricsVersionTags(widget.match.title)
+                                .map((t) => t.toUpperCase()),
+                            if (!hasSynced) 'PLAIN',
+                          ].join('  •  '),
                           style: TextStyle(
                             color: Default_Theme.primaryColor2
                                 .withValues(alpha: 0.7),
@@ -537,14 +616,7 @@ class _LyricsPreviewModalState extends State<_LyricsPreviewModal> {
   Lyrics? _fetchedLyrics;
   bool _isLoading = true;
 
-  String _targetMediaId() {
-    final current = widget.parentContext
-        .read<BloomeePlayerCubit>()
-        .bloomeePlayer
-        .currentTrackInfo
-        .id;
-    return current.isNotEmpty ? current : widget.mediaID;
-  }
+  String _targetMediaId() => widget.mediaID;
 
   @override
   void initState() {
@@ -559,7 +631,11 @@ class _LyricsPreviewModalState extends State<_LyricsPreviewModal> {
         request: PluginRequest.lyricsProvider(
             LyricsProviderCommand.getLyricsById(id: widget.match.id)),
       );
-      if (response is PluginResponse_LyricsById && mounted) {
+      if (response is! PluginResponse_LyricsById) {
+        if (mounted) setState(() => _isLoading = false);
+        return;
+      }
+      if (mounted) {
         final targetMediaId = _targetMediaId();
         setState(() {
           _fetchedLyrics = pluginLyricsToLyrics(
@@ -710,11 +786,12 @@ class _LyricsPreviewModalState extends State<_LyricsPreviewModal> {
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: () {
+                  onTap: () async {
                     final targetMediaId = _targetMediaId();
-                    widget.parentContext
+                    await widget.parentContext
                         .read<LyricsCubit>()
                         .setLyricsToDB(_fetchedLyrics!, targetMediaId);
+                    if (!context.mounted) return;
                     SnackbarService.showMessage(l10n.lyricsSearchApplied);
                     Navigator.pop(context);
                     widget.searchDelegate.close(widget.parentContext, null);
