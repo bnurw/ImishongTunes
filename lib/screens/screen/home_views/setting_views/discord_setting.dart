@@ -466,7 +466,7 @@ class _ReconnectButtonState extends State<_ReconnectButton>
           onTap: widget.busy ? null : _tap,
           borderRadius: BorderRadius.circular(12),
           highlightColor: Default_Theme.primaryColor2.withValues(alpha: 0.05),
-          splashColor: Default_Theme.accentColor2.withValues(alpha: 0.12),
+          splashColor: Colors.white.withValues(alpha: 0.12),
           child: SizedBox(
             width: 40,
             height: 40,
@@ -649,7 +649,7 @@ class _PreviewArt extends StatelessWidget {
               width: 24,
               height: 24,
               decoration: BoxDecoration(
-                color: Default_Theme.accentColor2,
+                color: Colors.white,
                 shape: BoxShape.circle,
                 border: Border.all(color: Default_Theme.themeColor, width: 3),
               ),

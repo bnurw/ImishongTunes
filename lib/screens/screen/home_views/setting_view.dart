@@ -58,7 +58,7 @@ class SettingsView extends StatelessWidget {
                     subtitle:
                         AppLocalizations.of(context)!.settingsPluginsSubtitle,
                     icon: MingCute.plugin_2_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     isHighlightIcon:
                         true, // Gives the accent color a bit more pop
                     onTap: () =>
@@ -69,7 +69,7 @@ class SettingsView extends StatelessWidget {
                     subtitle: AppLocalizations.of(context)!
                         .settingsPluginDefaultsSubtitle,
                     icon: MingCute.settings_6_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () =>
                         _navigate(context, const PluginDefaultsSettings()),
                   ),
@@ -78,7 +78,7 @@ class SettingsView extends StatelessWidget {
                     subtitle: AppLocalizations.of(context)!
                         .settingsNotificationsSubtitle,
                     icon: MingCute.notification_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () => _navigate(context, const UpdatesSettings()),
                   ),
                 ],
@@ -92,7 +92,7 @@ class SettingsView extends StatelessWidget {
                     subtitle:
                         AppLocalizations.of(context)!.settingsPlayerSubtitle,
                     icon: MingCute.airpods_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () => _navigate(context, const PlayerSettings()),
                   ),
                   _SettingsTile(
@@ -100,7 +100,7 @@ class SettingsView extends StatelessWidget {
                     subtitle:
                         AppLocalizations.of(context)!.settingsDownloadsSubtitle,
                     icon: MingCute.folder_download_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () => _navigate(context, const DownloadSettings()),
                   ),
                   _SettingsTile(
@@ -108,7 +108,7 @@ class SettingsView extends StatelessWidget {
                     subtitle: AppLocalizations.of(context)!
                         .settingsLocalTracksSubtitle,
                     icon: MingCute.music_2_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () => _navigate(context, const LocalMusicSettings()),
                   ),
                 ],
@@ -122,7 +122,7 @@ class SettingsView extends StatelessWidget {
                     subtitle: AppLocalizations.of(context)!
                         .settingsUIElementsSubtitle,
                     icon: MingCute.display_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () => _navigate(context, const AppUISettings()),
                   ),
                   _SettingsTile(
@@ -131,7 +131,7 @@ class SettingsView extends StatelessWidget {
                     subtitle: AppLocalizations.of(context)!
                         .settingsLanguageCountrySubtitle,
                     icon: MingCute.globe_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () => _navigate(context, const CountrySettings()),
                   ),
                   _SettingsTile(
@@ -139,7 +139,7 @@ class SettingsView extends StatelessWidget {
                     subtitle:
                         AppLocalizations.of(context)!.settingsStorageSubtitle,
                     icon: MingCute.coin_2_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () => _navigate(context, const BackupSettings()),
                   ),
                   _SettingsTile(
@@ -147,7 +147,7 @@ class SettingsView extends StatelessWidget {
                     subtitle:
                         AppLocalizations.of(context)!.settingsLastFMSubtitle,
                     icon: FontAwesome.lastfm_brand,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () => _navigate(context, const LastDotFM()),
                   ),
                   if (DesktopWindow.isCustomFrame)
@@ -156,7 +156,7 @@ class SettingsView extends StatelessWidget {
                       subtitle:
                           AppLocalizations.of(context)!.settingsWindowSubtitle,
                       icon: MingCute.computer_fill,
-                      iconColor: Default_Theme.accentColor2,
+                      iconColor: Colors.white,
                       onTap: () => _navigate(context, const WindowSettings()),
                     ),
                   if (DiscordService.isSupported)
@@ -165,7 +165,7 @@ class SettingsView extends StatelessWidget {
                       subtitle:
                           AppLocalizations.of(context)!.settingsDiscordSubtitle,
                       icon: MingCute.discord_fill,
-                      iconColor: Default_Theme.accentColor2,
+                      iconColor: Colors.white,
                       onTap: () => _navigate(context, const DiscordSettings()),
                     ),
                 ],
@@ -178,7 +178,7 @@ class SettingsView extends StatelessWidget {
                     title: 'Sign in with Google',
                     subtitle: 'Sync your taste and library',
                     icon: MingCute.user_4_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () => _navigate(context, const LoginScreen()),
                   ),
                   _SettingsTile(
@@ -186,7 +186,7 @@ class SettingsView extends StatelessWidget {
                     subtitle:
                         AppLocalizations.of(context)!.settingsAboutSubtitle,
                     icon: MingCute.github_fill,
-                    iconColor: Default_Theme.accentColor2,
+                    iconColor: Colors.white,
                     onTap: () => _navigate(context, const About()),
                   ),
                 ],
@@ -221,11 +221,11 @@ class _SettingsSection extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 24),
       decoration: BoxDecoration(
         // Solid, subtle surface color with NO border. Looks much cleaner.
-        color: Default_Theme.primaryColor1.withValues(alpha: 0.02),
-        borderRadius: BorderRadius.circular(20),
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         child: Material(
           color: Colors
               .transparent, // Required to let the InkWell splash render correctly inside
@@ -248,7 +248,7 @@ class _SettingsSection extends StatelessWidget {
           Divider(
             height: 1,
             color: Default_Theme.primaryColor1
-                .withValues(alpha: 0.04), // Very faint line
+                .withValues(alpha: 0.07), // Flat divider, no card
             indent: 66, // Aligns perfectly with the text start
             endIndent: 16,
           ),
@@ -293,19 +293,14 @@ class _SettingsTile extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: isHighlightIcon
-                    ? iconColor.withValues(alpha: 0.12)
-                    : Default_Theme.primaryColor1.withValues(
-                        alpha:
-                            0.06), // Muted background for non-highlight icons
+                // Flat white-on-dark tile: white icon, faint white wash.
+                color: Colors.white.withValues(alpha: isHighlightIcon ? 0.14 : 0.08),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 icon,
                 size: 20,
-                color: isHighlightIcon
-                    ? iconColor
-                    : iconColor.withValues(alpha: 0.85),
+color: Colors.white,
               ),
             ),
             const SizedBox(width: 14),
@@ -346,7 +341,7 @@ class _SettingsTile extends StatelessWidget {
             // Dimmed right chevron hint
             Icon(
               Icons.chevron_right_rounded,
-              color: Default_Theme.primaryColor2.withValues(alpha: 0.3),
+              color: Colors.white.withValues(alpha: 0.5),
               size: 22,
             ),
           ],

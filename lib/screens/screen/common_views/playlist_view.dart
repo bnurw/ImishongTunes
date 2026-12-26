@@ -318,7 +318,8 @@ class _OnlPlaylistViewState extends State<OnlPlaylistView> {
                     padding: const EdgeInsets.only(top: 80, bottom: 120),
                     child: Center(
                       child: Text(
-                        friendlyError(state.error),
+                        friendlyError(
+                            state.error, AppLocalizations.of(context)),
                         style: TextStyle(
                                 color: Default_Theme.primaryColor1
                                     .withValues(alpha: 0.5))

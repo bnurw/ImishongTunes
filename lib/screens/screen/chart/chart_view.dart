@@ -383,7 +383,8 @@ class _ChartScreenBodyState extends State<_ChartScreenBody> {
             if (state.chartDetailStatus == ChartStatus.error) {
               return Center(
                 child: SignBoardWidget(
-                  message: friendlyError(state.error),
+                  message: friendlyError(
+                      state.error, AppLocalizations.of(context)),
                   icon: MingCute.warning_line,
                 ),
               );

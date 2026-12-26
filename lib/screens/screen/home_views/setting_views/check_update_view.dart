@@ -80,7 +80,7 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
                     Text(
                       l10n.updateUpToDate,
                       style: const TextStyle(
-                              color: Default_Theme.accentColor2, fontSize: 20)
+                              color: Colors.white, fontSize: 20)
                           .merge(Default_Theme.secondoryTextStyleMedium),
                     ),
                     Padding(
@@ -137,7 +137,7 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
                     Text(
                       l10n.updateNewVersionAvailable,
                       style: const TextStyle(
-                              color: Default_Theme.accentColor2, fontSize: 20)
+                              color: Colors.white, fontSize: 20)
                           .merge(Default_Theme.tertiaryTextStyle),
                       textAlign: TextAlign.center,
                     ),
@@ -210,7 +210,7 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
                         height: 50,
                         width: 50,
                         child: CircularProgressIndicator(
-                          color: Default_Theme.accentColor2,
+                          color: Colors.white,
                         )),
                   ),
                   LayoutBuilder(
@@ -219,7 +219,7 @@ class _CheckUpdateViewState extends State<CheckUpdateView> {
                         width: constraints.maxWidth * 0.6,
                         child: Text(l10n.updateChecking,
                             style: const TextStyle(
-                                    color: Default_Theme.accentColor2,
+                                    color: Colors.white,
                                     fontSize: 20)
                                 .merge(Default_Theme.tertiaryTextStyle),
                             textAlign: TextAlign.center),

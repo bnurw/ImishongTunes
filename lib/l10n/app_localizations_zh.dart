@@ -313,6 +313,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get emptyNoInternet => '无网络连接！';
 
   @override
+  String get errorNoInternetTryAgain =>
+      'No internet connection. Please try again.';
+
+  @override
+  String get errorTimeoutTryAgain =>
+      'This is taking too long. Please try again.';
+
+  @override
+  String get errorGenericTryAgain =>
+      'Something went wrong. Please try again.';
+
+  @override
   String get emptyNoContentPlugin => '未加载内容插件。请在插件管理器中加载一个内容解析器。';
 
   @override

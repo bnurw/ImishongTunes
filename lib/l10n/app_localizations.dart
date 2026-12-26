@@ -702,6 +702,24 @@ abstract class AppLocalizations {
   /// **'No Internet Connection!'**
   String get emptyNoInternet;
 
+  /// No description provided for @errorNoInternetTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Please try again.'**
+  String get errorNoInternetTryAgain;
+
+  /// No description provided for @errorTimeoutTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'This is taking too long. Please try again.'**
+  String get errorTimeoutTryAgain;
+
+  /// No description provided for @errorGenericTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errorGenericTryAgain;
+
   /// No description provided for @emptyNoContentPlugin.
   ///
   /// In en, this message translates to:

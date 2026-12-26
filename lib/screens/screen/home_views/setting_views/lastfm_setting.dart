@@ -406,7 +406,7 @@ class _ScrobbleStatusCardState extends State<_ScrobbleStatusCard> {
                   children: [
                     _TextAction(
                       label: l10n.lastfmSyncNow,
-                      color: Default_Theme.accentColor2,
+                      color: Colors.white,
                       onTap: cubit.syncNow,
                     ),
                     _TextAction(
@@ -468,7 +468,7 @@ class _AuthButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = destructive ? Colors.red : Default_Theme.accentColor2;
+    final activeColor = destructive ? Colors.red : Colors.white;
 
     return ElevatedButton(
       onPressed: enabled ? onPressed : null,

@@ -441,7 +441,7 @@ class _ResolverPriorityListState extends State<_ResolverPriorityList> {
               animation: animation,
               builder: (context, child) {
                 return Material(
-                  color: Default_Theme.accentColor2.withValues(alpha: 0.08),
+                  color: Colors.white.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
                   elevation: 4,
                   child: child,
@@ -499,14 +499,14 @@ class _PriorityTile extends StatelessWidget {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: Default_Theme.accentColor2.withValues(alpha: 0.12),
+              color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
             ),
             alignment: Alignment.center,
             child: Text(
               '$rank',
               style: const TextStyle(
-                color: Default_Theme.accentColor2,
+                color: Colors.white,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),

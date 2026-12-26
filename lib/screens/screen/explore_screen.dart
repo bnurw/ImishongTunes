@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:Bloomee/blocs/internet_connectivity/cubit/connectivity_cubit.dart';
@@ -5,6 +6,9 @@ import 'package:Bloomee/blocs/lastdotfm/lastdotfm_cubit.dart';
 import 'package:Bloomee/blocs/notification/notification_cubit.dart';
 import 'package:Bloomee/blocs/settings_cubit/cubit/settings_cubit.dart';
 import 'package:Bloomee/core/di/service_locator.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
+import 'package:Bloomee/core/feed/feed_snapshot.dart';
+import 'package:Bloomee/core/feed/plugin_source_adapter.dart';
 import 'package:Bloomee/core/models/exported.dart';
 import 'package:Bloomee/core/theme/app_theme.dart';
 import 'package:Bloomee/l10n/app_localizations.dart';
@@ -14,6 +18,7 @@ import 'package:Bloomee/plugins/blocs/content/content_state.dart';
 import 'package:Bloomee/plugins/blocs/plugin/plugin_bloc.dart';
 import 'package:Bloomee/plugins/blocs/plugin/plugin_state.dart';
 import 'package:Bloomee/screens/screen/home/chart_carousel.dart';
+import 'package:Bloomee/screens/screen/home/feed_sections.dart';
 import 'package:Bloomee/screens/screen/home/home_layout.dart';
 import 'package:Bloomee/screens/screen/home/media_shelf.dart';
 import 'package:Bloomee/screens/screen/home/track_shelf.dart';
@@ -29,8 +34,14 @@ import 'package:Bloomee/core/friendly_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:icons_plus/icons_plus.dart';
 
-/// Home: news card, chart carousel, recently played, Last.fm picks, then
-/// the home sections of the chosen content plugin.
+/// Home: news card, chart carousel, Last.fm picks, then the published
+/// feed-engine snapshot sections (single songs first, then horizontal
+/// shelves in composed order) built from the chosen content plugin's
+/// home sections. Until a snapshot publishes, the plugin's own home
+/// sections render as the fallback, with the existing empty / loading
+/// / error states; a failed or offline refresh keeps the last
+/// published snapshot on screen (the engine guarantees it, this
+/// screen only ever renders the published snapshot).
 ///
 /// Everything is a sliver, so only what is on screen is built and only the
 /// artwork on screen is loaded.
@@ -51,14 +62,144 @@ class _ExploreScreenState extends State<ExploreScreen> {
   late final ContentBloc _home =
       ContentBloc(pluginService: ServiceLocator.pluginService);
 
+  /// Feed engine + the last published Home snapshot it handed us.
+  /// The UI renders only this published snapshot, never a building
+  /// candidate, so a failed/offline refresh keeps the last good
+  /// feed exactly as it was.
+  final FeedEngine _feed = FeedEngine.instance;
+  FeedSnapshot? _snapshot;
+
+  /// Original plugin tracks by id, for playback/artwork behind the
+  /// snapshot's candidates. Merged across refreshes so a kept
+  /// snapshot stays playable when a later refresh fails or the
+  /// plugin's sections churn; reset when the home plugin changes,
+  /// because track ids are only unique within one plugin.
+  Map<String, Track> _tracksById = const {};
+  String? _feedPluginId;
+
+  /// One init future, so concurrent triggers share a single
+  /// FeedEngine.init instead of racing its profile/snapshot load.
+  Future<void>? _feedReady;
+
+  /// A pull-to-refresh asked for a manual feed refresh; the fresh
+  /// plugin sections it also reloads should publish as manual when
+  /// they land, not as a background session refresh.
+  bool _pendingManualFeedRefresh = false;
+
+  /// Last home plugin id seen, to tell a real plugin switch (clear
+  /// the old plugin's snapshot) from the initial settings-ready
+  /// transition (keep a restored offline snapshot).
+  String? _lastHomePluginId;
+  bool _settingsReadySeen = false;
+
   /// Last.fm picks, fetched once and kept until the setting changes.
   Future<List<Track>>? _lastFm;
 
   @override
   void initState() {
     super.initState();
+    final settings = context.read<SettingsCubit>().state;
+    _lastHomePluginId = settings.homePluginId;
+    _settingsReadySeen = settings.settingsReady;
     _loadHomeSections();
     _loadLastFm();
+    unawaited(_initFeed());
+  }
+
+  /// Engine init restores the last published snapshot from disk, so
+  /// an offline cold start shows the last good feed instead of a
+  /// blank Home. Sections that already loaded before init finished
+  /// are fed through immediately after.
+  Future<void> _initFeed() async {
+    try {
+      await (_feedReady ??= _feed.init());
+    } catch (e) {
+      // Engine init failure must not take Home down: the plugin
+      // shelves fallback below still renders.
+      log('Feed engine init failed: $e', name: 'ExploreScreen');
+      return;
+    }
+    if (!mounted) return;
+    final restored = _feed.homeSnapshot;
+    if (restored != null && !identical(restored, _snapshot)) {
+      setState(() => _snapshot = restored);
+    }
+    unawaited(
+        _refreshFeedFromState(_home.state, FeedRefreshTrigger.session));
+  }
+
+  /// New plugin home sections arrived: adapt them into candidate
+  /// sources and let the engine rank/compose/publish. A manual
+  /// pull-to-refresh pending on fresh sections publishes as manual;
+  /// everything else is a session refresh, which joins an in-flight
+  /// refresh instead of fighting it and never moves the scroll
+  /// offset when it publishes.
+  void _onHomeSections(ContentState state) {
+    final trigger = _pendingManualFeedRefresh
+        ? FeedRefreshTrigger.manual
+        : FeedRefreshTrigger.session;
+    _pendingManualFeedRefresh = false;
+    unawaited(_refreshFeedFromState(state, trigger));
+  }
+
+  Future<void> _refreshFeedFromState(
+    ContentState state,
+    FeedRefreshTrigger trigger,
+  ) async {
+    final sections = state.homeSections;
+    if (sections == null || sections.isEmpty) return;
+    final pluginId = state.activePluginId ?? '';
+    final adapted = adaptPluginHomeSections(sections, pluginId: pluginId);
+    if (!adapted.hasCandidates) {
+      // No usable tracks in these sections: keep whatever snapshot
+      // (or fallback) is already showing, never publish emptiness.
+      return;
+    }
+    if (_feedPluginId != pluginId) {
+      _feedPluginId = pluginId;
+      _tracksById = adapted.tracksById;
+    } else {
+      _tracksById = {..._tracksById, ...adapted.tracksById};
+    }
+    // A restored snapshot may have been waiting for its original
+    // tracks; rebuild so its rows become tappable even before the
+    // new snapshot publishes.
+    if (mounted && _snapshot != null) setState(() {});
+    try {
+      await (_feedReady ??= _feed.init());
+      final outcome = await _feed.refreshFeed(
+        adapted.sources,
+        trigger: trigger,
+      );
+      if (!mounted) return;
+      // Home plugin switched while this refresh was in flight: its
+      // snapshot describes the old plugin, do not resurrect it.
+      if (_feedPluginId != pluginId) return;
+      final published = outcome.snapshot;
+      if (published != null && !identical(published, _snapshot)) {
+        // Non-manual publish: scroll offset is left exactly where
+        // the user put it (no jump, no animate). Only the manual
+        // pull-to-refresh in _refresh returns to the top.
+        setState(() => _snapshot = published);
+      }
+      // Failed / invalid / superseded refresh: outcome.snapshot is
+      // the kept last snapshot, already on screen. Nothing to do,
+      // and playback is never touched by a refresh.
+    } catch (e) {
+      log('Feed refresh failed, keeping last snapshot: $e',
+          name: 'ExploreScreen');
+    }
+  }
+
+  /// The user switched the home plugin: the old plugin's snapshot
+  /// and track map no longer describe this Home. Clear both and let
+  /// the new plugin's sections publish a fresh snapshot, with the
+  /// plugin shelves / skeleton as the honest interim state.
+  void _clearFeedForPluginSwitch() {
+    _pendingManualFeedRefresh = false;
+    _feedPluginId = null;
+    _tracksById = const {};
+    if (_snapshot != null) setState(() => _snapshot = null);
   }
 
   @override
@@ -126,6 +267,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Future<void> _refresh() async {
+    // Manual feed refresh: publish fresh from the sections already
+    // held right away (superseding any in-flight background
+    // refresh), and mark the reloaded plugin sections below to
+    // publish as manual too when they land. If the reload fails,
+    // the engine keeps the last snapshot on screen.
+    _pendingManualFeedRefresh = true;
+    unawaited(
+        _refreshFeedFromState(_home.state, FeedRefreshTrigger.manual));
     final resolvers = context.read<PluginBloc>().state.loadedContentResolvers;
     if (resolvers.isNotEmpty) {
       _home.add(GetHomeSections(
@@ -152,7 +301,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
           listenWhen: (a, b) =>
               a.homePluginId != b.homePluginId ||
               (!a.settingsReady && b.settingsReady),
-          listener: (context, _) {
+          listener: (context, settings) {
+            // Only a switch after settings were already loaded
+            // clears the feed; the initial settings-ready load
+            // must not wipe a restored offline snapshot.
+            if (_settingsReadySeen &&
+                _lastHomePluginId != settings.homePluginId) {
+              _clearFeedForPluginSwitch();
+            }
+            _settingsReadySeen = settings.settingsReady;
+            _lastHomePluginId = settings.homePluginId;
             _home.add(const ClearHomeSections());
             _loadHomeSections();
             _loadLastFm();
@@ -178,6 +336,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
             _loadHomeSections();
             _loadLastFm();
           },
+        ),
+        // Plugin home sections are the feed engine's candidate
+        // source: every fresh set (first load, cache then network,
+        // load-more, manual reload) is adapted and published
+        // through the snapshot coordinator.
+        BlocListener<ContentBloc, ContentState>(
+          bloc: _home,
+          listenWhen: (a, b) =>
+              !identical(a.homeSections, b.homeSections) &&
+              b.homeSections != null &&
+              b.homeSections!.isNotEmpty,
+          listener: (context, state) => _onHomeSections(state),
         ),
       ],
       child: Scaffold(
@@ -205,7 +375,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     SliverToBoxAdapter(
                       child: _LastFmShelf(future: _lastFm, metrics: m),
                     ),
-                    _HomeSections(bloc: _home, metrics: m),
+                    _HomeSections(
+                      bloc: _home,
+                      metrics: m,
+                      snapshot: _snapshot,
+                      tracksById: _tracksById,
+                    ),
                     const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
                   ],
                 ),
@@ -249,11 +424,21 @@ class _LastFmShelf extends StatelessWidget {
   }
 }
 
-/// The content plugin's home sections, built lazily as they scroll in.
+/// Home sections below chart/news/Last.fm: the published feed
+/// snapshot when one exists, otherwise the content plugin's own
+/// home sections (fallback), otherwise the existing empty /
+/// loading / error states. Built lazily as they scroll in.
 class _HomeSections extends StatelessWidget {
   final ContentBloc bloc;
   final HomeMetrics metrics;
-  const _HomeSections({required this.bloc, required this.metrics});
+  final FeedSnapshot? snapshot;
+  final Map<String, Track> tracksById;
+  const _HomeSections({
+    required this.bloc,
+    required this.metrics,
+    required this.snapshot,
+    required this.tracksById,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -262,6 +447,39 @@ class _HomeSections extends StatelessWidget {
       bloc: bloc,
       builder: (context, state) {
         final plugins = context.read<PluginBloc>().state;
+        final published = snapshot;
+        if (published != null && published.sections.isNotEmpty) {
+          // Snapshot sections lead (single songs, then horizontal
+          // shelves in composed order). Plugin sections holding no
+          // tracks at all (albums / artists / playlists / news)
+          // cannot be candidates, so they keep their existing
+          // shelves below instead of vanishing; track-bearing
+          // plugin sections are represented by the snapshot and
+          // are not duplicated.
+          final pluginId = state.activePluginId ?? '';
+          final nonTrackSections = (state.homeSections ?? const <Section>[])
+              .where((s) => !s.items.any((i) => i is MediaItem_Track))
+              .toList();
+          return SliverMainAxisGroup(
+            slivers: [
+              HomeFeedSnapshotSections(
+                snapshot: published,
+                tracksById: tracksById,
+                metrics: metrics,
+              ),
+              if (nonTrackSections.isNotEmpty)
+                SliverList.builder(
+                  itemCount: nonTrackSections.length,
+                  itemBuilder: (context, i) => Padding(
+                    padding: _sectionSpacing,
+                    child: _shelf(nonTrackSections[i], pluginId, state),
+                  ),
+                ),
+            ],
+          );
+        }
+        // No snapshot yet: existing plugin shelves / empty /
+        // loading / error states below, unchanged.
         // Feed order: single-song (vlist) sections first, then playlist/
         // artist shelves interleaved — Instagram-style stream.
         final rawSections = state.homeSections ?? const <Section>[];
@@ -334,7 +552,7 @@ class _HomeSections extends StatelessWidget {
         }
         if (state.homeSectionsStatus == DetailStatus.error) {
           return _message(
-              friendlyError(state.error), MingCute.sweats_line);
+              friendlyError(state.error, l10n), MingCute.sweats_line);
         }
         if (state.homeSectionsStatus == DetailStatus.loading) {
           return BlocBuilder<ConnectivityCubit, ConnectivityState>(

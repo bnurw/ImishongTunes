@@ -327,6 +327,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get emptyNoInternet => 'İnternet bağlantısı yok';
 
   @override
+  String get errorNoInternetTryAgain =>
+      'No internet connection. Please try again.';
+
+  @override
+  String get errorTimeoutTryAgain =>
+      'This is taking too long. Please try again.';
+
+  @override
+  String get errorGenericTryAgain =>
+      'Something went wrong. Please try again.';
+
+  @override
   String get emptyNoContentPlugin =>
       'Etkin içerik çözümleyici yok. Eklenti yöneticisinden birini etkinleştirin.';
 

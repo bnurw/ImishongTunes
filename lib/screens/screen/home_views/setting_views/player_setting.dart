@@ -234,7 +234,7 @@ class _CrossfadeSliderState extends State<_CrossfadeSlider> {
                         '${_localValue.toInt()}s',
                         key: ValueKey(_localValue.toInt()),
                         style: const TextStyle(
-                          color: Default_Theme.accentColor2,
+                          color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ).merge(Default_Theme.secondoryTextStyleMedium),
@@ -248,11 +248,11 @@ class _CrossfadeSliderState extends State<_CrossfadeSlider> {
               trackHeight: 4,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
-              activeTrackColor: Default_Theme.accentColor2,
+              activeTrackColor: Colors.white,
               inactiveTrackColor:
                   Default_Theme.primaryColor2.withValues(alpha: 0.1),
-              thumbColor: Default_Theme.accentColor2,
-              overlayColor: Default_Theme.accentColor2.withValues(alpha: 0.15),
+              thumbColor: Colors.white,
+              overlayColor: Colors.white.withValues(alpha: 0.15),
               tickMarkShape:
                   const RoundSliderTickMarkShape(tickMarkRadius: 2.5),
               activeTickMarkColor:
@@ -279,7 +279,7 @@ class _CrossfadeSliderState extends State<_CrossfadeSlider> {
                   v == 0 ? offLabel : '${v}s',
                   style: TextStyle(
                     color: active
-                        ? Default_Theme.accentColor2
+                        ? Colors.white
                         : Default_Theme.primaryColor2.withValues(alpha: 0.3),
                     fontSize: 11,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,

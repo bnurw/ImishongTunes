@@ -333,7 +333,7 @@ class _AlbumViewState extends State<AlbumView> {
                   hasScrollBody: false,
                   child: Center(
                     child: Text(
-                      friendlyError(state.error),
+                      friendlyError(state.error, l10n),
                       style: TextStyle(
                               color: Default_Theme.primaryColor1
                                   .withValues(alpha: 0.5))

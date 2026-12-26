@@ -13,7 +13,7 @@ class SettingSectionHeader extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         style: Default_Theme.secondoryTextStyleMedium.copyWith(
-          color: Default_Theme.primaryColor2.withValues(alpha: 0.5),
+          color: Colors.white.withValues(alpha: 0.9),
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.5,
@@ -31,8 +31,8 @@ class SettingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Default_Theme.primaryColor2.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(20),
+        color: Colors.white.withValues(alpha: 0.015),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: Default_Theme.primaryColor2.withValues(alpha: 0.05),
           width: 1,
@@ -69,7 +69,7 @@ class SettingIconBox extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: Default_Theme.primaryColor2.withValues(alpha: 0.05),
+        color: Colors.white.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: Default_Theme.primaryColor2.withValues(alpha: 0.05),
@@ -79,7 +79,7 @@ class SettingIconBox extends StatelessWidget {
         child: Icon(
           icon,
           size: 20,
-          color: color ?? Default_Theme.primaryColor2.withValues(alpha: 0.7),
+          color: color ?? Colors.white,
         ),
       ),
     );
@@ -240,17 +240,17 @@ class SettingNavTile extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Default_Theme.accentColor2.withValues(alpha: 0.15),
+                    color: Colors.white.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: Default_Theme.accentColor2.withValues(alpha: 0.5),
+                      color: Colors.white.withValues(alpha: 0.5),
                       width: 1,
                     ),
                   ),
                   child: Text(
                     badge!,
                     style: Default_Theme.secondoryTextStyle.copyWith(
-                      color: Default_Theme.accentColor2,
+                      color: Colors.white,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -307,7 +307,7 @@ class SettingRadioTile<T> extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: isSelected
-                        ? Default_Theme.accentColor2
+                        ? Colors.white
                         : Default_Theme.primaryColor2.withValues(alpha: 0.3),
                     width: 2,
                   ),
@@ -319,7 +319,7 @@ class SettingRadioTile<T> extends StatelessWidget {
                           height: 10,
                           decoration: const BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Default_Theme.accentColor2,
+                            color: Colors.white,
                           ),
                         ),
                       )
@@ -383,20 +383,20 @@ class SettingQualityChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        splashColor: Default_Theme.accentColor2.withValues(alpha: 0.1),
-        highlightColor: Default_Theme.accentColor2.withValues(alpha: 0.05),
+        splashColor: Colors.white.withValues(alpha: 0.1),
+        highlightColor: Colors.white.withValues(alpha: 0.05),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeInOut,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             color: isSelected
-                ? Default_Theme.accentColor2.withValues(alpha: 0.15)
+                ? Colors.white.withValues(alpha: 0.15)
                 : Default_Theme.primaryColor2.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected
-                  ? Default_Theme.accentColor2.withValues(alpha: 0.5)
+                  ? Colors.white.withValues(alpha: 0.5)
                   : Default_Theme.primaryColor2.withValues(alpha: 0.05),
               width: 1.5,
             ),
@@ -405,7 +405,7 @@ class SettingQualityChip extends StatelessWidget {
             label,
             style: Default_Theme.secondoryTextStyleMedium.copyWith(
               color: isSelected
-                  ? Default_Theme.accentColor2
+                  ? Colors.white
                   : Default_Theme.primaryColor2.withValues(alpha: 0.7),
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -628,7 +628,7 @@ class SettingTextFieldTile extends StatelessWidget {
                 color: Default_Theme.primaryColor2.withValues(alpha: 0.2)),
           ),
           focusedBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: Default_Theme.accentColor2),
+            borderSide: BorderSide(color: Colors.white),
           ),
         ),
       ),
@@ -739,10 +739,10 @@ class SettingDropdownTile<T> extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
-                  color: Default_Theme.accentColor2.withValues(alpha: 0.10),
+                  color: Colors.white.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: Default_Theme.accentColor2.withValues(alpha: 0.25),
+                    color: Colors.white.withValues(alpha: 0.25),
                     width: 1,
                   ),
                 ),
@@ -752,7 +752,7 @@ class SettingDropdownTile<T> extends StatelessWidget {
                     Text(
                       _selectedLabel(),
                       style: Default_Theme.secondoryTextStyleMedium.copyWith(
-                        color: Default_Theme.accentColor2,
+                        color: Colors.white,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.1,
@@ -761,7 +761,7 @@ class SettingDropdownTile<T> extends StatelessWidget {
                     const SizedBox(width: 4),
                     Icon(
                       Icons.unfold_more_rounded,
-                      color: Default_Theme.accentColor2.withValues(alpha: 0.7),
+                      color: Colors.white.withValues(alpha: 0.7),
                       size: 16,
                     ),
                   ],
@@ -878,20 +878,20 @@ class _DropdownOption<T> extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        highlightColor: Default_Theme.accentColor2.withValues(alpha: 0.06),
-        splashColor: Default_Theme.accentColor2.withValues(alpha: 0.08),
+        highlightColor: Colors.white.withValues(alpha: 0.06),
+        splashColor: Colors.white.withValues(alpha: 0.08),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeInOut,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: isSelected
-                ? Default_Theme.accentColor2.withValues(alpha: 0.10)
+                ? Colors.white.withValues(alpha: 0.10)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isSelected
-                  ? Default_Theme.accentColor2.withValues(alpha: 0.30)
+                  ? Colors.white.withValues(alpha: 0.30)
                   : Default_Theme.primaryColor2.withValues(alpha: 0.04),
               width: 1,
             ),
@@ -904,7 +904,7 @@ class _DropdownOption<T> extends StatelessWidget {
                   height: 36,
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? Default_Theme.accentColor2.withValues(alpha: 0.12)
+                        ? Colors.white.withValues(alpha: 0.12)
                         : Default_Theme.primaryColor2.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -913,7 +913,7 @@ class _DropdownOption<T> extends StatelessWidget {
                       item.icon,
                       size: 18,
                       color: isSelected
-                          ? Default_Theme.accentColor2
+                          ? Colors.white
                           : Default_Theme.primaryColor2.withValues(alpha: 0.5),
                     ),
                   ),
@@ -961,11 +961,11 @@ class _DropdownOption<T> extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isSelected
-                      ? Default_Theme.accentColor2
+                      ? Colors.white
                       : Colors.transparent,
                   border: Border.all(
                     color: isSelected
-                        ? Default_Theme.accentColor2
+                        ? Colors.white
                         : Default_Theme.primaryColor2.withValues(alpha: 0.20),
                     width: 2,
                   ),
@@ -975,7 +975,7 @@ class _DropdownOption<T> extends StatelessWidget {
                         child: Icon(
                           Icons.check_rounded,
                           size: 14,
-                          color: Colors.white,
+                          color: Colors.black,
                         ),
                       )
                     : null,

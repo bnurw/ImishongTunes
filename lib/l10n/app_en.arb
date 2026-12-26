@@ -109,6 +109,9 @@
   "dialogAddingToDownloadQueue": "Adding to download queue",
 
   "emptyNoInternet": "No Internet Connection!",
+  "errorNoInternetTryAgain": "No internet connection. Please try again.",
+  "errorTimeoutTryAgain": "This is taking too long. Please try again.",
+  "errorGenericTryAgain": "Something went wrong. Please try again.",
   "emptyNoContentPlugin": "No content plugin loaded. Load a Content Resolver in Plugin Manager.",
   "emptyRefreshingSource": "Refreshing Discover source... The previous source is no longer available.",
   "emptyNoTracks": "No tracks available",

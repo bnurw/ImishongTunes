@@ -170,7 +170,7 @@ class _CloseOptionTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: radius,
               color: selected
-                  ? Default_Theme.accentColor2.withValues(alpha: 0.06)
+                  ? Colors.white.withValues(alpha: 0.06)
                   : Colors.transparent,
             ),
             child: Row(
@@ -178,7 +178,7 @@ class _CloseOptionTile extends StatelessWidget {
                 SettingIconBox(
                   icon: icon,
                   color: selected
-                      ? Default_Theme.accentColor2
+                      ? Colors.white
                       : Default_Theme.primaryColor2.withValues(alpha: 0.6),
                 ),
                 const SizedBox(width: 14),
@@ -234,10 +234,10 @@ class _RadioMark extends StatelessWidget {
       height: 22,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: selected ? Default_Theme.accentColor2 : Colors.transparent,
+        color: selected ? Colors.white : Colors.transparent,
         border: Border.all(
           color: selected
-              ? Default_Theme.accentColor2
+              ? Colors.white
               : Default_Theme.primaryColor2.withValues(alpha: 0.28),
           width: 2,
         ),

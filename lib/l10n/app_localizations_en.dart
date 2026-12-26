@@ -329,6 +329,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyNoInternet => 'No Internet Connection!';
 
   @override
+  String get errorNoInternetTryAgain =>
+      'No internet connection. Please try again.';
+
+  @override
+  String get errorTimeoutTryAgain =>
+      'This is taking too long. Please try again.';
+
+  @override
+  String get errorGenericTryAgain =>
+      'Something went wrong. Please try again.';
+
+  @override
   String get emptyNoContentPlugin =>
       'No content plugin loaded. Load a Content Resolver in Plugin Manager.';
 

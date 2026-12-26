@@ -314,6 +314,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get emptyNoInternet => '인터넷 연결 없음';
 
   @override
+  String get errorNoInternetTryAgain =>
+      'No internet connection. Please try again.';
+
+  @override
+  String get errorTimeoutTryAgain =>
+      'This is taking too long. Please try again.';
+
+  @override
+  String get errorGenericTryAgain =>
+      'Something went wrong. Please try again.';
+
+  @override
   String get emptyNoContentPlugin => '로드된 콘텐츠 플러그인이 없습니다. 설정에서 추가해 주세요.';
 
   @override
