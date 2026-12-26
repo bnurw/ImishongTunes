@@ -118,7 +118,9 @@ void main() {
         home: NotificationView(),
       ),
     ));
-    await tester.pump();
+    // Settle fully: the tab-open announcement fetch has completed,
+    // so anything it might wrongly mark read would show up here.
+    await tester.pumpAndSettle();
     // Mail list, and opening the tab cleared nothing — the red dot
     // stays until every entry has actually been opened.
     expect(find.text('First news'), findsOneWidget);
@@ -130,8 +132,22 @@ void main() {
     // headed sections (heading, then text under it).
     await tester.tap(find.text('Server news'));
     await tester.pumpAndSettle();
-    expect(find.text('Notification updated'), findsOneWidget);
-    expect(find.text('Server body text.'), findsOneWidget);
+    // Scoped to the detail list: the same text is also the row
+    // snippet in the inbox underneath.
+    expect(
+        find.descendant(
+            of: find.byType(ListView).last,
+            matching: find.text('Notification updated')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(ListView).last,
+            matching: find.text('Server body text.')),
+        findsOneWidget);
+    // The read mark is persisted through the cubit's settings store,
+    // not only held in memory.
+    expect(settings.strings[SettingKeys.seenServerAnnouncements],
+        contains('srv1'));
     expect(c.state.newIds, isNot(contains(serverKey)));
     expect(c.state.newIds, containsAll(['one', 'two']));
     expect(c.state.hasUnread, isTrue);
@@ -141,7 +157,10 @@ void main() {
     await tester.tap(find.text('First news'));
     await tester.pumpAndSettle();
     // Full detail inside the app; only 'one' is read now.
-    expect(find.text('Body one'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(ListView).last, matching: find.text('Body one')),
+        findsOneWidget);
     expect(c.state.newIds, isNot(contains('one')));
     expect(c.state.newIds, contains('two'));
     expect(c.state.hasUnread, isTrue);
@@ -153,6 +172,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.state.newIds, isEmpty);
     expect(c.state.hasUnread, isFalse);
+    await c.close();
   });
 
   testWidgets('update entry: unread until opened, markUpdateSeen '
@@ -168,6 +188,7 @@ void main() {
     expect(c.state.newIds, isNot(contains(NotificationState.updateKey)));
     expect(c.state.newIds, containsAll(['one', 'two', 'server:srv1']));
     expect(c.state.hasUnread, isTrue);
+    await c.close();
   });
 
   group('parseAnnouncementSections', () {

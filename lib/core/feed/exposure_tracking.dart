@@ -523,44 +523,82 @@ class ExposureHistoryStore {
         await tmp.delete().catchError((_) => tmp);
         return;
       }
-      if (await file.exists()) await file.copy('${file.path}.bak');
+      // Only a previous GOOD file becomes .bak. Copying blindly
+      // would overwrite the last good backup with the corrupt main
+      // file during corrupt-reset recovery (load() -> save()).
+      if (await _isValidHistoryFile(file)) {
+        await file.copy('${file.path}.bak');
+      }
       await tmp.rename(file.path);
     } catch (_) {}
   }
 
+  Future<bool> _isValidHistoryFile(File f) async {
+    try {
+      if (!await f.exists()) return false;
+      final decoded = jsonDecode(await f.readAsString());
+      return decoded is Map<String, dynamic> &&
+          ExposureHistory().tryApplyJson(decoded);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<ExposureHistory> load() async {
     final history = ExposureHistory();
+    if (!await file.exists()) return history;
+    final String raw;
     try {
-      if (!await file.exists()) return history;
-      final decoded = jsonDecode(await file.readAsString());
-      if (decoded is Map<String, dynamic> &&
-          history.tryApplyJson(decoded)) {
-        return history;
-      }
-      // Corrupt: quarantine a copy (never delete), try .bak, else
-      // reset -- feed continues with neutral fatigue either way.
-      final stamp = DateTime.now().millisecondsSinceEpoch;
-      await file.copy('${file.path}.corrupt-$stamp').catchError((_) => file);
-      final bak = File('${file.path}.bak');
-      if (await bak.exists()) {
-        try {
-          final bakDecoded = jsonDecode(await bak.readAsString());
-          if (bakDecoded is Map<String, dynamic> &&
-              history.tryApplyJson(bakDecoded)) {
-            history.lastRecoveryNote =
-                'exposure history corrupt, quarantined, .bak restored';
-            return history;
-          }
-        } catch (_) {}
-      }
-      history.events.clear();
-      history.lastRecoveryNote = 'exposure history corrupt, quarantined+reset';
-      await save(history);
+      raw = await file.readAsString();
     } catch (_) {
-      // Unreadable for any other reason: neutral fatigue, no crash.
-      history.events.clear();
+      // Genuinely unreadable (I/O): neutral fatigue, no crash.
+      // Nothing was read, so there is nothing to quarantine.
       history.lastRecoveryNote = 'exposure history unreadable, reset';
+      return history;
     }
+    // Unparseable JSON is CORRUPT, not unreadable: it must go
+    // through quarantine + .bak restore below. (Previously
+    // jsonDecode threw into the outer catch, so a '{broken' file
+    // was reported 'unreadable, reset', never quarantined, and a
+    // good .bak was never restored.)
+    Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } catch (_) {
+      decoded = null;
+    }
+    if (decoded is Map<String, dynamic> &&
+        history.tryApplyJson(decoded)) {
+      return history;
+    }
+    // Corrupt: quarantine a copy (never delete), try .bak, else
+    // reset -- feed continues with neutral fatigue either way.
+    history.events.clear();
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    var quarantined = true;
+    try {
+      await file.copy('${file.path}.corrupt-$stamp');
+    } catch (_) {
+      quarantined = false;
+    }
+    final quarantineNote =
+        quarantined ? 'quarantined' : 'quarantine failed';
+    final bak = File('${file.path}.bak');
+    if (await bak.exists()) {
+      try {
+        final bakDecoded = jsonDecode(await bak.readAsString());
+        if (bakDecoded is Map<String, dynamic> &&
+            history.tryApplyJson(bakDecoded)) {
+          history.lastRecoveryNote =
+              'exposure history corrupt, $quarantineNote, .bak restored';
+          return history;
+        }
+      } catch (_) {}
+    }
+    history.events.clear();
+    history.lastRecoveryNote =
+        'exposure history corrupt, $quarantineNote+reset';
+    await save(history);
     return history;
   }
 }

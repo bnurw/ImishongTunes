@@ -314,15 +314,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errorNoInternetTryAgain =>
-      'No internet connection. Please try again.';
+      '无网络连接，请重试。';
 
   @override
   String get errorTimeoutTryAgain =>
-      'This is taking too long. Please try again.';
+      '等待时间太长，请重试。';
 
   @override
   String get errorGenericTryAgain =>
-      'Something went wrong. Please try again.';
+      '出了点问题，请重试。';
 
   @override
   String get emptyNoContentPlugin => '未加载内容插件。请在插件管理器中加载一个内容解析器。';
@@ -1019,7 +1019,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get smartReplaceBestMatch => '最佳匹配';
 
   @override
-  String get smartReplaceDifferentVersion => 'Different version';
+  String get smartReplaceDifferentVersion => '不同版本';
 
   @override
   String get smartReplaceSearchFailed => '搜索失败';
@@ -2301,10 +2301,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feedDismiss => '忽略';
 
   @override
-  String get feedDeleted => 'Deleted';
+  String get feedDeleted => '已删除';
 
   @override
-  String get feedUndo => 'Undo';
+  String get feedUndo => '撤销';
 
   @override
   String get feedNew => '新';

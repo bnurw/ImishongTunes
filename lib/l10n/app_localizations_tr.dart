@@ -328,15 +328,15 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get errorNoInternetTryAgain =>
-      'No internet connection. Please try again.';
+      'İnternet bağlantısı yok. Lütfen tekrar dene.';
 
   @override
   String get errorTimeoutTryAgain =>
-      'This is taking too long. Please try again.';
+      'Bu çok uzun sürüyor. Lütfen tekrar dene.';
 
   @override
   String get errorGenericTryAgain =>
-      'Something went wrong. Please try again.';
+      'Bir şeyler ters gitti. Lütfen tekrar dene.';
 
   @override
   String get emptyNoContentPlugin =>
@@ -1064,7 +1064,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get smartReplaceBestMatch => 'En yakın eşleşme';
 
   @override
-  String get smartReplaceDifferentVersion => 'Different version';
+  String get smartReplaceDifferentVersion => 'Farklı sürüm';
 
   @override
   String get smartReplaceSearchFailed => 'Arama başarısız';
@@ -2402,10 +2402,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get feedDismiss => 'Kapat';
 
   @override
-  String get feedDeleted => 'Deleted';
+  String get feedDeleted => 'Silindi';
 
   @override
-  String get feedUndo => 'Undo';
+  String get feedUndo => 'Geri al';
 
   @override
   String get feedNew => 'Yeni';

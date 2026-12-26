@@ -195,24 +195,33 @@ PlayOrigin classifyPlayOrigin(String? source) {
       .where((t) => t.isNotEmpty)
       .toSet();
   if (tokens.isEmpty) return PlayOrigin.unknown;
+  // System-action tokens first: 'autoplay'/'radio' record that the
+  // system, not the listener, started this track, whatever surface
+  // or playlist it continued from (same precedence as
+  // [resolvePlayOrigin]).
+  const programmed = {'autoplay', 'radio'};
+  if (tokens.any(programmed.contains)) return PlayOrigin.programmed;
+  // Surface / shelf-reason markers next: they say where a track was
+  // shown, not who started it, so they must win over any action
+  // token embedded in the shelf name. Without this, the reason
+  // codes 'because_artist' and 'discovery_new_artist' classified
+  // ACTIVE via the bare 'artist' token below -- a feed shelf was
+  // being read as the listener visiting an artist page.
+  const surfaces = {
+    'feed', 'section', 'home', 'discovery', 'explore', 'chart',
+    'trending', 'mix', 'because', 'weekly', 'daily', 'personalized',
+    'radar',
+  };
+  if (tokens.any(surfaces.contains)) return PlayOrigin.unknown;
   const active = {
     'search', 'library', 'liked', 'favorite', 'favourite', 'favorites',
     'artist', 'download', 'downloads', 'local', 'history',
   };
   // A bare "playlist" is the user's own playlist in visit history;
-  // a plugin/editorial playlist arrives as a feed section instead.
-  if (tokens.contains('playlist') &&
-      !tokens.contains('feed') &&
-      !tokens.contains('section')) {
-    return PlayOrigin.active;
-  }
+  // a plugin/editorial playlist arrives as a feed section instead
+  // (already returned unknown above).
+  if (tokens.contains('playlist')) return PlayOrigin.active;
   if (tokens.any(active.contains)) return PlayOrigin.active;
-  // Only system-action tokens: 'autoplay'/'radio' record that the
-  // system, not the listener, started this track. Feed/home/
-  // section/trending/discovery/mix/... are surfaces, not actions,
-  // and fall through to unknown (see doc above).
-  const programmed = {'autoplay', 'radio'};
-  if (tokens.any(programmed.contains)) return PlayOrigin.programmed;
   return PlayOrigin.unknown;
 }
 
@@ -292,8 +301,15 @@ ArtistSegment artistSegmentForWeightedActivePlays(
 }
 
 /// Recency weight of one active play at [at], relative to [now]:
-/// 1.0 today, halving every [halfLifeDays], 0 outside the trailing
-/// [windowDays] window or in the future. A non-positive/non-finite
+/// 1.0 for the whole first day, then halving every [halfLifeDays]
+/// of whole days of age, 0 outside the trailing [windowDays]
+/// window or in the future. Age is floored to whole days on
+/// purpose: the segment bands are count thresholds (moderate
+/// starts at exactly 3), so sub-day decay pushed a listener with
+/// exactly 3 active plays today below moderate minutes after the
+/// third play (3 x 0.5^(minutes/14d) < 3). Decay still fades a
+/// weeks-old burst (16 plays 29 days ago weigh ~3.8); it just does
+/// not erode today's count. A non-positive/non-finite
 /// half-life falls back to the default rather than dividing by it
 /// (config validation should already have rejected such a value;
 /// this keeps direct callers safe too).
@@ -311,7 +327,7 @@ double segmentRecencyWeight({
   final halfLife = (halfLifeDays.isFinite && halfLifeDays > 0)
       ? halfLifeDays
       : segmentRecencyHalfLifeDays;
-  return math.pow(0.5, ageDays / halfLife).toDouble();
+  return math.pow(0.5, ageDays.floorToDouble() / halfLife).toDouble();
 }
 
 /// Recency-weighted active-play count for one artist: sum of

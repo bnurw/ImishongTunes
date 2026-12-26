@@ -231,19 +231,46 @@ void main() {
         post: (uri, headers, body) async {
           seen.add(uri.path);
           expect(headers['apikey'], 'publishable-test');
+          expect(headers['Authorization'], 'Bearer token-test');
           if (uri.path.endsWith('tunes_set_country')) {
-            final payload = jsonDecode(body) as Map;
-            expect(payload['p_country_code'], 'BD');
-            expect(payload['p_source'], 'user_selected');
-            return http.Response('{}', 200);
+            // Server contract (server.sql): tunes_set_country(
+            // p_country text, p_source text) with source in
+            // ('user_selection', 'device_locale', 'ip_hint').
+            expect(jsonDecode(body), {
+              'p_country': 'BD',
+              'p_source': 'user_selection',
+            });
+            // RPC returns the server-determined sector name.
+            return http.Response(jsonEncode('bangladesh'), 200);
           }
+          // Server contract: tunes_country_sector_for_me() takes
+          // no arguments and returns one table row (JSON list)
+          // with guidance under the priority jsonb.
+          expect(uri.path, '/rest/v1/rpc/tunes_country_sector_for_me');
+          expect(jsonDecode(body), isEmpty);
           return http.Response(
-              jsonEncode({
-                'sector_country': 'BD',
-                'language_weights': {'bn': 1},
-                'genre_weights': {'folk': 0.8},
-                'trending_source': {'country_code': 'BD'},
-              }),
+              jsonEncode([
+                {
+                  'selected_country': 'BD',
+                  'source': 'user_selection',
+                  'sector': 'bangladesh',
+                  'config_version': 3,
+                  'priority': {
+                    'schema': 1,
+                    'languages': [
+                      {'code': 'bn', 'weight': 1},
+                    ],
+                    'genre_weights': {'folk': 0.8},
+                    'regional_trending': {
+                      'source': 'tunes_trending',
+                      'scope': 'country',
+                      'weight': 0.35,
+                    },
+                  },
+                  'is_global_fallback': false,
+                  'updated_at': '2026-12-26T00:00:00Z',
+                },
+              ]),
               200);
         },
       );
@@ -251,12 +278,17 @@ void main() {
           'BD', CountrySelectionSource.userSelected));
       expect(seen, [
         '/rest/v1/rpc/tunes_set_country',
-        '/rest/v1/rpc/tunes_country_sector',
+        '/rest/v1/rpc/tunes_country_sector_for_me',
       ]);
       expect(result.pendingUpload, isFalse);
       expect(result.sector?.sectorCountry, 'BD');
+      expect(result.sector?.languageWeights, {'bn': 1.0});
+      expect(result.sector?.genreWeights, {'folk': 0.8});
+      expect(result.sector?.version, 3);
       expect(CountrySyncService.cachedSector?.sectorCountry, 'BD');
-      expect(store.map['countrySectorCache'], isNotNull);
+      final cached = jsonDecode(store.map['countrySectorCache']!) as Map;
+      expect(cached['sector_country'], 'BD');
+      expect(cached['language_weights'], {'bn': 1.0});
     });
 
     test('fail: offline signed-in queues with backoff, fail-open',

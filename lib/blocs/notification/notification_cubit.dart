@@ -83,8 +83,8 @@ class NotificationCubit extends Cubit<NotificationState> {
         _memory = _memory.copyWith(firstRun: _now());
         await _save();
       }
-      _seenAnnouncements = await loadSeenAnnouncementIds();
-      _hiddenAnnouncements = await loadHiddenAnnouncementIds();
+      _seenAnnouncements = await loadSeenAnnouncementIds(settings: _settings);
+      _hiddenAnnouncements = await loadHiddenAnnouncementIds(settings: _settings);
       final onHome = await _settings.getSettingBool(SettingKeys.feedOnHome);
       _all = await _feed.cached();
       _publish(state.copyWith(
@@ -194,7 +194,7 @@ class NotificationCubit extends Cubit<NotificationState> {
     if (_seenAnnouncements.contains(item.id)) return;
     _seenAnnouncements = {..._seenAnnouncements, item.id};
     _publish(state);
-    await saveSeenAnnouncementIds(_seenAnnouncements);
+    await saveSeenAnnouncementIds(_seenAnnouncements, settings: _settings);
   }
 
   /// Legacy bulk mark, kept for API compatibility. The inbox must
@@ -210,7 +210,7 @@ class NotificationCubit extends Cubit<NotificationState> {
     };
     _publish(state);
     await _save();
-    await saveSeenAnnouncementIds(_seenAnnouncements);
+    await saveSeenAnnouncementIds(_seenAnnouncements, settings: _settings);
   }
 
   /// Swipes a server announcement away on this device; hidden
@@ -221,14 +221,14 @@ class NotificationCubit extends Cubit<NotificationState> {
     await _ready;
     _hiddenAnnouncements = {..._hiddenAnnouncements, item.id};
     _publish(state);
-    await saveHiddenAnnouncementIds(_hiddenAnnouncements);
+    await saveHiddenAnnouncementIds(_hiddenAnnouncements, settings: _settings);
   }
 
   Future<void> restoreAnnouncement(ServerAnnouncement item) async {
     await _ready;
     _hiddenAnnouncements = {..._hiddenAnnouncements}..remove(item.id);
     _publish(state);
-    await saveHiddenAnnouncementIds(_hiddenAnnouncements);
+    await saveHiddenAnnouncementIds(_hiddenAnnouncements, settings: _settings);
   }
 
   /// Removes an entry from the inbox for good.

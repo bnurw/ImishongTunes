@@ -1161,5 +1161,20 @@
   "settingsNotificationsSubtitle": "Alertas de atualização, novidades e anúncios",
   "feedSection": "Novidades e anúncios",
   "feedOnHome": "Mostrar no Início",
-  "feedOnHomeSubtitle": "Um pequeno cartão para novidades e novos apps. Avisos importantes sempre aparecem."
+  "feedOnHomeSubtitle": "Um pequeno cartão para novidades e novos apps. Avisos importantes sempre aparecem.",
+  "errorGenericTryAgain": "Algo deu errado. Tente novamente.",
+  "errorNoInternetTryAgain": "Sem conexão com a internet. Tente novamente.",
+  "errorTimeoutTryAgain": "Isso está demorando demais. Tente novamente.",
+  "feedAiPersonaLabel": "Artista de IA",
+  "feedDeleted": "Excluído",
+  "feedUndo": "Desfazer",
+  "feedWhyBecauseArtist": "Porque você tocou {artist}",
+  "feedWhyDiscovery": "Algo novo perto do seu gosto",
+  "feedWhyOnRepeat": "Você sempre volta para estas",
+  "feedWhyPersonalized": "Escolhido para o seu gosto",
+  "feedWhyRecentlyPlayed": "Das suas escutas recentes",
+  "feedWhyReleaseRadar": "Novidade de um artista que você ama",
+  "feedWhyTrending": "Em alta agora",
+  "feedWhyWeeklyDiscovery": "Seleções novas para esta semana",
+  "smartReplaceDifferentVersion": "Versão diferente"
 }

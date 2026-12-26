@@ -818,5 +818,20 @@
   "settingsNotificationsSubtitle": "更新提醒、动态和公告",
   "feedSection": "动态与公告",
   "feedOnHome": "在首页显示",
-  "feedOnHomeSubtitle": "用小卡片显示动态和新应用。重要通知始终显示。"
+  "feedOnHomeSubtitle": "用小卡片显示动态和新应用。重要通知始终显示。",
+  "errorGenericTryAgain": "出了点问题，请重试。",
+  "errorNoInternetTryAgain": "无网络连接，请重试。",
+  "errorTimeoutTryAgain": "等待时间太长，请重试。",
+  "feedAiPersonaLabel": "AI 艺人",
+  "feedDeleted": "已删除",
+  "feedUndo": "撤销",
+  "feedWhyBecauseArtist": "因为你播放了 {artist}",
+  "feedWhyDiscovery": "与你的品味相近的新发现",
+  "feedWhyOnRepeat": "你总会反复听这些",
+  "feedWhyPersonalized": "根据你的品味精选",
+  "feedWhyRecentlyPlayed": "来自你最近的播放",
+  "feedWhyReleaseRadar": "你喜欢的艺人的新作",
+  "feedWhyTrending": "正在热门",
+  "feedWhyWeeklyDiscovery": "本周新鲜精选",
+  "smartReplaceDifferentVersion": "不同版本"
 }

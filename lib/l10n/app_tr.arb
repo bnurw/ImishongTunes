@@ -1161,5 +1161,20 @@
   "settingsNotificationsSubtitle": "Güncelleme uyarıları, haberler ve duyurular",
   "feedSection": "Haberler ve duyurular",
   "feedOnHome": "Ana sayfada göster",
-  "feedOnHomeSubtitle": "Haberler ve yeni uygulamalar için küçük bir kart. Önemli bildirimler her zaman görünür."
+  "feedOnHomeSubtitle": "Haberler ve yeni uygulamalar için küçük bir kart. Önemli bildirimler her zaman görünür.",
+  "errorGenericTryAgain": "Bir şeyler ters gitti. Lütfen tekrar dene.",
+  "errorNoInternetTryAgain": "İnternet bağlantısı yok. Lütfen tekrar dene.",
+  "errorTimeoutTryAgain": "Bu çok uzun sürüyor. Lütfen tekrar dene.",
+  "feedAiPersonaLabel": "Yapay zekâ sanatçısı",
+  "feedDeleted": "Silindi",
+  "feedUndo": "Geri al",
+  "feedWhyBecauseArtist": "{artist} çaldığın için",
+  "feedWhyDiscovery": "Zevkine yakın yeni bir şey",
+  "feedWhyOnRepeat": "Bunlara sürekli geri dönüyorsun",
+  "feedWhyPersonalized": "Zevkine göre seçildi",
+  "feedWhyRecentlyPlayed": "Son dinlediklerinden",
+  "feedWhyReleaseRadar": "Sevdiğin bir sanatçıdan yeni",
+  "feedWhyTrending": "Şu an trend",
+  "feedWhyWeeklyDiscovery": "Bu hafta için taze seçimler",
+  "smartReplaceDifferentVersion": "Farklı sürüm"
 }

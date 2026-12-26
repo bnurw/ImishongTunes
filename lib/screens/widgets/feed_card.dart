@@ -393,7 +393,13 @@ class FeedActionButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Flexible(
+                // No Flexible here: on Home this button is a non-flex
+                // child of a Row, so it is measured with unbounded
+                // width and a flex child asserts (the card fails to
+                // lay out). Cap the label instead; ellipsis still
+                // applies within the cap.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
                   child: Text(
                     label,
                     maxLines: 1,

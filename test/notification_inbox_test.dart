@@ -121,8 +121,8 @@ void main() {
         ),
       );
 
-  testWidgets('inbox lists the update and live entries, then marks seen',
-      (tester) async {
+  testWidgets('inbox lists the update and live entries; opening the tab '
+      'marks nothing read, tapping an entry marks only it', (tester) async {
     final c = await ready(tester, update: '3.2.0+90');
     expect(c.state.unread, 3, reason: 'update + two live entries');
 
@@ -137,15 +137,44 @@ void main() {
     expect(find.text('Join the beta'), findsOneWidget);
     expect(find.text('Not live yet'), findsNothing, reason: 'draft');
     expect(find.text('Android only'), findsNothing, reason: 'other platform');
-    expect(find.text('Get it'), findsOneWidget);
-    expect(find.text('New'), findsNWidgets(3));
-    expect(c.state.unread, 0, reason: 'opening the inbox marks it seen');
+    // Mail list (Nur, 2026-12-26): rows are subject + snippet + unread
+    // dot only. The action button and full body live in the detail,
+    // there is no "New" tag, and opening the tab marks NOTHING read —
+    // the red dot stays until each entry is actually opened. (The
+    // pre-mail expectations here — "Get it"/"New" in the list and
+    // unread dropping to 0 on open — contradicted that approved spec.)
+    expect(find.text('Get it'), findsNothing, reason: 'action is in detail');
+    expect(find.text('New'), findsNothing, reason: 'unread dot, not a tag');
+    expect(c.state.unread, 3, reason: 'opening the inbox marks nothing');
+    expect(c.state.hasUnread, isTrue);
+    expect(
+        c.state.newIds,
+        containsAll(
+            [NotificationState.updateKey, 'store', 'form']));
 
-    // Dismiss "Join the beta".
-    final card = find.ancestor(
-        of: find.text('Join the beta'), matching: find.byType(FeedCard));
-    await tester.tap(
-        find.descendant(of: card, matching: find.byTooltip('Dismiss')));
+    // Tapping an entry opens its detail (action button there) and
+    // marks only that entry read.
+    await tester.tap(find.text('Bloomee is on the Store'));
+    await tester.pumpAndSettle();
+    expect(
+        find.descendant(
+            of: find.byType(ListView).last, matching: find.text('Get it')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(ListView).last,
+            matching: find.text('Automatic updates.')),
+        findsOneWidget);
+    expect(c.state.newIds, isNot(contains('store')));
+    expect(c.state.newIds,
+        containsAll([NotificationState.updateKey, 'form']));
+    expect(c.state.unread, 2);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Swipe "Join the beta" away (mail-style; there is no X button in
+    // the inbox any more).
+    await tester.drag(find.text('Join the beta'), const Offset(-500, 0));
     await tester.pumpAndSettle();
     expect(find.text('Join the beta'), findsNothing);
     expect(
@@ -153,6 +182,9 @@ void main() {
                 jsonDecode(settings.strings[SettingKeys.feedMemory]!))
             .dismissed,
         {'form'});
+    // Only the never-opened update is still unread: the dot stays.
+    expect(c.state.newIds, {NotificationState.updateKey});
+    expect(c.state.hasUnread, isTrue);
 
     // Preview shows the draft (debug builds only).
     expect(c.canPreview, isTrue);
@@ -161,6 +193,9 @@ void main() {
     expect(find.text('Not live yet'), findsOneWidget);
     expect(find.text('Draft'), findsOneWidget);
 
+    // Let the undo snackbar expire so no timer is left pending.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await c.close();
   });
 

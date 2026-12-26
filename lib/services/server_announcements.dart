@@ -64,18 +64,26 @@ Future<List<ServerAnnouncement>> fetchServerAnnouncements() async {
 /// Server announcements swiped away on this device. Hidden locally
 /// only — nothing is deleted on the server, so other devices and a
 /// reinstall still see the announcement until it expires.
-Future<Set<String>> loadHiddenAnnouncementIds() =>
-    _loadAnnouncementIds(SettingKeys.hiddenServerAnnouncements);
+Future<Set<String>> loadHiddenAnnouncementIds({SettingsDAO? settings}) =>
+    _loadAnnouncementIds(SettingKeys.hiddenServerAnnouncements,
+        settings: settings);
 
 /// Server announcements already opened on this device. Opening the
 /// inbox tab does NOT mark these read; only opening the announcement
 /// itself does (mail-style, Nur 2026-12-26).
-Future<Set<String>> loadSeenAnnouncementIds() =>
-    _loadAnnouncementIds(SettingKeys.seenServerAnnouncements);
+Future<Set<String>> loadSeenAnnouncementIds({SettingsDAO? settings}) =>
+    _loadAnnouncementIds(SettingKeys.seenServerAnnouncements,
+        settings: settings);
 
-Future<Set<String>> _loadAnnouncementIds(String key) async {
+Future<Set<String>> _loadAnnouncementIds(String key,
+    {SettingsDAO? settings}) async {
   try {
-    final raw = await SettingsDAO(DBProvider.db).getSettingStr(key);
+    // Callers that already hold a SettingsDAO (the notification
+    // cubit) pass it in, so announcement read state lives in the
+    // same store as the rest of the inbox state instead of silently
+    // depending on the global database being ready.
+    final raw =
+        await (settings ?? SettingsDAO(DBProvider.db)).getSettingStr(key);
     if (raw == null || raw.isEmpty) return {};
     return (jsonDecode(raw) as List).map((e) => '$e').toSet();
   } catch (_) {
@@ -83,18 +91,23 @@ Future<Set<String>> _loadAnnouncementIds(String key) async {
   }
 }
 
-Future<void> saveHiddenAnnouncementIds(Set<String> ids) =>
-    _saveAnnouncementIds(SettingKeys.hiddenServerAnnouncements, ids);
+Future<void> saveHiddenAnnouncementIds(Set<String> ids,
+        {SettingsDAO? settings}) =>
+    _saveAnnouncementIds(SettingKeys.hiddenServerAnnouncements, ids,
+        settings: settings);
 
-Future<void> saveSeenAnnouncementIds(Set<String> ids) =>
-    _saveAnnouncementIds(SettingKeys.seenServerAnnouncements, ids);
+Future<void> saveSeenAnnouncementIds(Set<String> ids,
+        {SettingsDAO? settings}) =>
+    _saveAnnouncementIds(SettingKeys.seenServerAnnouncements, ids,
+        settings: settings);
 
-Future<void> _saveAnnouncementIds(String key, Set<String> ids) async {
+Future<void> _saveAnnouncementIds(String key, Set<String> ids,
+    {SettingsDAO? settings}) async {
   try {
     // Cap so the record cannot grow without bound; announcements
     // expire server-side long before this matters.
     final kept = ids.length > 200 ? ids.skip(ids.length - 200) : ids;
-    await SettingsDAO(DBProvider.db)
+    await (settings ?? SettingsDAO(DBProvider.db))
         .putSettingStr(key, jsonEncode(kept.toList()));
   } catch (_) {
     // Hiding is best-effort; a failed save must not break the inbox.

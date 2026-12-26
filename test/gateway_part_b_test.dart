@@ -56,7 +56,18 @@ void main() {
       );
       expect(ctx.countryCode, 'BD');
       expect(ctx.languageCode, 'bn');
-      expect(ctx.cacheKeyPart, 'BD:bn');
+      // Cache key is country:sector:language since the server
+      // sector landed (country_server_client_test): no sector yet
+      // is its own bucket, never merged with a sectored BD.
+      expect(ctx.cacheKeyPart, 'BD:no-sector:bn');
+      expect(
+        PluginLocaleContext.resolve(
+          storedCountryCode: 'BD',
+          storedLanguageCode: 'bn',
+          sectorCountryCode: 'BD',
+        ).cacheKeyPart,
+        'BD:BD:bn',
+      );
     });
 
     test('PASS: stored BD wins over device country', () {
