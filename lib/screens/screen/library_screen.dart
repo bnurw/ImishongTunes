@@ -690,13 +690,17 @@ class _ListOfPlaylists extends StatelessWidget {
       itemExtent: 80,
       itemCount: playlists.length,
       proxyDecorator: _proxyDecorator,
-      onReorder: (oldIndex, newIndex) {
+      onReorderItem: (oldIndex, newIndex) {
         // Pinned items always sort first, so keep each item in its group;
         // a drop across the boundary would be undone on the next load.
+        // onReorderItem's newIndex is already adjusted for the removal,
+        // but reorderLibrary expects the pre-adjustment index (it applies
+        // the -1 itself), so convert back before clamping.
+        final rawNewIndex = newIndex > oldIndex ? newIndex + 1 : newIndex;
         final pinned = playlists[oldIndex].isPinned;
         final target = pinned
-            ? newIndex.clamp(0, pinnedCount)
-            : newIndex.clamp(pinnedCount, playlists.length);
+            ? rawNewIndex.clamp(0, pinnedCount)
+            : rawNewIndex.clamp(pinnedCount, playlists.length);
         context.read<LibraryItemsCubit>().reorderLibrary(oldIndex, target);
       },
     );

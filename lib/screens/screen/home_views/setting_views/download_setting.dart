@@ -94,8 +94,7 @@ class _DownloadSettingsState extends State<DownloadSettings> {
                         if (value != null) await settings.setDownPath(value);
                       } catch (error) {
                         SnackbarService.showMessage(
-                            AppLocalizations.of(context)!
-                                .downloadFolderSelectFailed(error.toString()));
+                            l10n.downloadFolderSelectFailed(error.toString()));
                       }
                     },
                   ),

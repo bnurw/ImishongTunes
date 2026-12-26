@@ -24,7 +24,6 @@ import 'package:Bloomee/services/discord_service.dart';
 import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/core/feed/taste_profile.dart';
 import 'package:Bloomee/core/intelligence/event_queue.dart';
-import 'package:Bloomee/core/feed/listener_signals.dart';
 import 'package:Bloomee/core/intelligence/playback_signal_tracker.dart';
 import 'package:Bloomee/services/learning_service.dart';
 import 'package:Bloomee/services/visit_history_service.dart';
@@ -1126,7 +1125,9 @@ class BloomeeMusicPlayer extends BaseAudioHandler
     if (fromPlaylist.isClosed ||
         isOffline.isClosed ||
         loopMode.isClosed ||
-        isResolving.isClosed) return false;
+        isResolving.isClosed) {
+      return false;
+    }
     try {
       final _ = engine.state;
       return true;
@@ -1146,11 +1147,13 @@ class BloomeeMusicPlayer extends BaseAudioHandler
       _savedPositionForRevive = engine.position;
     } catch (_) {}
 
-    if (fromPlaylist.isClosed)
+    if (fromPlaylist.isClosed) {
       fromPlaylist = BehaviorSubject<bool>.seeded(false);
+    }
     if (isOffline.isClosed) isOffline = BehaviorSubject<bool>.seeded(false);
-    if (loopMode.isClosed)
+    if (loopMode.isClosed) {
       loopMode = BehaviorSubject<LoopMode>.seeded(LoopMode.off);
+    }
     if (isResolving.isClosed) isResolving = BehaviorSubject<bool>.seeded(false);
 
     _shouldResumeAfterInterruption = false;
@@ -1222,17 +1225,19 @@ class BloomeeMusicPlayer extends BaseAudioHandler
   // ─── Queue Operations ─────────────────────────────────────────────────────
 
   @override
-  Future<void> playMediaItem(MediaItem mi,
+  Future<void> playMediaItem(MediaItem mediaItem,
       {bool doPlay = true, Duration? initialPosition}) async {
     // Tapping the already-playing song again must not restart it.
+    // `this.mediaItem` is the current-track subject; the parameter
+    // shadows it (name required by the BaseAudioHandler override).
     if (initialPosition == null &&
-        mediaItem.valueOrNull?.id == mi.id &&
+        this.mediaItem.valueOrNull?.id == mediaItem.id &&
         playbackState.value.playing) {
       return;
     }
     _errorHandler.resetCircuitBreaker();
     _shouldResumeAfterInterruption = false;
-    await _enqueuePlayTrack(mediaItemToTrack(mi),
+    await _enqueuePlayTrack(mediaItemToTrack(mediaItem),
         doPlay: doPlay, initialPosition: initialPosition);
   }
 
@@ -1445,16 +1450,16 @@ class BloomeeMusicPlayer extends BaseAudioHandler
   }
 
   @override
-  Future<void> addQueueItem(MediaItem mi) async =>
-      _queueManager.addTrack(mediaItemToTrack(mi));
+  Future<void> addQueueItem(MediaItem mediaItem) async =>
+      _queueManager.addTrack(mediaItemToTrack(mediaItem));
 
   /// "Add to queue". Returns false if [track] is current or already upcoming.
   Future<bool> addQueueTrack(Track track) async =>
       _queueManager.addTrack(track);
 
   @override
-  Future<void> addQueueItems(List<MediaItem> items) async =>
-      _queueManager.addTracks(items.map(mediaItemToTrack));
+  Future<void> addQueueItems(List<MediaItem> mediaItems) async =>
+      _queueManager.addTracks(mediaItems.map(mediaItemToTrack));
 
   Future<void> updateQueueTracks(List<Track> tracks,
       {bool doPlay = false, int startIndex = 0, String? title}) async {
@@ -1471,8 +1476,8 @@ class BloomeeMusicPlayer extends BaseAudioHandler
       _queueManager.addPlayNext(track);
 
   @override
-  Future<void> insertQueueItem(int index, MediaItem mi) async =>
-      _queueManager.insertTrack(index, mediaItemToTrack(mi));
+  Future<void> insertQueueItem(int index, MediaItem mediaItem) async =>
+      _queueManager.insertTrack(index, mediaItemToTrack(mediaItem));
 
   /// The current track cannot be removed; skip it instead.
   @override
@@ -1488,8 +1493,8 @@ class BloomeeMusicPlayer extends BaseAudioHandler
   }
 
   @override
-  Future<void> updateQueue(List<MediaItem> newQueue) =>
-      updateQueueTracks(newQueue.map(mediaItemToTrack).toList());
+  Future<void> updateQueue(List<MediaItem> queue) =>
+      updateQueueTracks(queue.map(mediaItemToTrack).toList());
 
   void setRecentlyPlayedThresholdSeconds(int s) =>
       _recentlyPlayedTracker.setThresholdSeconds(s);

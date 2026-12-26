@@ -325,7 +325,7 @@ class _ErrorBody extends StatelessWidget {
             Text(
               AppLocalizations.of(context)!.pluginBootstrapIncomplete,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -365,7 +365,7 @@ class _ErrorBody extends StatelessWidget {
                 ),
                 child: Text(
                   AppLocalizations.of(context)!.pluginRepositoryActionRetry,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
@@ -421,7 +421,7 @@ class _NoInternetBody extends StatelessWidget {
             Text(
               AppLocalizations.of(context)!.pluginBootstrapInternetTitle,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,

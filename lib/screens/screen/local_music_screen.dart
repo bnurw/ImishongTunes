@@ -94,6 +94,7 @@ class _LocalMusicScreenState extends State<LocalMusicScreen> {
       final shouldConfirm = await cubit.shouldConfirmDelete();
 
       if (shouldConfirm) {
+        if (!mounted) return;
         final result = await showDialog<_DeleteResult>(
           context: context,
           builder: (context) => _DeleteConfirmDialog(
@@ -276,7 +277,8 @@ class _LocalMusicScreenState extends State<LocalMusicScreen> {
           child: Row(
             children: [
               Text(
-                '${AppLocalizations.of(context)!.localMusicTrackCount(displayedTracks.length)}',
+                AppLocalizations.of(context)!
+                    .localMusicTrackCount(displayedTracks.length),
                 style: TextStyle(
                     color: Default_Theme.primaryColor2.withValues(alpha: 0.6),
                     fontSize: 13),

@@ -21,6 +21,10 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+  errors:
+    # Package name is `Bloomee` (capitalised, inherited from the fork);
+    # renaming it would rewrite every package: import for no benefit.
+    package_names: ignore
 
 linter:
   # The lint rules applied to this project can be customized in the

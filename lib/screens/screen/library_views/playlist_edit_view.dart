@@ -78,19 +78,18 @@ class _PlaylistEditViewState extends State<PlaylistEditView> {
                                 final playlistCubit =
                                     context.read<CurrentPlaylistCubit>();
                                 final navigator = Navigator.of(context);
+                                final l10n = AppLocalizations.of(context)!;
                                 if (_localTracks.isNotEmpty) {
                                   try {
                                     await playlistCubit
                                         .updatePlaylist(_localTracks);
                                     if (!mounted) return;
                                     SnackbarService.showMessage(
-                                        AppLocalizations.of(context)!
-                                            .snackbarPlaylistUpdated);
+                                        l10n.snackbarPlaylistUpdated);
                                   } catch (_) {
                                     if (!mounted) return;
                                     SnackbarService.showMessage(
-                                      AppLocalizations.of(context)!
-                                          .playlistSaveOrderFailed,
+                                      l10n.playlistSaveOrderFailed,
                                     );
                                     return;
                                   }
@@ -221,9 +220,8 @@ class _SliverPlaylistItemsState extends State<SliverPlaylistItems> {
         itemCount: _tracks.length,
         itemExtent: 70,
         proxyDecorator: _proxyDecorator,
-        onReorder: (oldIndex, newIndex) {
+        onReorderItem: (oldIndex, newIndex) {
           setState(() {
-            if (oldIndex < newIndex) newIndex -= 1;
             final Track item = _tracks.removeAt(oldIndex);
             _tracks.insert(newIndex, item);
           });

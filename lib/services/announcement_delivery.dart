@@ -122,6 +122,15 @@ class AnnouncementDeliveryService {
     }
   }
 
+  /// Cancels the connectivity subscription and allows [start] to run
+  /// again. The singleton normally lives for the app's lifetime, so
+  /// this is for teardown/tests rather than routine use.
+  Future<void> dispose() async {
+    await _subscription?.cancel();
+    _subscription = null;
+    _started = false;
+  }
+
   Future<DateTime> _ensureFirstSeen() async {
     final raw = await _settings.getSettingStr(SettingKeys.firstSeenAt);
     final parsed = raw == null ? null : DateTime.tryParse(raw);
@@ -136,6 +145,7 @@ class AnnouncementDeliveryService {
     final connectivity = Connectivity();
     final current = await connectivity.checkConnectivity();
     await _recordConnectivity(_isOnline(current));
+    await _subscription?.cancel();
     _subscription =
         connectivity.onConnectivityChanged.listen((results) async {
       try {

@@ -815,7 +815,12 @@ class _DesktopSongListState extends State<_DesktopSongList> {
               padding: const EdgeInsets.fromLTRB(6, 6, 6, 12),
               itemCount: queue.length,
               itemExtent: _itemHeight,
-              onReorder: widget.playerCubit.bloomeePlayer.moveQueueItem,
+              // onReorderItem's newIndex is already adjusted for the removed
+              // item; moveQueueItem expects the old unadjusted index (it
+              // decrements when oldIndex < newIndex), so convert back.
+              onReorderItem: (oldIndex, newIndex) =>
+                  widget.playerCubit.bloomeePlayer.moveQueueItem(
+                      oldIndex, oldIndex < newIndex ? newIndex + 1 : newIndex),
               buildDefaultDragHandles: false,
               proxyDecorator: _queueProxyDecorator,
               itemBuilder: (context, index) {
@@ -915,7 +920,12 @@ class _SongListSliverState extends State<_SongListSliver> {
             return SliverReorderableList(
               itemCount: queue.length,
               itemExtent: _itemHeight,
-              onReorder: widget.playerCubit.bloomeePlayer.moveQueueItem,
+              // onReorderItem's newIndex is already adjusted for the removed
+              // item; moveQueueItem expects the old unadjusted index (it
+              // decrements when oldIndex < newIndex), so convert back.
+              onReorderItem: (oldIndex, newIndex) =>
+                  widget.playerCubit.bloomeePlayer.moveQueueItem(
+                      oldIndex, oldIndex < newIndex ? newIndex + 1 : newIndex),
               proxyDecorator: _queueProxyDecorator,
               itemBuilder: (context, index) {
                 return _QueueItem(

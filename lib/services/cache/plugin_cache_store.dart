@@ -1,5 +1,3 @@
-import 'dart:collection';
-
 /// Cache key namespace — used to pick the right LRU pool.
 enum CacheType { chart, sections, chartList }
 
@@ -11,11 +9,13 @@ class _LruEntry {
   _LruEntry(this.value, this.storedAt);
 }
 
-// ── LRU map backed by LinkedHashMap ──────────────────────────────────────────
+// ── LRU map backed by an insertion-ordered map literal ───────────────────────
 
 class _LruMap {
   final int capacity;
-  final _map = LinkedHashMap<String, _LruEntry>();
+  // Map literal is a LinkedHashMap: insertion order is preserved,
+  // which the LRU promotion/eviction below relies on.
+  final _map = <String, _LruEntry>{};
 
   _LruMap(this.capacity);
 
