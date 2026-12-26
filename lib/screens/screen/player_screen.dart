@@ -13,6 +13,7 @@ import 'package:Bloomee/screens/widgets/more_bottom_sheet.dart';
 import 'package:Bloomee/screens/widgets/up_next_panel.dart';
 import 'package:Bloomee/screens/widgets/volume_slider.dart';
 import 'package:Bloomee/screens/widgets/cover_character_animation.dart';
+import 'package:Bloomee/screens/widgets/cover_wave_animation.dart';
 import 'package:Bloomee/screens/widgets/media_metadata_links.dart';
 import 'package:Bloomee/screens/screen/player_views/segments_sheet.dart';
 import 'package:Bloomee/services/bloomee_player.dart';
@@ -301,7 +302,9 @@ class CoverImageVolSlider extends StatefulWidget {
 }
 
 class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
-  bool _showCharacter = false;
+  /// Tap cycle (Nur, 2026-12-26): 0 cover -> 1 character animation ->
+  /// 2 sound-wave bars -> back to cover.
+  int _tapMode = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -331,20 +334,48 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
               child: AspectRatio(
                 aspectRatio: 1.0,
                 child: GestureDetector(
-                  // Tap cover -> character animation; tap again -> cover.
+                  // Tap cycle: cover -> character -> sound wave -> cover.
                   onTap: () =>
-                      setState(() => _showCharacter = !_showCharacter),
-                  child: _showCharacter
-                      ? StreamBuilder<bool>(
-                          stream: bloomeePlayerCubit
-                              .bloomeePlayer.engine.playingStream,
-                          builder: (context, playing) =>
-                              CoverCharacterAnimation(
-                            isPlaying: playing.data ?? false,
-                            fallback: cover,
-                          ),
-                        )
-                      : cover,
+                      setState(() => _tapMode = (_tapMode + 1) % 3),
+                  // Smooth crossfade + slight scale between modes,
+                  // no jump (Nur, 2026-12-26).
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 350),
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    layoutBuilder: (current, previous) => Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ...previous,
+                        if (current != null) current,
+                      ],
+                    ),
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.96, end: 1)
+                            .animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(_tapMode),
+                      child: _tapMode == 0
+                          ? cover
+                          : StreamBuilder<bool>(
+                              stream: bloomeePlayerCubit
+                                  .bloomeePlayer.engine.playingStream,
+                              builder: (context, playing) => _tapMode == 1
+                                  ? CoverCharacterAnimation(
+                                      isPlaying: playing.data ?? false,
+                                      fallback: cover,
+                                    )
+                                  : CoverWaveAnimation(
+                                      isPlaying: playing.data ?? false,
+                                    ),
+                            ),
+                    ),
+                  ),
                 ),
               ),
             ),
