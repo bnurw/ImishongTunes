@@ -19,6 +19,8 @@ class ConnectivityCubit extends Cubit<ConnectivityState> {
         emit(ConnectivityState.disconnected);
         log('Disconnected from network: $event', name: 'ConnectivityCubit');
       }
+    }, onError: (Object e) {
+      log('Connectivity error: $e', name: 'ConnectivityCubit');
     });
   }
   @override

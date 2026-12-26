@@ -145,7 +145,7 @@ Future<void> main(List<String> arguments) async {
   // Not-Interested hidden store loads lazily at first feed build
   // (DB is not ready yet here), then filters Home/Explore ranking.
   NotInterestedService.registerWithFeed();
-  FeedEngine.instance.init();
+  unawaited(FeedEngine.instance.init().catchError((Object e) {}));
   GestureBinding.instance.resamplingEnabled = true;
   await DesktopWindow.initialize();
   try {
