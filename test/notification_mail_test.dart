@@ -40,17 +40,34 @@ const _feed = {
   ]
 };
 
-/// Bounded settle: pumpAndSettle's default timeout is 10 minutes, so
-/// a frame that never settles hangs CI for 10 minutes instead of
-/// failing with a usable message. Also give the cubit (built in the
-/// real zone inside runAsync) a real-async turn after taps, so its
-/// unawaited mark/dismiss futures actually complete before the
-/// assertions read state.
+/// Bounded settle across the two zones these tests live in.
+///
+/// The cubit is built inside runAsync (real zone) for its file IO,
+/// so its broadcast stream controller was created in the real zone
+/// and every emit schedules listener delivery as a REAL-zone
+/// microtask. Tap handlers run in the fake-async zone: they await
+/// the cubit's already-completed futures, so the emit itself only
+/// happens when a pump flushes fake microtasks. The previous
+/// settle ran the real-async turn BEFORE pumping, so the delivery
+/// microtask was queued in the real zone after runAsync had
+/// already returned and no fake pump could ever run it — state
+/// updated, but BlocBuilder never rebuilt (CI #229: the closed
+/// Home card "Bloomee is on the Store" was still in the tree).
+///
+/// Order that works: pump (fake microtasks run, tap handler emits)
+/// -> runAsync (real-zone stream delivery reaches BlocBuilder)
+/// -> pumpAndSettle (rebuild + animations, bounded: the default
+/// pumpAndSettle timeout is 10 minutes). Two rounds, because a
+/// rebuild can fire a chained emit (dismiss -> snackbar/undo,
+/// preview toggle, announcement refetch on tab open).
 Future<void> settle(WidgetTester tester) async {
-  await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)));
-  await tester.pumpAndSettle(const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate, const Duration(seconds: 30));
+  for (var round = 0; round < 2; round++) {
+    await tester.pump();
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate, const Duration(seconds: 30));
+  }
 }
 
 /// Awaits a cubit operation in the real zone the cubit was built
