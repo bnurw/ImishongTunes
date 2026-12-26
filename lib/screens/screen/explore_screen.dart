@@ -807,7 +807,7 @@ class NotificationIcon extends StatelessWidget {
             // entries are opened, not merely by opening the inbox.
             Positioned(
               top: -1,
-              end: -1,
+              right: -1,
               child: AnimatedScale(
                 scale: hasUnread ? 1 : 0,
                 duration: const Duration(milliseconds: 200),

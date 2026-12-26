@@ -15,7 +15,7 @@ import 'feed_hardening.dart';
 import 'feed_snapshot.dart';
 import 'listener_signals.dart';
 import 'ranking_config.dart';
-import 'exposure_tracking.dart';
+import 'exposure_tracking.dart' hide HealthCounters;
 import 'p1_surfaces.dart';
 import '../intelligence/health_metrics.dart';
 import '../intelligence/not_interested.dart';

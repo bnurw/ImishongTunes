@@ -241,7 +241,7 @@ class GlobalConfig {
       // list is a deliberate remote "no title-spam demotion".
       qualityGateSpamTerms: json['qualityGateSpamTerms'] == null
           ? defaultQualityGateSpamTerms
-          : spamTerms!,
+          : spamTerms,
       qualityGateBurstThreshold: burst ?? 8,
       qualityGateDemotePenalty: demote ?? 0.35,
       qualityGateDuplicateToleranceSec: dupTolerance ?? 2,

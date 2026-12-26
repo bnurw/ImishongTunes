@@ -7,7 +7,6 @@ import 'feed_hardening.dart' show CooldownPolicy;
 import '../country/country_models.dart';
 import '../../services/country_sync_service.dart';
 import 'quality_gate.dart';
-import 'sector_guidance.dart';
 import 'taste_profile.dart' show TasteProfile;
 import 'track_candidate.dart';
 
@@ -418,10 +417,10 @@ List<Track> governPluginRadioTracks(
       if (trackCandidateFromPluginTrack(track, pluginId: pluginId)
           case final c?)
         c,
-    if (seedTrack != null &&
-        trackCandidateFromPluginTrack(seedTrack, pluginId: pluginId)
-            case final c?)
-      c,
+    if (seedTrack case final seed?)
+      if (trackCandidateFromPluginTrack(seed, pluginId: pluginId)
+          case final c?)
+        c,
   ];
   final queueIds = {for (final t in queueTracks) t.id, if (seedTrack != null) seedTrack.id};
   final tolerance = config.qualityGateDuplicateToleranceSec;

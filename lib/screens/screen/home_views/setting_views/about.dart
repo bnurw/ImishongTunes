@@ -194,7 +194,7 @@ class About extends StatelessWidget {
           'Local library and plugin-powered discovery in one player.'),
       (MingCute.play_circle_fill, 'Powerful playback',
           'Playlists, queue and an equalizer tuned your way.'),
-      (MingCute.lyric_fill, 'Lyrics support',
+      (Icons.subtitles_rounded, 'Lyrics support',
           'Follow the words while the music plays.'),
       (MingCute.download_2_fill, 'Downloads & offline',
           'Save songs and keep listening without a connection.'),
