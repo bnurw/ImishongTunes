@@ -24,6 +24,7 @@ import 'package:Bloomee/services/discord_service.dart';
 import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/core/feed/taste_profile.dart';
 import 'package:Bloomee/core/intelligence/event_queue.dart';
+import 'package:Bloomee/core/feed/listener_signals.dart';
 import 'package:Bloomee/core/intelligence/playback_signal_tracker.dart';
 import 'package:Bloomee/services/learning_service.dart';
 import 'package:Bloomee/services/visit_history_service.dart';
@@ -119,6 +120,15 @@ class BloomeeMusicPlayer extends BaseAudioHandler
   // so a wiring failure can never affect playback.
   PlaybackSignalTracker? _signalTracker;
   Track? _signalTrack;
+
+  /// P0-1 origin detail of the current song (entry + initiation +
+  /// context), and a pending detail recorded by an explicit tap
+  /// (loadPlaylist/skipToQueueItem) for the next song start only.
+  /// Auto-advance sets system/autoplay itself; next/prev buttons
+  /// are not track selection, so they leave initiation unknown.
+  PlayOriginDetail? _signalOriginDetail;
+  PlayOriginDetail? _pendingOriginDetail;
+  String? _pendingOriginTrackId;
   Duration? _signalLastPosition;
   final List<(int, int, double)> _signalSeeks = [];
 
@@ -129,16 +139,29 @@ class BloomeeMusicPlayer extends BaseAudioHandler
   /// finalize the previous song's signal, record the visit, and arm a
   /// fresh duration-proportional tracker. Same-song resume/retry with a
   /// position keeps the running tracker and adds no duplicate visit.
-  void _onSongStarted(Track track, {Duration? initialPosition}) {
+  void _onSongStarted(Track track,
+      {Duration? initialPosition, PlayOriginDetail? originDetail}) {
     try {
       if (_signalTrack?.id == track.id && initialPosition != null) return;
       _finalizeSignal();
       _signalTrack = track;
+      // Pending tap detail applies only to the tapped track;
+      // explicit originDetail (auto-advance) wins over pending.
+      _signalOriginDetail = originDetail ??
+          (_pendingOriginTrackId == track.id
+              ? _pendingOriginDetail
+              : PlayOriginDetail(
+                  entrySource: queueTitle.value.trim().isEmpty
+                      ? 'player'
+                      : queueTitle.value.trim()));
+      _pendingOriginDetail = null;
+      _pendingOriginTrackId = null;
       _signalLastPosition = null;
       _signalSeeks.clear();
       final durationSec = ((track.durationMs ?? 0) / 1000).round();
       _signalTracker = durationSec > 0
-          ? PlaybackSignalTracker(durationSec: durationSec)
+          ? PlaybackSignalTracker(
+              durationSec: durationSec, originDetail: _signalOriginDetail)
           : null; // armed from engine.duration on first position tick
       final source = queueTitle.value.trim();
       unawaited(VisitHistoryService.record(VisitEntry(
@@ -147,6 +170,7 @@ class BloomeeMusicPlayer extends BaseAudioHandler
         _artistOf(track),
         source.isEmpty ? 'player' : source,
         DateTime.now(),
+        originDetail: _signalOriginDetail,
       )).catchError((Object _) {}));
     } catch (_) {}
   }
@@ -159,8 +183,9 @@ class BloomeeMusicPlayer extends BaseAudioHandler
         return;
       }
       if (_signalTracker == null && engine.duration > Duration.zero) {
-        _signalTracker =
-            PlaybackSignalTracker(durationSec: engine.duration.inSeconds);
+        _signalTracker = PlaybackSignalTracker(
+            durationSec: engine.duration.inSeconds,
+            originDetail: _signalOriginDetail);
       }
       final tracker = _signalTracker;
       final last = _signalLastPosition;
@@ -181,8 +206,10 @@ class BloomeeMusicPlayer extends BaseAudioHandler
   void _finalizeSignal() {
     final track = _signalTrack;
     final tracker = _signalTracker;
+    final originDetail = _signalOriginDetail;
     _signalTrack = null;
     _signalTracker = null;
+    _signalOriginDetail = null;
     _signalLastPosition = null;
     if (track == null || tracker == null) {
       _signalSeeks.clear();
@@ -213,14 +240,14 @@ class BloomeeMusicPlayer extends BaseAudioHandler
       switch (result.signal) {
         case PlaybackSignal.repeatPlay:
         case PlaybackSignal.rewindReplay:
-          FeedEngine.instance
-              .signal(SignalType.repeat, track.id, _artistOf(track),
-                  listenedRatio: tracker.ratio);
+          FeedEngine.instance.signal(
+              SignalType.repeat, track.id, _artistOf(track),
+              listenedRatio: tracker.ratio, originDetail: originDetail);
         case PlaybackSignal.earlySkip:
         case PlaybackSignal.scrubAndSkip:
           FeedEngine.instance.signal(SignalType.skip, track.id,
               _artistOf(track),
-              listenedRatio: tracker.ratio);
+              listenedRatio: tracker.ratio, originDetail: originDetail);
         case PlaybackSignal.completePlay:
         case PlaybackSignal.skipIntro:
         case PlaybackSignal.neutral:
@@ -998,7 +1025,16 @@ class BloomeeMusicPlayer extends BaseAudioHandler
         _signalTracker?.onRepeat();
         final track = _signalTrack;
         _finalizeSignal();
-        if (track != null) _onSongStarted(track);
+        if (track != null) {
+          _onSongStarted(track,
+              originDetail: PlayOriginDetail(
+                entrySource: queueTitle.value.trim().isEmpty
+                    ? 'player'
+                    : queueTitle.value.trim(),
+                initiation: PlayInitiation.system,
+                context: PlaybackContext.autoplay,
+              ));
+        }
       } catch (_) {}
       return;
     }
@@ -1009,7 +1045,19 @@ class BloomeeMusicPlayer extends BaseAudioHandler
         final advanced = _queueManager.advanceToNext(loopMode: loopMode.value);
         if (advanced) {
           final next = _queueManager.currentTrack;
-          if (next != null) await _enqueuePlayTrack(next, doPlay: true);
+          if (next != null) {
+            // Completion auto-advance: system + autoplay, whatever
+            // surface the queue came from (feed/playlist/search).
+            _pendingOriginDetail = PlayOriginDetail(
+              entrySource: queueTitle.value.trim().isEmpty
+                  ? 'player'
+                  : queueTitle.value.trim(),
+              initiation: PlayInitiation.system,
+              context: PlaybackContext.autoplay,
+            );
+            _pendingOriginTrackId = next.id;
+            await _enqueuePlayTrack(next, doPlay: true);
+          }
         } else {
           _finalizeSignal();
           await engine.stop();
@@ -1230,7 +1278,17 @@ class BloomeeMusicPlayer extends BaseAudioHandler
     try {
       _queueManager.jumpTo(index);
       final track = _queueManager.currentTrack;
-      if (track != null) await _enqueuePlayTrack(track, doPlay: true);
+      if (track != null) {
+        _pendingOriginDetail = PlayOriginDetail(
+          entrySource: queueTitle.value.trim().isEmpty
+              ? 'queue'
+              : queueTitle.value.trim(),
+          initiation: PlayInitiation.user,
+          context: PlaybackContext.queue,
+        );
+        _pendingOriginTrackId = track.id;
+        await _enqueuePlayTrack(track, doPlay: true);
+      }
     } finally {
       _isAdvancing = false;
     }
@@ -1241,6 +1299,11 @@ class BloomeeMusicPlayer extends BaseAudioHandler
     int idx = 0,
     bool doPlay = false,
     bool shuffling = false,
+
+    /// P0-1 detail recorded by the tapping caller (entry surface +
+    /// user + manual). Applies to the tapped track only; later
+    /// queue tracks are system autoplay. Null = not recorded.
+    PlayOriginDetail? originDetail,
   }) async {
     _errorHandler.resetCircuitBreaker();
     _shouldResumeAfterInterruption = false;
@@ -1275,7 +1338,13 @@ class BloomeeMusicPlayer extends BaseAudioHandler
 
       if (doPlay || shuffling) {
         final track = _queueManager.currentTrack;
-        if (track != null) await _enqueuePlayTrack(track, doPlay: true);
+        if (track != null) {
+          if (originDetail != null) {
+            _pendingOriginDetail = originDetail;
+            _pendingOriginTrackId = track.id;
+          }
+          await _enqueuePlayTrack(track, doPlay: true);
+        }
       }
     } finally {
       _isAdvancing = false;
@@ -1314,7 +1383,14 @@ class BloomeeMusicPlayer extends BaseAudioHandler
         await loadPlaylist(playlist, idx: idx, doPlay: false);
         await play();
       case PlaylistPlayAction.load:
-        await loadPlaylist(playlist, doPlay: true);
+        // Library play button: explicit user selection.
+        await loadPlaylist(playlist,
+            doPlay: true,
+            originDetail: PlayOriginDetail(
+              entrySource: playlist.title,
+              initiation: PlayInitiation.user,
+              context: PlaybackContext.manual,
+            ));
     }
   }
 

@@ -1,5 +1,7 @@
+import '../intelligence/global_config.dart';
 import '../models/exported.dart';
 import 'discovery.dart' show CandidateSource;
+import 'quality_gate.dart';
 import 'track_candidate.dart';
 
 /// Source adapter: plugin home sections -> feed-engine candidates.
@@ -9,7 +11,9 @@ import 'track_candidate.dart';
 /// not tracks and are never turned into fake candidates (they stay
 /// available to the plugin-shelf UI). Fields the plugin model does
 /// not carry (genre, tags, music language, chart rank) are left
-/// empty/null instead of being guessed, so ranking simply gets no
+/// empty/null instead of being guessed (incl. aiPersona, P2-2: the
+/// plugin model carries no AI metadata, so it stays null = unknown,
+/// no label and no exclusion), so ranking simply gets no
 /// signal from them until a real source provides them.
 ///
 /// Identity: [TrackCandidate.trackId] is the plugin track's own id,
@@ -72,6 +76,14 @@ class PluginHomeFeedSource {
 PluginHomeFeedSource adaptPluginHomeSections(
   List<Section> sections, {
   required String pluginId,
+
+  /// P0-3 quality gate, applied per section (burst is a
+  /// per-section signal). Defaults are GlobalConfig defaults with
+  /// the gate on; FeedEngine/UI pass the SafeConfigStore values
+  /// so the 'quality_gate' kill switch reaches here.
+  GlobalConfig config = GlobalConfig.safeDefault,
+  bool qualityGateEnabled = true,
+  Set<String> protectedTrackIds = const {},
 }) {
   final tracksById = <String, Track>{};
   final canonical = <String, TrackCandidate?>{};
@@ -97,7 +109,21 @@ PluginHomeFeedSource adaptPluginHomeSections(
       sectionCandidates.add(_clone(candidate, sectionId: section.id));
     }
     if (sectionCandidates.isEmpty) continue;
-    final captured = List<TrackCandidate>.unmodifiable(sectionCandidates);
+    // P0-3: only proven duplicates collapse (strong identity:
+    // title+artist+version+duration, ISRC, or provider id);
+    // suspect duplicates (missing duration), title-spam and
+    // burst demote instead of dropping. Own-library tracks are
+    // never gated. The original plugin tracks stay in
+    // tracksById either way, so search/library playback of a
+    // gated track is unaffected.
+    final gated = applyQualityGate(
+      sectionCandidates,
+      config: config,
+      enabled: qualityGateEnabled,
+      protectedTrackIds: protectedTrackIds,
+    );
+    if (gated.isEmpty) continue;
+    final captured = List<TrackCandidate>.unmodifiable(gated);
     sources['plugin:$pluginId:section:${section.id}'] =
         () async => captured;
   }
@@ -153,6 +179,11 @@ TrackCandidate? trackCandidateFromPluginTrack(
     playableProvider: pluginId.isEmpty ? null : pluginId,
     playableId: track.id,
     sourceIds: {if (pluginId.isNotEmpty) pluginId},
+    // isrc stays null: the plugin model carries no ISRC, and
+    // identity is never guessed. Provider identity above
+    // (pluginId + track.id) is the strong identity available
+    // here; a missing duration therefore makes a same
+    // title+artist+version copy suspect, never dropped.
   );
 }
 
@@ -197,4 +228,8 @@ TrackCandidate _clone(TrackCandidate c, {required String sectionId}) =>
       playableId: c.playableId,
       artwork: c.artwork,
       metadataConfidence: c.metadataConfidence,
+      isrc: c.isrc,
+      qualityPenalty: c.qualityPenalty,
+      qualitySuspect: c.qualitySuspect,
+      aiPersona: c.aiPersona,
     );

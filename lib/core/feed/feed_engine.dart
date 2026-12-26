@@ -1,3 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
 import 'track_candidate.dart';
 import 'taste_profile.dart';
 import 'discovery.dart';
@@ -5,7 +11,10 @@ import 'feed_batch_loader.dart';
 import 'feed_composition.dart';
 import 'feed_hardening.dart';
 import 'feed_snapshot.dart';
+import 'listener_signals.dart';
 import 'ranking_config.dart';
+import 'exposure_tracking.dart';
+import 'p1_surfaces.dart';
 import '../intelligence/health_metrics.dart';
 import '../intelligence/self_healing.dart';
 
@@ -29,6 +38,127 @@ class FeedEngine {
   final resolver = PlaybackResolver();
   final session = SessionContext();
   bool _ready = false;
+
+  /// P1-4 exposure sink (Step 6 history, fed from real UI).
+  /// PERSISTED (loophole fix 2026-12-26): loaded in [init] from
+  /// [exposureStore] (documents/exposure_history.json by default,
+  /// caps + corrupt quarantine in ExposureHistoryStore) and saved
+  /// after every recorded event, so fatigue survives restart.
+  /// [onExposureChanged] remains as an extra observer hook.
+  /// Recording never throws into scroll/play.
+  final exposure = ExposureHistory();
+  void Function(ExposureHistory)? onExposureChanged;
+
+  /// Assignable for tests. Null = default documents file store,
+  /// resolved lazily on first load/save.
+  ExposureHistoryStore? exposureStore;
+  Future<ExposureHistoryStore> _exposureStore() async =>
+      exposureStore ??= ExposureHistoryStore(File(
+          '${(await getApplicationDocumentsDirectory()).path}/exposure_history.json'));
+
+  void _persistExposure() {
+    unawaited(() async {
+      try {
+        await (await _exposureStore()).save(exposure);
+      } catch (_) {}
+    }());
+  }
+
+  /// Single exposure sink for all six separate events (P1-4):
+  /// impression / visibility / dwell / click / play / completion.
+  /// Recording exposure never writes taste; an impression alone
+  /// changes nothing downstream except fatigue accounting for
+  /// dwell-without-play.
+  void recordExposure({
+    required ExposureKind kind,
+    required String trackId,
+    required String artist,
+    String? sectionId,
+    String? reasonCode,
+    Duration visibleFor = Duration.zero,
+    double? visibleFraction,
+    double? listenedRatio,
+    PlayOrigin? origin,
+
+    /// Full origin detail when the caller recorded it; wins over
+    /// [origin]. Impression/visibility/dwell pass neither (not
+    /// plays -- never labelled programmed by surface alone).
+    PlayOriginDetail? originDetail,
+  }) {
+    final effectiveOrigin = originDetail?.origin ?? origin;
+    try {
+      switch (kind) {
+        case ExposureKind.shown:
+          exposure.recordShown(
+              trackId: trackId, artist: artist,
+              sectionId: sectionId, reasonCode: reasonCode,
+              visibleFraction: visibleFraction,
+              origin: effectiveOrigin);
+        case ExposureKind.visible:
+          exposure.recordVisible(
+              trackId: trackId, artist: artist, visibleFor: visibleFor,
+              sectionId: sectionId, reasonCode: reasonCode,
+              visibleFraction: visibleFraction,
+              origin: effectiveOrigin);
+        case ExposureKind.dwell:
+          exposure.recordDwell(
+              trackId: trackId, artist: artist, visibleFor: visibleFor,
+              sectionId: sectionId, reasonCode: reasonCode,
+              visibleFraction: visibleFraction,
+              origin: effectiveOrigin);
+        case ExposureKind.click:
+          exposure.recordClick(
+              trackId: trackId, artist: artist,
+              sectionId: sectionId, reasonCode: reasonCode,
+              origin: effectiveOrigin);
+        case ExposureKind.played:
+          exposure.recordPlayed(
+              trackId: trackId, artist: artist,
+              sectionId: sectionId, reasonCode: reasonCode,
+              listenedRatio: listenedRatio,
+              origin: effectiveOrigin ?? PlayOrigin.unknown);
+        case ExposureKind.completion:
+          exposure.recordCompletion(
+              trackId: trackId, artist: artist,
+              sectionId: sectionId, reasonCode: reasonCode,
+              listenedRatio: listenedRatio,
+              origin: effectiveOrigin ?? PlayOrigin.unknown);
+      }
+      onExposureChanged?.call(exposure);
+      _persistExposure();
+    } catch (_) {
+      // Tracking error never blocks scroll/play (P1-4 failure rule).
+    }
+  }
+
+  /// P1 inputs, all optional/defensive (merged with P0):
+  /// trailing-30d ACTIVE plays per artist (P0-2 segments) and
+  /// favorite artists -- the two separate loved sources (Nur P1-1).
+  /// Absent the callback, P0-2 counts come from
+  /// TasteProfile.activeStreamsPerListener. The profile's Top-10
+  /// is only a popularity fallback: it fills Radar solely when no
+  /// loved artist exists and is never labelled loved.
+  /// [includeAiPersona] is the P2-2 user
+  /// toggle (default exclude labeled AI from programming).
+  Map<String, int> Function()? activePlaysByArtist;
+  Iterable<String> Function()? favoriteArtists;
+  bool includeAiPersona = false;
+  int weeklyWeekStartWeekday = DateTime.monday;
+  WeeklyDiscovery? _weekly;
+
+  /// Sources used by the last Radar build (favorites vs active
+  /// listening vs popularity fallback), for inspection/tracking.
+  LovedArtistSources? lastLovedArtistSources;
+
+  /// Frozen weekly mix persistence (P1-2): complete file store in
+  /// the documents directory (seed + week key + ordered track ids
+  /// + metadata), so the same week restores exactly after restart
+  /// and cache-clear. Assignable for tests / a settings-JSON store.
+  /// Honest limit: clear app data, uninstall or a documents wipe
+  /// loses it; there is no server sync.
+  WeeklyDiscoveryStore weeklyStore = _WeeklyDiscoveryFileStore();
+
+  WeeklyDiscovery? get weeklyDiscovery => _weekly;
 
   /// Step 4 snapshot stores, one per surface: the UI renders only
   /// the published snapshot; a building/invalid/failed refresh never
@@ -62,6 +192,18 @@ class FeedEngine {
     if (_ready) return;
     await profile.load();
     await resolver.load();
+    // Exposure history restore (caps/quarantine in the store);
+    // failure = neutral fatigue, never blocks init.
+    try {
+      exposure.adopt(await (await _exposureStore()).load());
+    } catch (_) {}
+    // P1-2: restore the frozen weekly mix from its file store
+    // first; it is authoritative over any snapshot copy.
+    try {
+      _weekly = await weeklyStore.load();
+    } catch (_) {
+      _weekly = null;
+    }
     // Offline cold start: restore the last published Home snapshot
     // from disk. Invalid/corrupt cache is ignored by restore().
     final cached = await loader.loadSnapshotCache();
@@ -70,6 +212,13 @@ class FeedEngine {
       // serve batches from the restored snapshot, not an empty pool.
       loader.resetForSnapshot(cached.flatTracks,
           generation: cached.generation);
+      // Migration path only: a snapshot from before the weekly
+      // file store existed can seed the mix, which is then
+      // persisted to the store. An existing stored mix wins.
+      if (_weekly == null) {
+        _seedWeeklyFrom(cached.sections);
+        if (_weekly != null) _persistWeekly();
+      }
     }
     profile.countryCode ??= countryCode;
     health.recordSession();
@@ -81,12 +230,48 @@ class FeedEngine {
   /// mutate a published snapshot, so play/skip during a refresh
   /// cannot corrupt the order the UI is showing (plan 2.2).
   void signal(SignalType type, String trackId, String artist,
-      {String? language, double listenedRatio = 0}) {
+      {String? language,
+      double listenedRatio = 0,
+
+      /// P0-1: how the play was reached. Real callers pass
+      /// [originDetail] (entry + initiation + context -- manual
+      /// feed tap active, autoplay programmed); it wins over the
+      /// summary [origin]. Omitted both = unknown, weighted
+      /// conservatively, never silently active and never labelled
+      /// programmed from a surface name alone.
+      PlayOrigin origin = PlayOrigin.unknown,
+      PlayOriginDetail? originDetail}) {
+    final effectiveOrigin = originDetail?.origin ?? origin;
+    // Origin weights come from the validated remote config.
+    profile.activePlayWeight = configStore.activePlayWeight;
+    profile.programmedPlayWeight = configStore.programmedPlayWeight;
     profile.record(SignalEvent(type, trackId, artist,
-        language: language, listenedRatio: listenedRatio));
+        language: language,
+        listenedRatio: listenedRatio,
+        origin: effectiveOrigin,
+        originDetail: originDetail));
     if (type == SignalType.playComplete || type == SignalType.repeat) {
       session.markPlayed(trackId);
       health.recordPlay();
+    }
+    // P1-4: real play/completion exposure, separate from the feed
+    // UI's impression/visibility/click. A tap is only a click; it
+    // becomes played/completion here, when playback actually
+    // happens. Exposure recording never writes taste (above).
+    if (type == SignalType.playStart) {
+      recordExposure(
+          kind: ExposureKind.played,
+          trackId: trackId,
+          artist: artist,
+          origin: effectiveOrigin, originDetail: originDetail);
+    } else if (type == SignalType.playComplete ||
+        type == SignalType.repeat) {
+      recordExposure(
+          kind: ExposureKind.completion,
+          trackId: trackId,
+          artist: artist,
+          listenedRatio: listenedRatio > 0 ? listenedRatio : null,
+          origin: effectiveOrigin, originDetail: originDetail);
     }
     if (type == SignalType.skip || type == SignalType.artistSkip) {
       health.recordSkip();
@@ -168,7 +353,11 @@ class FeedEngine {
     Map<String, CandidateSource> sources,
     FeedSurface surface,
   ) async {
-    final candidates = await fetchAllSources(sources);
+    final candidates = await fetchAllSources(
+      sources,
+      config: configStore.global,
+      qualityGateEnabled: configStore.qualityGateEnabled,
+    );
     if (candidates.isEmpty) {
       // Honest empty candidate: validation rejects it, so an
       // offline/empty refresh keeps the last snapshot instead of
@@ -176,7 +365,9 @@ class FeedEngine {
       return const FeedCandidate(sections: []);
     }
     final ranked = rankCandidates(capPool(candidates), profile,
-        surface: surface);
+        surface: surface,
+        moderateListenerMin: configStore.moderateListenerMin,
+        superListenerThreshold: configStore.superListenerThreshold);
     const cooldown = CooldownPolicy();
     for (final c in ranked) {
       c.finalScore -= cooldown.penaltyFor(c, profile);
@@ -187,8 +378,22 @@ class FeedEngine {
       for (final section in sections)
         for (final track in section.tracks) track.dedupKey,
     };
-    final topArtist =
-        profile.topArtists.isEmpty ? null : profile.topArtists.first;
+    // Must match the Because anchor chosen in _sectionsFromRanked.
+    String? anchorArtist;
+    var anchorPriority = 0.0;
+    for (final c in ranked) {
+      final priority = artistSegmentPriority(profile.artistSegment(
+        c.primaryArtist,
+        moderateMin: configStore.moderateListenerMin,
+        superThreshold: configStore.superListenerThreshold,
+      ));
+      if (priority > anchorPriority) {
+        anchorPriority = priority;
+        anchorArtist = c.primaryArtist;
+      }
+    }
+    final topArtist = anchorArtist ??
+        (profile.topArtists.isEmpty ? null : profile.topArtists.first);
     return FeedCandidate(
       sections: sections,
       // Infinite tail behind the shelves (Home only), deduped
@@ -203,6 +408,83 @@ class FeedEngine {
     );
   }
 
+  /// Migration fallback: re-seed the frozen weekly mix from a
+  /// restored snapshot section (id 'weekly_discovery:<weekKey>')
+  /// when the weekly file store has nothing (snapshot written
+  /// before the store existed). The stored file, when present, is
+  /// authoritative and this is not called.
+  void _seedWeeklyFrom(List<FeedSection> sections) {
+    for (final s in sections) {
+      if (s.id.startsWith('weekly_discovery:') && s.tracks.isNotEmpty) {
+        final weekKey = s.id.substring('weekly_discovery:'.length);
+        _weekly = WeeklyDiscovery(
+          weekKey: weekKey,
+          generatedAt: DateTime.now(),
+          seed: stableSeedHash('weekly:$weekKey'),
+          tracks: s.tracks,
+          trackReasons: s.trackReasons,
+        );
+      }
+    }
+  }
+
+  /// Persist the current weekly mix without blocking feed
+  /// generation. Store failures are swallowed by the store; the
+  /// in-memory mix still serves this session.
+  void _persistWeekly() {
+    final weekly = _weekly;
+    if (weekly == null) return;
+    unawaited(weeklyStore.save(weekly).catchError((_) {}));
+  }
+
+  /// P1-1 + P1-2 sections, built defensively: any failure yields no
+  /// P1 section and the Step 3 feed is unchanged.
+  List<FeedSection> _p1Sections(List<TrackCandidate> ranked) {
+    try {
+      final played = profile.lastPlayed.keys.toSet();
+      // Nur P1-1: favorites and active listening are separate
+      // loved sources; the Top-10 is popularity fallback only,
+      // filling Radar solely when no loved artist exists.
+      final sources = lovedArtistSources(
+        // P0-2 merged: real active-play counts unless caller overrides.
+        activePlaysByArtist:
+            activePlaysByArtist?.call() ?? profile.activeStreamsPerListener(),
+        moderateMin: configStore.moderateListenerMin,
+        superThreshold: configStore.superListenerThreshold,
+        favoriteArtists: favoriteArtists?.call() ?? const [],
+        fallbackTopArtists: profile.topArtists.take(10),
+      );
+      lastLovedArtistSources = sources;
+      final radar = releaseRadarSection(
+        ranked,
+        loved: sources.eligible,
+        sources: sources,
+        playedTrackIds: played,
+        includeAiPersona: includeAiPersona,
+      );
+      final previousWeekly = _weekly;
+      _weekly = resolveWeeklyDiscovery(
+        stored: _weekly,
+        pool: ranked,
+        playedTrackIds: played,
+        weekStartWeekday: weeklyWeekStartWeekday,
+        includeAiPersona: includeAiPersona,
+      );
+      // Persist a newly generated (or first) mix whole: seed +
+      // week key + ordered track ids. Same-week restores return
+      // the stored object identical, so no rewrite is needed.
+      if (_weekly != null && !identical(_weekly, previousWeekly)) {
+        _persistWeekly();
+      }
+      return [
+        if (radar != null) radar,
+        if (_weekly != null) _weekly!.toSection(),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
   List<FeedSection> _sectionsFromRanked(
       List<TrackCandidate> ranked, FeedSurface surface) {
     final byId = {for (final c in ranked) c.trackId: c};
@@ -215,8 +497,24 @@ class FeedEngine {
         .where((e) => e.value >= 2)
         .toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    final topArtist =
-        profile.topArtists.isEmpty ? null : profile.topArtists.first;
+    // P0-2: the Because anchor is a moderate/super artist when
+    // one is actually in the pool (chosen listening beats raw
+    // affinity); otherwise the previous top-affinity behaviour.
+    String? anchorArtist;
+    var anchorPriority = 0.0;
+    for (final c in ranked) {
+      final priority = artistSegmentPriority(profile.artistSegment(
+        c.primaryArtist,
+        moderateMin: configStore.moderateListenerMin,
+        superThreshold: configStore.superListenerThreshold,
+      ));
+      if (priority > anchorPriority) {
+        anchorPriority = priority;
+        anchorArtist = c.primaryArtist;
+      }
+    }
+    final topArtist = anchorArtist ??
+        (profile.topArtists.isEmpty ? null : profile.topArtists.first);
     final chart = ranked.where((c) => c.chartRank != null).toList()
       ..sort((a, b) => a.chartRank!.compareTo(b.chartRank!));
     final newArtists = ranked
@@ -266,6 +564,7 @@ class FeedEngine {
               : FeedReason.discoveryNewArtist,
           tracks: newArtists.take(12).toList(),
         ),
+        ..._p1Sections(ranked),
         FeedSection(
           id: 'for_you',
           title: 'For You',
@@ -280,6 +579,12 @@ class FeedEngine {
       // the next published snapshot when enabled. Objective
       // sections are never mixed (feed_composition.dart).
       mixProbe: configStore.feedMixProbe,
+      // P0-2 segment priority for anchor/discovery shelves.
+      segmentOf: (c) => profile.artistSegment(
+        c.primaryArtist,
+        moderateMin: configStore.moderateListenerMin,
+        superThreshold: configStore.superListenerThreshold,
+      ),
       affinityOf: (c) {
         final maxAffinity = profile.maxBlendedAffinity;
         if (maxAffinity <= 0) return 0;
@@ -324,4 +629,75 @@ class FeedEngine {
   Future<List<TrackCandidate>> nextBatch() => loader.nextBatch();
   Future<List<TrackCandidate>> cachedFeed() => loader.loadCached();
   String get trendingTitle => profile.trendingTitle;
+}
+
+/// Complete weekly-mix file store (P1-2), following the
+/// taste_profile.dart pattern: documents directory (not cache, so
+/// cache-clear keeps it; restart keeps it), atomic save
+/// (temp -> validate by re-decoding -> previous as `.bak` ->
+/// rename), corrupt main quarantined and backup tried. Schema
+/// migration is tolerant: legacy JSON without seed/trackIds loads
+/// (see WeeklyDiscovery.fromJson). Honest limit: clear app data /
+/// uninstall / documents wipe loses the mix; no server sync.
+class _WeeklyDiscoveryFileStore implements WeeklyDiscoveryStore {
+  Future<File> _file() async => File(
+      '${(await getApplicationDocumentsDirectory()).path}/weekly_discovery.json');
+
+  @override
+  Future<WeeklyDiscovery?> load() async {
+    try {
+      final main = await _file();
+      final fromMain = await _tryLoad(main);
+      if (fromMain != null) return fromMain;
+      if (await main.exists()) {
+        // Corrupt main: quarantine a copy, never delete outright,
+        // then try the last good backup / interrupted-save temp.
+        final stamp = DateTime.now().millisecondsSinceEpoch;
+        await main
+            .copy('${main.path}.corrupt-$stamp')
+            .catchError((_) => main);
+      }
+      return await _tryLoad(File('${main.path}.bak')) ??
+          await _tryLoad(File('${main.path}.tmp'));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<WeeklyDiscovery?> _tryLoad(File f) async {
+    try {
+      if (!await f.exists()) return null;
+      final decoded = jsonDecode(await f.readAsString());
+      return decoded is Map<String, dynamic>
+          ? WeeklyDiscovery.fromJson(decoded)
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> save(WeeklyDiscovery weekly) async {
+    try {
+      final main = await _file();
+      final tmp = File('${main.path}.tmp');
+      await tmp.writeAsString(jsonEncode(weekly.toJson()), flush: true);
+      // Validate before activating: must decode back to the same
+      // week and track ids, or the old mix stays active.
+      final check = await _tryLoad(tmp);
+      if (check == null ||
+          check.weekKey != weekly.weekKey ||
+          check.seed != weekly.seed ||
+          check.trackIds.join(',') != weekly.trackIds.join(',')) {
+        await tmp.delete().catchError((_) => tmp);
+        return;
+      }
+      if (await main.exists()) {
+        await main.copy('${main.path}.bak');
+      }
+      await tmp.rename(main.path);
+    } catch (_) {
+      // Persistence failure never blocks the feed.
+    }
+  }
 }

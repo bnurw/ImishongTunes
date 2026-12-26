@@ -68,6 +68,21 @@ class SafeConfigStore {
   /// probe running on safe defaults.
   bool get feedMixProbe =>
       _global.feedMixProbe && !_global.killSwitch && moduleEnabled('feed');
+
+  /// P0-1 weights from the current validated config.
+  double get activePlayWeight => _global.activePlayWeight;
+  double get programmedPlayWeight => _global.programmedPlayWeight;
+
+  /// P0-2 segment thresholds from the current validated config.
+  int get moderateListenerMin => _global.moderateListenerMin;
+  int get superListenerThreshold => _global.superListenerThreshold;
+
+  /// P0-3 quality gate kill switch: remote config disables it by
+  /// naming 'quality_gate' in disabledModules (Step 5 module
+  /// rule); the global kill switch also forces it off, returning
+  /// exactly Step 3 candidate behaviour.
+  bool get qualityGateEnabled =>
+      !_global.killSwitch && moduleEnabled('quality_gate');
 }
 
 /// Health signals for one config version, measured on device.

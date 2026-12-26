@@ -5,6 +5,10 @@ import 'package:path_provider/path_provider.dart';
 
 import '../intelligence/personal_lens.dart';
 import 'exposure_tracking.dart' show ResourceCaps;
+import 'listener_signals.dart';
+
+export 'listener_signals.dart'
+    show ArtistSegment, PlayOrigin, PlayOriginDetail, classifyPlayOrigin;
 
 enum SignalType { search, trackClick, playStart, playComplete, repeat, skip, like, dislike, addToPlaylist, notInterested, artistSkip, impression }
 enum TimeBucket { morning, afternoon, evening, night }
@@ -15,9 +19,18 @@ TimeBucket bucketOf(DateTime t) =>
 class SignalEvent {
   final SignalType type; final String trackId; final String artist;
   final String? language; final DateTime at; final double listenedRatio;
-  SignalEvent(this.type, this.trackId, this.artist, {this.language, DateTime? at, this.listenedRatio = 0}) : at = at ?? DateTime.now();
-  Map<String, dynamic> toJson() => {'t': type.index, 'id': trackId, 'a': artist, 'l': language, 'at': at.millisecondsSinceEpoch, 'r': listenedRatio};
-  factory SignalEvent.fromJson(Map<String, dynamic> m) => SignalEvent(SignalType.values[m['t'] as int], '${m['id']}', '${m['a']}', language: m['l'] as String?, at: DateTime.fromMillisecondsSinceEpoch(m['at'] as int), listenedRatio: (m['r'] as num?)?.toDouble() ?? 0);
+
+  /// P0-1: how this play was reached. Null = stored before P0-1
+  /// (legacy, neutral weight); [PlayOrigin.unknown] = recorded
+  /// now without a known origin (programmed weight, conservative).
+  final PlayOrigin? origin;
+
+  /// Full origin detail (entry + initiation + context) when the
+  /// real caller recorded it; [origin] is derived from it.
+  final PlayOriginDetail? originDetail;
+  SignalEvent(this.type, this.trackId, this.artist, {this.language, DateTime? at, this.listenedRatio = 0, PlayOrigin? origin, this.originDetail}) : origin = originDetail?.origin ?? origin, at = at ?? DateTime.now();
+  Map<String, dynamic> toJson() => {'t': type.index, 'id': trackId, 'a': artist, 'l': language, 'at': at.millisecondsSinceEpoch, 'r': listenedRatio, if (origin != null) 'o': origin!.name, if (originDetail != null) 'od': originDetail!.toJson()};
+  factory SignalEvent.fromJson(Map<String, dynamic> m) => SignalEvent(SignalType.values[m['t'] as int], '${m['id']}', '${m['a']}', language: m['l'] as String?, at: DateTime.fromMillisecondsSinceEpoch(m['at'] as int), listenedRatio: (m['r'] as num?)?.toDouble() ?? 0, origin: playOriginFromName(m['o']), originDetail: PlayOriginDetail.fromJson(m['od']));
 
   /// Tolerant parse for stored data: a single bad entry returns null
   /// instead of losing the whole profile.
@@ -36,6 +49,10 @@ class SignalEvent {
         language: m['l'] is String ? m['l'] as String : null,
         at: DateTime.fromMillisecondsSinceEpoch(at),
         listenedRatio: (m['r'] as num?)?.toDouble() ?? 0,
+        // Missing/invalid origin in old history -> null (neutral),
+        // never a crash and never guessed active.
+        origin: playOriginFromName(m['o']),
+        originDetail: PlayOriginDetail.fromJson(m['od']),
       );
     } catch (_) {
       return null;
@@ -67,6 +84,12 @@ class TasteProfile {
   static const Duration rapidInterestWindow = Duration(minutes: 30);
 
   String? countryCode;
+
+  /// P0-1 origin weights, fed from SafeConfigStore by FeedEngine
+  /// (defaults match GlobalConfig defaults so direct callers and
+  /// tests get audit behaviour without config wiring).
+  double activePlayWeight = 1.0;
+  double programmedPlayWeight = 0.6;
   final Map<String, double> musicLanguages = {};
 
   /// Long-term artist taste (the pre-Step-2 map, name kept for callers).
@@ -134,13 +157,25 @@ class TasteProfile {
     events.add(e);
     _expireSessionIfStale(e.at);
     final w = _decay(e.at);
-    double delta = switch (e.type) {
+    double baseDelta = switch (e.type) {
       SignalType.playComplete => 3, SignalType.repeat => 5,
       SignalType.like || SignalType.addToPlaylist => 6,
       SignalType.search => 4, SignalType.notInterested || SignalType.dislike => -10,
       SignalType.skip => e.listenedRatio < 0.2 ? -3 : e.listenedRatio < 0.5 ? -1 : e.listenedRatio < 0.8 ? 0.5 : 3,
       _ => 0,
     };
+    // P0-1: an active complete/repeat is stronger fandom evidence
+    // than a programmed one. Only positive play deltas scale:
+    // like/playlist/search are active choices by definition, and a
+    // skip penalty is equal from either origin (a skip is a skip).
+    final isPlay = e.type == SignalType.playComplete ||
+        e.type == SignalType.repeat;
+    final originFactor = isPlay && baseDelta > 0
+        ? playOriginWeight(e.origin,
+            activeWeight: activePlayWeight,
+            programmedWeight: programmedPlayWeight)
+        : 1.0;
+    final delta = baseDelta * originFactor;
     if (e.type == SignalType.notInterested || e.type == SignalType.dislike) suppressed.add(e.trackId);
     if (e.type == SignalType.artistSkip) tempArtistPenalty[e.artist] = (tempArtistPenalty[e.artist] ?? 0) + 0.2;
     if (e.type == SignalType.search) _lastSearchAt[e.artist] = e.at;
@@ -153,7 +188,7 @@ class TasteProfile {
       if (searchedAt != null &&
           e.at.difference(searchedAt) <= rapidInterestWindow &&
           !e.at.isBefore(searchedAt)) {
-        rapidBoost = 2;
+        rapidBoost = 2 * originFactor;
       }
     }
 
@@ -195,6 +230,82 @@ class TasteProfile {
     }
     _normalizeLanguages();
     _prune();
+  }
+
+  /// P0-2: trailing-30-day active plays for [artist] and the
+  /// segment they imply. Programmed/unknown/legacy plays never
+  /// count toward super -- fandom is chosen listening. Computed
+  /// from [events] each call, never stored; short/corrupt history
+  /// simply yields light/none and the feed is unchanged.
+  ({int activePlays30d, int totalPlays30d, ArtistSegment segment})
+      artistSegmentInfo(
+    String artist, {
+    DateTime? now,
+    int moderateMin = 3,
+    int superThreshold = 15,
+    double halfLifeDays = segmentRecencyHalfLifeDays,
+  }) {
+    final at = now ?? DateTime.now();
+    final cutoff = at.subtract(const Duration(days: 30));
+    var active = 0;
+    var total = 0;
+    final activeTimes = <DateTime>[];
+    for (final e in events) {
+      if (e.artist != artist) continue;
+      if (e.type != SignalType.playComplete &&
+          e.type != SignalType.repeat) {
+        continue;
+      }
+      if (e.at.isBefore(cutoff) || e.at.isAfter(at)) continue;
+      total++;
+      if (e.origin == PlayOrigin.active) { active++; activeTimes.add(e.at); }
+    }
+    return (
+      activePlays30d: active,
+      totalPlays30d: total,
+      // Nur 2026-12-26: recency-weighted segment so old interest
+      // does not suppress new; raw counts above stay for reporting.
+      segment: artistSegmentForActivePlayTimes(activeTimes,
+          now: at,
+          moderateMin: moderateMin,
+          superThreshold: superThreshold,
+          halfLifeDays: halfLifeDays),
+    );
+  }
+
+  ArtistSegment artistSegment(
+    String artist, {
+    DateTime? now,
+    int moderateMin = 3,
+    int superThreshold = 15,
+    double halfLifeDays = segmentRecencyHalfLifeDays,
+  }) =>
+      artistSegmentInfo(artist,
+              now: now,
+              moderateMin: moderateMin,
+              superThreshold: superThreshold,
+              halfLifeDays: halfLifeDays)
+          .segment;
+
+  /// Streams-per-listener per artist (single on-device listener,
+  /// so active plays/30d IS streams per listener), for every
+  /// artist with any play in the window. Sorted strongest first.
+  Map<String, int> activeStreamsPerListener({DateTime? now}) {
+    final at = now ?? DateTime.now();
+    final cutoff = at.subtract(const Duration(days: 30));
+    final counts = <String, int>{};
+    for (final e in events) {
+      if (e.origin != PlayOrigin.active) continue;
+      if (e.type != SignalType.playComplete &&
+          e.type != SignalType.repeat) {
+        continue;
+      }
+      if (e.at.isBefore(cutoff) || e.at.isAfter(at)) continue;
+      counts[e.artist] = (counts[e.artist] ?? 0) + 1;
+    }
+    final entries = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Map.fromEntries(entries);
   }
 
   void seedLanguages(Iterable<String> codes) {

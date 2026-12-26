@@ -1,5 +1,11 @@
+import 'dart:async';
+
 import 'package:Bloomee/blocs/media_player/bloomee_player_cubit.dart';
+import 'package:Bloomee/core/feed/exposure_tracking.dart';
 import 'package:Bloomee/core/feed/feed_composition.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
+import 'package:Bloomee/core/feed/listener_signals.dart';
+import 'package:Bloomee/core/feed/p1_surfaces.dart';
 import 'package:Bloomee/core/feed/feed_snapshot.dart';
 import 'package:Bloomee/core/feed/plugin_source_adapter.dart';
 import 'package:Bloomee/core/feed/track_candidate.dart';
@@ -43,12 +49,65 @@ class HomeFeedSnapshotSections extends StatelessWidget {
   final Map<String, Track> tracksById;
   final HomeMetrics metrics;
 
+  /// P1-4 exposure sink; defaults to FeedEngine.instance. Tests /
+  /// previews can inject a recorder. Never blocks scroll/play.
+  final void Function({
+    required ExposureKind kind,
+    required String trackId,
+    required String artist,
+    String? sectionId,
+    String? reasonCode,
+    Duration visibleFor,
+    double? visibleFraction,
+    double? listenedRatio,
+    PlayOrigin? origin,
+    PlayOriginDetail? originDetail,
+  })? onExposure;
+
   const HomeFeedSnapshotSections({
     super.key,
     required this.snapshot,
     required this.tracksById,
     required this.metrics,
+    this.onExposure,
   });
+
+  void _record({
+    required ExposureKind kind,
+    required TrackCandidate track,
+    required FeedSection section,
+    Duration visibleFor = Duration.zero,
+    double? visibleFraction,
+  }) {
+    try {
+      final sink = onExposure ?? FeedEngine.instance.recordExposure;
+      sink(
+        kind: kind,
+        trackId: track.trackId,
+        artist: track.primaryArtist,
+        sectionId: section.id,
+        // Per-track reason keeps taste_probe excluded from fatigue
+        // and carries the Radar loved-source tag.
+        reasonCode: section.reasonFor(track),
+        visibleFor: visibleFor,
+        visibleFraction: visibleFraction,
+        // Loophole fix: a feed surface is NOT programmed by
+        // itself. Impression/visibility carry no play origin
+        // (not plays); a click is a manual tap = active, with
+        // the full detail. Play/completion come from
+        // FeedEngine.signal with the player's recorded detail.
+        originDetail: kind == ExposureKind.click
+            ? PlayOriginDetail(
+                entrySource: 'feed:${section.id}',
+                initiation: PlayInitiation.user,
+                context: PlaybackContext.manual,
+              )
+            : null,
+      );
+    } catch (_) {
+      // Tracking error never blocks scroll/play (P1-4).
+    }
+  }
 
   /// Vertical lead rows shown before the horizontal shelves. The
   /// playback queue still contains the whole lead section.
@@ -68,19 +127,51 @@ class HomeFeedSnapshotSections extends StatelessWidget {
         if (identical(section, lead)) {
           return Padding(
             padding: const EdgeInsets.only(top: 20),
-            child: _LeadSection(section: section, tracksById: tracksById),
+            child: _LeadSection(
+              section: section,
+              tracksById: tracksById,
+              record: _record,
+              snapshotId: snapshot.snapshotId,
+            ),
           );
         }
         final tracks = resolvedPluginTracks(section.tracks, tracksById);
         if (tracks.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(top: 15),
-          child: HomeTrackShelf(
-            key: ValueKey('feed-shelf:${section.id}'),
-            label: section.title,
-            queueTitle: section.title,
-            tracks: tracks,
-            metrics: metrics,
+          child: _ShelfExposureReporter(
+            key: ValueKey('feed-exposure:${snapshot.snapshotId}:${section.id}'),
+            section: section,
+            record: _record,
+            builder: (onVisibility) => HomeTrackShelf(
+              key: ValueKey('feed-shelf:${section.id}'),
+              label: section.title,
+              queueTitle: section.title,
+              tracks: tracks,
+              metrics: metrics,
+              subtitle: _subtitleFor(section),
+              onTrackVisibility: onVisibility,
+              // Manual shelf tap: user + manual, entry = this
+              // feed section. The player records it for the tapped
+              // track only; queue continuation is autoplay.
+              originDetail: PlayOriginDetail(
+                entrySource: 'feed:${section.id}',
+                initiation: PlayInitiation.user,
+                context: PlaybackContext.manual,
+              ),
+              onTrackClicked: (track) {
+                for (final c in section.tracks) {
+                  if (c.trackId == track.id) {
+                    // Tap = click only, never played (P1-4).
+                    _record(
+                        kind: ExposureKind.click,
+                        track: c,
+                        section: section);
+                    break;
+                  }
+                }
+              },
+            ),
           ),
         );
       },
@@ -111,11 +202,234 @@ class HomeFeedSnapshotSections extends StatelessWidget {
 /// title and artists, playing through the existing player with the
 /// whole section as the queue (same loadPlaylist call HomeTrackShelf
 /// makes).
+String? _becauseArtist(FeedSection s) =>
+    s.reasonCode == FeedReason.becauseArtist &&
+            s.title.startsWith('Because You Listened to ')
+        ? s.title.substring('Because You Listened to '.length)
+        : null;
+
+typedef _RecordExposure = void Function({
+  required ExposureKind kind,
+  required TrackCandidate track,
+  required FeedSection section,
+  Duration visibleFor,
+  double? visibleFraction,
+});
+
+/// P1-3 display line: the section subtitle (weekly date label, or
+/// the Radar why line) plus the simple why-this-song line when they
+/// differ. One plain line, never a score.
+String? _subtitleFor(FeedSection section) {
+  final why = feedWhyText(section, artist: _becauseArtist(section));
+  final subtitle = section.subtitle;
+  if (subtitle == null || subtitle.isEmpty) return why;
+  if (why == null || why == subtitle) return subtitle;
+  return '$subtitle \u00b7 $why';
+}
+
+/// P1-4 per-track visibility accumulator, fed real geometry
+/// samples (fraction of the card on screen). Impression fires once
+/// when the fraction first exceeds 0; visible time accumulates
+/// only while at least half the card is on screen; finish emits
+/// one visibility event with that duration + peak fraction, which
+/// ExposureHistory classifies as quick-scroll vs dwell. Samples
+/// are ~250 ms apart; an interval longer than 600 ms (background,
+/// jank) is not counted, since visibility during it is unknown.
+class _VisibilityAccumulator {
+  bool _impressionSent = false;
+  Duration _visibleFor = Duration.zero;
+  double _peakFraction = 0;
+  double _lastFraction = 0;
+  DateTime? _lastSampleAt;
+  bool _finished = false;
+
+  void sample(
+    double fraction,
+    void Function(ExposureKind kind, Duration visibleFor, double fraction)
+        emit,
+  ) {
+    if (_finished) return;
+    final now = DateTime.now();
+    final f = fraction.clamp(0.0, 1.0).toDouble();
+    final lastAt = _lastSampleAt;
+    if (lastAt != null && _lastFraction >= 0.5) {
+      final delta = now.difference(lastAt);
+      if (delta <= const Duration(milliseconds: 600)) {
+        _visibleFor += delta;
+      }
+    }
+    _lastSampleAt = now;
+    _lastFraction = f;
+    if (f > _peakFraction) _peakFraction = f;
+    if (f > 0 && !_impressionSent) {
+      _impressionSent = true;
+      emit(ExposureKind.shown, Duration.zero, f);
+    }
+  }
+
+  void finish(
+    void Function(ExposureKind kind, Duration visibleFor, double fraction)
+        emit,
+  ) {
+    if (_finished) return;
+    _finished = true;
+    // Only a track that actually entered the screen gets a
+    // visibility event; off-screen shelf columns record nothing.
+    if (_impressionSent) {
+      emit(ExposureKind.visible, _visibleFor, _peakFraction);
+    }
+  }
+}
+
+/// Shelf reporter: HomeTrackShelf samples each track's real
+/// on-screen fraction (scroll offset + viewport + screen rect);
+/// this accumulates per candidate. Tracks whose plugin object is
+/// not rendered never sample, so they record nothing -- honest,
+/// unlike the old section-level build/dispose proxy which counted
+/// off-screen columns as shown.
+class _ShelfExposureReporter extends StatefulWidget {
+  final FeedSection section;
+  final _RecordExposure record;
+  final Widget Function(
+      void Function(Track track, double visibleFraction) onVisibility)
+      builder;
+  const _ShelfExposureReporter({
+    super.key,
+    required this.section,
+    required this.record,
+    required this.builder,
+  });
+  @override
+  State<_ShelfExposureReporter> createState() =>
+      _ShelfExposureReporterState();
+}
+
+class _ShelfExposureReporterState extends State<_ShelfExposureReporter> {
+  final _accumulators = <String, _VisibilityAccumulator>{};
+  bool _disposed = false;
+
+  void _emit(TrackCandidate track, ExposureKind kind,
+      Duration visibleFor, double fraction) {
+    widget.record(
+      kind: kind,
+      track: track,
+      section: widget.section,
+      visibleFor: visibleFor,
+      visibleFraction: fraction,
+    );
+  }
+
+  void _onVisibility(Track track, double fraction) {
+    if (_disposed) return;
+    for (final candidate in widget.section.tracks) {
+      if (candidate.trackId == track.id) {
+        _accumulators
+            .putIfAbsent(candidate.trackId, _VisibilityAccumulator.new)
+            .sample(fraction,
+                (kind, visibleFor, f) => _emit(candidate, kind, visibleFor, f));
+        break;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    for (final candidate in widget.section.tracks) {
+      _accumulators[candidate.trackId]?.finish(
+          (kind, visibleFor, f) => _emit(candidate, kind, visibleFor, f));
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_onVisibility);
+}
+
+/// Lead-row reporter: samples this row's own RenderBox against the
+/// screen rect (~250 ms + first frame), so a row built by the
+/// sliver but off screen records no impression, and visible time
+/// counts only while at least half the row is on screen.
+class _RowVisibilityReporter extends StatefulWidget {
+  final FeedSection section;
+  final TrackCandidate track;
+  final _RecordExposure record;
+  final Widget child;
+  const _RowVisibilityReporter({
+    super.key,
+    required this.section,
+    required this.track,
+    required this.record,
+    required this.child,
+  });
+  @override
+  State<_RowVisibilityReporter> createState() =>
+      _RowVisibilityReporterState();
+}
+
+class _RowVisibilityReporterState extends State<_RowVisibilityReporter> {
+  final _accumulator = _VisibilityAccumulator();
+  Timer? _timer;
+
+  void _emit(ExposureKind kind, Duration visibleFor, double fraction) {
+    widget.record(
+      kind: kind,
+      track: widget.track,
+      section: widget.section,
+      visibleFor: visibleFor,
+      visibleFraction: fraction,
+    );
+  }
+
+  void _sample() {
+    if (!mounted) return;
+    try {
+      final box = context.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize || box.size.isEmpty) return;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      final screen = Offset.zero & MediaQuery.sizeOf(context);
+      final visible = rect.intersect(screen);
+      final fraction = visible.isEmpty
+          ? 0.0
+          : (visible.width * visible.height) /
+              (rect.width * rect.height);
+      _accumulator.sample(fraction, _emit);
+    } catch (_) {
+      // Tracking error never blocks scroll/play (P1-4).
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sample());
+    _timer = Timer.periodic(
+        const Duration(milliseconds: 250), (_) => _sample());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _accumulator.finish(_emit);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class _LeadSection extends StatelessWidget {
   final FeedSection section;
   final Map<String, Track> tracksById;
+  final _RecordExposure record;
+  final String snapshotId;
 
-  const _LeadSection({required this.section, required this.tracksById});
+  const _LeadSection({
+    required this.section,
+    required this.tracksById,
+    required this.record,
+    required this.snapshotId,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -126,13 +440,28 @@ class _LeadSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         HomeSectionTitle(section.title),
+        if (_subtitleFor(section) != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 20, top: 2),
+            child: Text(
+              _subtitleFor(section)!,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         const SizedBox(height: 4),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Column(
             children: [
               for (final candidate in rows)
-                _row(context, candidate, queue),
+                _RowVisibilityReporter(
+                  key: ValueKey(
+                      'feed-exposure:$snapshotId:${section.id}:${candidate.trackId}'),
+                  section: section,
+                  track: candidate,
+                  record: record,
+                  child: _row(context, candidate, queue),
+                ),
             ],
           ),
         ),
@@ -183,14 +512,25 @@ class _LeadSection extends StatelessWidget {
     return SongCardWidget(
       key: ValueKey('feed-lead:${track.id}'),
       song: track,
-      onTap: () => context
+      onTap: () {
+        // Tap = click only; played/completion come from the
+        // playback signal path (FeedEngine.signal), not the tap.
+        record(
+            kind: ExposureKind.click, track: candidate, section: section);
+        context
           .read<BloomeePlayerCubit>()
           .bloomeePlayer
           .loadPlaylist(
             Playlist(tracks: queue, title: section.title),
             idx: queueIndex < 0 ? 0 : queueIndex,
             doPlay: true,
-          ),
+            originDetail: PlayOriginDetail(
+              entrySource: 'feed:${section.id}',
+              initiation: PlayInitiation.user,
+              context: PlaybackContext.manual,
+            ),
+          );
+      },
       onOptionsTap: () =>
           showMoreBottomSheet(context, track, showSinglePlay: true),
     );

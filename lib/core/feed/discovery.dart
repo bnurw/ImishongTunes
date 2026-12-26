@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
+import '../intelligence/global_config.dart';
 import 'exposure_tracking.dart' show ResourceCaps;
 import 'feed_composition.dart';
 import 'feed_hardening.dart' show capPool;
-import 'track_candidate.dart';
+import 'listener_signals.dart';
+import 'quality_gate.dart';
 import 'taste_profile.dart';
+import 'track_candidate.dart';
 
 typedef CandidateSource = Future<List<TrackCandidate>> Function();
 
@@ -15,18 +18,38 @@ typedef CandidateSource = Future<List<TrackCandidate>> Function();
 Future<List<TrackCandidate>> fetchAllSources(
   Map<String, CandidateSource> sources, {
   Duration timeout = const Duration(seconds: 8),
+
+  /// P0-3 quality gate, applied per source list (a source is one
+  /// section, which is what burst detection means). The user's
+  /// own library/download/local sources are never gated.
+  GlobalConfig config = GlobalConfig.safeDefault,
+  bool qualityGateEnabled = true,
+  Set<String> protectedTrackIds = const {},
 }) async {
   final results = await Future.wait(sources.entries.map((e) async {
     try {
       final list = await e.value().timeout(timeout);
       for (final c in list) { c.sourceNames.add(e.key); }
-      return list;
+      return applyQualityGate(
+        list,
+        config: config,
+        // Own library/downloads/local sources are never gated.
+        enabled: qualityGateEnabled && !isOwnLibrarySourceName(e.key),
+        protectedTrackIds: protectedTrackIds,
+      );
     } catch (_) {
       return <TrackCandidate>[]; // failed source = empty, feed continues
     }
   }));
+  // Cross-source merge is strong-identity only (same rule as
+  // the gate): same title+artist with a different version, a
+  // clearly different duration, or a missing duration survives
+  // as its own candidate instead of being merged away.
   // Step 6 resource cap (2.8): candidate pool bounded at source.
-  return capPool(deduplicate(results.expand((l) => l).toList()));
+  return capPool(deduplicate(
+    results.expand((l) => l).toList(),
+    toleranceSec: config.qualityGateDuplicateToleranceSec,
+  ));
 }
 
 /// Bounded consensus: 1 source 0, 2 sources .5, 3+ sources 1.
@@ -44,7 +67,9 @@ double consensusScore(TrackCandidate c) =>
 /// higher rate than on Home. Explore never copies the Home feed.
 List<TrackCandidate> rankCandidates(
     List<TrackCandidate> candidates, TasteProfile profile,
-    {FeedSurface surface = FeedSurface.home}) {
+    {FeedSurface surface = FeedSurface.home,
+    int moderateListenerMin = 3,
+    int superListenerThreshold = 15}) {
   // Three-profile blend (Step 2): long-term + short-term + session,
   // so rapid/session interest ranks now without rewriting long-term.
   final maxAffinity = profile.maxBlendedAffinity;
@@ -57,6 +82,15 @@ List<TrackCandidate> rankCandidates(
         : (profile.musicLanguages[c.musicLanguage] ?? 0);
     final freshness =
         c.chartRank == null ? 0.0 : (1 / c.chartRank!).clamp(0, 1).toDouble();
+    // P0-2: moderate/super artists (chosen listening, 30d) get a
+    // small ranking priority on Home; Explore stays discovery-led
+    // so light/new artists are not crowded out there.
+    final segmentBoost = surface == FeedSurface.home
+        ? 0.05 *
+            artistSegmentPriority(profile.artistSegment(c.primaryArtist,
+                moderateMin: moderateListenerMin,
+                superThreshold: superListenerThreshold))
+        : 0.0;
     if (surface == FeedSurface.explore) {
       final isNewArtist =
           profile.blendedArtistAffinity(c.primaryArtist) <= 0;
@@ -71,7 +105,8 @@ List<TrackCandidate> rankCandidates(
                 profile.tempArtistPenalty[c.primaryArtist] ?? 0,
           ) +
           0.10 * freshness +
-          (isNewArtist ? 0.18 : 0);
+          (isNewArtist ? 0.18 : 0) -
+          c.qualityPenalty; // P0-3 demotion
     } else {
       c.finalScore = scoreCandidate(
         artistAffinity: affinity.clamp(0, 1),
@@ -80,7 +115,9 @@ List<TrackCandidate> rankCandidates(
         freshness: freshness,
         negativePenalty: profile.suppressed.contains(c.trackId) ? 10 : 0,
         tempArtistPenalty: profile.tempArtistPenalty[c.primaryArtist] ?? 0,
-      );
+      ) +
+          segmentBoost -
+          c.qualityPenalty; // P0-3 demotion
     }
   }
   candidates.sort((a, b) => b.finalScore.compareTo(a.finalScore));
@@ -180,6 +217,7 @@ class PlaybackResolver {
       return TrackCandidate(
         trackId: '${cached['id']}', title: meta.title,
         primaryArtist: meta.primaryArtist, playable: true,
+        duration: meta.duration, isrc: meta.isrc,
         playableProvider: cached['provider'] as String?,
         playableId: '${cached['id']}',
       );
@@ -188,11 +226,24 @@ class PlaybackResolver {
     TrackCandidate? best;
     var bestScore = 0.0;
     for (final r in results) {
+      // Identity first: a different ISRC, a different version
+      // (remix/live/acoustic/...), or a clearly different
+      // duration is a different recording, never a match --
+      // same title+artist alone does not prove sameness.
+      if (meta.isrc != null && r.isrc != null && meta.isrc != r.isrc) {
+        continue;
+      }
+      if (r.versionSignature != meta.versionSignature) continue;
+      final durationKnown = meta.duration != null && r.duration != null;
+      final durationDiff = durationKnown
+          ? (meta.duration! - r.duration!).inSeconds.abs()
+          : null;
+      if (durationDiff != null && durationDiff > 5) continue;
       var s = 0.0;
-      if (normalizeText(r.cleanTitle) == normalizeText(meta.cleanTitle)) s += 0.5;
-      if (normalizeText(r.primaryArtist) == normalizeText(meta.primaryArtist)) s += 0.4;
-      if (meta.duration != null && r.duration != null &&
-          (meta.duration! - r.duration!).inSeconds.abs() <= 5) s += 0.1;
+      if (meta.isrc != null && meta.isrc == r.isrc) s += 1.0;
+      if (r.baseTitle == meta.baseTitle) s += 0.5;
+      if (r.artistKey == meta.artistKey) s += 0.4;
+      if (durationDiff != null) s += 0.1;
       if (s > bestScore) { bestScore = s; best = r; }
     }
     if (best == null || bestScore < 0.8) return null; // never wrong track

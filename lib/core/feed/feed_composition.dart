@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'listener_signals.dart';
 import 'track_candidate.dart';
 
 /// Step 3: dynamic feed composition, dedupe, artist diversity and
@@ -35,6 +36,8 @@ abstract final class FeedReason {
   static const discoveryNewArtist = 'discovery_new_artist';
   static const dedupeException = 'dedupe_exception';
   static const personalized = 'personalized';
+  static const releaseRadar = 'release_radar';
+  static const weeklyDiscovery = 'weekly_discovery';
 
   /// Nur 2026-12-26 feed-mix probe: a deliberately lower-match track
   /// interleaved so tap/skip behaviour reveals taste. Internal only;
@@ -54,6 +57,8 @@ abstract final class FeedReason {
     discoveryNewGenre,
     discoveryNewArtist,
     personalized,
+    releaseRadar,
+    weeklyDiscovery,
   };
 }
 
@@ -78,6 +83,24 @@ class FeedSection {
   /// dedupe exceptions; empty for ordinary sections.
   final Map<String, String> trackReasons;
 
+  /// Optional muted line under the title (why-this-song / weekly
+  /// date label). Null = no subtitle, section still shown.
+  final String? subtitle;
+
+  /// Keep caller order inside the shelf (Release Radar date order,
+  /// frozen weekly mix): composition skips diversity + mix-probe
+  /// reordering.
+  final bool preserveOrder;
+
+  /// Frozen-list exemption (loophole fix 2026-12-26): this section
+  /// displays EXACTLY its stored tracks (Weekly Discovery), even
+  /// when another section already shows the same track. Cross-
+  /// section dedupe must never silently shrink a frozen list --
+  /// frozen list == final display, in stored order. Within-section
+  /// duplicates still collapse. Snapshot validation accepts the
+  /// repeat only for sections carrying this flag.
+  final bool dedupeExempt;
+
   FeedSection({
     required this.id,
     required this.title,
@@ -86,6 +109,9 @@ class FeedSection {
     this.objective = false,
     this.highImportance = false,
     Map<String, String>? trackReasons,
+    this.subtitle,
+    this.preserveOrder = false,
+    this.dedupeExempt = false,
   })  : tracks = List.unmodifiable(tracks),
         trackReasons = Map.unmodifiable(trackReasons ?? const {});
 
@@ -180,6 +206,12 @@ List<FeedSection> composeFeed(
   /// behaviour is unchanged until the caller enables it after device
   /// testing. Objective sections are never mixed.
   bool mixProbe = false,
+
+  /// P0-2 per-artist listener segment, supplied by the caller
+  /// (computed from taste history). Null = no segment signal,
+  /// composition is exactly Step 3. Objective sections never
+  /// read it: pure objective rank stays pure.
+  ArtistSegment Function(TrackCandidate)? segmentOf,
 }) {
   final at = now ?? DateTime.now();
   final valid = <FeedSection>[];
@@ -203,6 +235,9 @@ List<FeedSection> composeFeed(
       objective: section.objective,
       highImportance: section.highImportance,
       trackReasons: section.trackReasons,
+      subtitle: section.subtitle,
+      preserveOrder: section.preserveOrder,
+      dedupeExempt: section.dedupeExempt,
     ));
   }
   if (valid.isEmpty) return const [];
@@ -234,18 +269,45 @@ List<FeedSection> composeFeed(
             ? 1.0
             : 0.0;
     final importance = s.highImportance ? 1.0 : 0.0;
+    // P0-2: anchor shelves (Because / On Repeat / For You-Daily
+    // Mix) earn priority from moderate/super artists; discovery
+    // shelves earn a smaller bonus from light/none artists, who
+    // are discovery candidates rather than anchors.
+    var segmentBonus = 0.0;
+    if (segmentOf != null && !s.objective) {
+      final isAnchor = s.reasonCode == FeedReason.becauseArtist ||
+          s.reasonCode == FeedReason.onRepeat ||
+          s.reasonCode == FeedReason.personalized;
+      final isDiscovery =
+          s.reasonCode == FeedReason.discoveryNewGenre ||
+              s.reasonCode == FeedReason.discoveryNewArtist;
+      if (isAnchor || isDiscovery) {
+        final mean = s.tracks
+                .map((t) => isAnchor
+                    ? artistSegmentPriority(segmentOf(t))
+                    : (segmentOf(t) == ArtistSegment.light ||
+                            segmentOf(t) == ArtistSegment.none
+                        ? 1.0
+                        : 0.0))
+                .reduce((a, b) => a + b) /
+            n;
+        segmentBonus = (isAnchor ? 0.10 : 0.05) * mean;
+      }
+    }
     return switch (surface) {
       FeedSurface.home => 0.45 * relevance +
           0.20 * freshness +
           0.25 * profile +
           0.10 * sizeFactor +
-          0.15 * importance,
+          0.15 * importance +
+          segmentBonus,
       FeedSurface.explore => 0.30 * relevance +
           0.35 * freshness +
           0.10 * profile +
           0.10 * sizeFactor +
           0.25 * discoveryBonus +
-          0.05 * importance,
+          0.05 * importance +
+          segmentBonus,
     };
   }
 
@@ -267,21 +329,27 @@ List<FeedSection> composeFeed(
         final justified = section.highImportance &&
             (section.reasonCode == FeedReason.recentlyPlayed ||
                 section.reasonCode == FeedReason.onRepeat);
-        if (!justified) continue; // dedupe default
-        reasons[track.dedupKey] = FeedReason.dedupeException;
+        if (section.dedupeExempt) {
+          // Frozen weekly list: keep the track, keep its own
+          // reason (weekly/probe) -- display == stored list.
+        } else if (!justified) {
+          continue; // dedupe default
+        } else {
+          reasons[track.dedupKey] = FeedReason.dedupeException;
+        }
       }
       kept.add(track);
     }
     if (kept.isEmpty) continue;
     // Personalized shelves get diversity; objective rank is untouched.
-    var ordered = section.objective
+    var ordered = (section.objective || section.preserveOrder)
         ? kept
         : applyArtistDiversity<TrackCandidate>(
             kept,
             artistOf: (t) => t.primaryArtist,
             scoreOf: (t) => t.finalScore,
           );
-    if (mixProbe && !section.objective) {
+    if (mixProbe && !section.objective && !section.preserveOrder) {
       final mixed = interleaveMatchBands(ordered);
       ordered = mixed.tracks;
       for (final t in mixed.probes) {
@@ -299,6 +367,9 @@ List<FeedSection> composeFeed(
       objective: section.objective,
       highImportance: section.highImportance,
       trackReasons: reasons,
+      subtitle: section.subtitle,
+      preserveOrder: section.preserveOrder,
+      dedupeExempt: section.dedupeExempt,
     ));
   }
   return out;

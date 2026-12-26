@@ -93,6 +93,9 @@ class FeedSnapshot {
               'reasonCode': s.reasonCode,
               'objective': s.objective,
               'highImportance': s.highImportance,
+              'subtitle': s.subtitle,
+              'preserveOrder': s.preserveOrder,
+              'dedupeExempt': s.dedupeExempt,
               'trackReasons': s.trackReasons,
               'tracks': [
                 for (final t in s.tracks)
@@ -108,6 +111,8 @@ class FeedSnapshot {
                     'playable': t.playable,
                     'playableId': t.playableId,
                     'playableProvider': t.playableProvider,
+                    'releaseDate': t.releaseDate?.toIso8601String(),
+                    'aiPersona': t.aiPersona,
                   },
               ],
             },
@@ -163,6 +168,8 @@ class FeedSnapshot {
             playable: m['playable'] == true,
             playableId: asString(m['playableId']),
             playableProvider: asString(m['playableProvider']),
+            releaseDate: DateTime.tryParse('${m['releaseDate'] ?? ''}'),
+            aiPersona: m['aiPersona'] is bool ? m['aiPersona'] as bool : null,
           );
           // Skip the malformed track, keep the rest of the feed.
           if (track.isValid) tracks.add(track);
@@ -176,6 +183,9 @@ class FeedSnapshot {
           tracks: tracks,
           objective: rawSection['objective'] == true,
           highImportance: rawSection['highImportance'] == true,
+          subtitle: asString(rawSection['subtitle']),
+          preserveOrder: rawSection['preserveOrder'] == true,
+          dedupeExempt: rawSection['dedupeExempt'] == true,
           trackReasons: rawReasons is Map
               ? {
                   for (final e in rawReasons.entries)
@@ -239,6 +249,8 @@ const _knownReasons = {
   FeedReason.dedupeException,
   FeedReason.personalized,
   FeedReason.neutral,
+  FeedReason.releaseRadar,
+  FeedReason.weeklyDiscovery,
 };
 
 /// Validate a candidate feed before publish (Step 4): section type,
@@ -301,11 +313,12 @@ FeedValidationResult validateFeedSections(
         errors.add('duplicate_in_section:${section.id}:${track.trackId}');
       }
       if (shownKeys.contains(track.dedupKey)) {
-        final justified = section.highImportance &&
-            (section.reasonCode == FeedReason.recentlyPlayed ||
-                section.reasonCode == FeedReason.onRepeat) &&
-            section.trackReasons[track.dedupKey] ==
-                FeedReason.dedupeException;
+        final justified = section.dedupeExempt ||
+            (section.highImportance &&
+                (section.reasonCode == FeedReason.recentlyPlayed ||
+                    section.reasonCode == FeedReason.onRepeat) &&
+                section.trackReasons[track.dedupKey] ==
+                    FeedReason.dedupeException);
         if (!justified) {
           errors.add('duplicate_across_sections:${track.trackId}');
         }
