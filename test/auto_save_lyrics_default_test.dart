@@ -1,4 +1,4 @@
-import 'package:Bloomee/blocs/settings_cubit/cubit/settings_state.dart';
+import 'package:Bloomee/blocs/settings_cubit/cubit/settings_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

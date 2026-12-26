@@ -17,6 +17,7 @@ import 'package:Bloomee/services/db/dao/track_dao.dart';
 import 'package:Bloomee/services/db/dao/playlist_dao.dart';
 import 'package:Bloomee/services/db/dao/settings_dao.dart';
 import 'package:Bloomee/services/db/global_db.dart';
+import 'package:Bloomee/services/plugin/plugin_locale_context.dart';
 import 'package:Bloomee/services/plugin/plugin_service.dart';
 import 'package:Bloomee/src/rust/api/plugin/commands.dart';
 import 'package:Bloomee/src/rust/api/plugin/models.dart';
@@ -40,7 +41,9 @@ class _ControlledPlugin extends PluginService {
   final requests = <Completer<PluginResponse>>[];
   @override
   Future<PluginResponse> execute(
-      {required String pluginId, required PluginRequest request}) {
+      {required String pluginId,
+      required PluginRequest request,
+      PluginLocaleContext? localeContext}) {
     final result = Completer<PluginResponse>();
     requests.add(result);
     return result.future;

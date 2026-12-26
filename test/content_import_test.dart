@@ -4,6 +4,7 @@ import 'package:Bloomee/plugins/blocs/import/content_import_cubit.dart';
 import 'package:Bloomee/plugins/blocs/import/content_import_state.dart';
 import 'package:Bloomee/services/db/dao/playlist_dao.dart';
 import 'package:Bloomee/services/db/dao/track_dao.dart';
+import 'package:Bloomee/services/plugin/plugin_locale_context.dart';
 import 'package:Bloomee/services/plugin/plugin_service.dart';
 import 'package:Bloomee/src/rust/api/plugin/commands.dart';
 import 'package:Bloomee/src/rust/api/plugin/models.dart';
@@ -29,6 +30,7 @@ class _ControlledPlugin extends PluginService {
   Future<PluginResponse> execute({
     required String pluginId,
     required PluginRequest request,
+    PluginLocaleContext? localeContext,
   }) {
     final command = (request as PluginRequest_ContentImporter).field0;
     final pending = _Request(pluginId, command);
