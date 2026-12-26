@@ -329,6 +329,61 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
               fit: BoxFit.contain,
             ),
           );
+          // Split background like Nur's reference (2026-12-26):
+          // dark panel left, light panel right, cover image centred
+          // over the join. Used in character + wave modes; cover
+          // mode stays full-bleed, page blurred aura unchanged.
+          final splitBackground = LayoutBuilder(
+            builder: (context, constraints) => ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        flex: (CoverWaveAnimation.splitDarkFraction * 100)
+                            .round(),
+                        child: const ColoredBox(
+                          color: CoverWaveAnimation.splitDarkColor,
+                        ),
+                      ),
+                      Expanded(
+                        flex: ((1 - CoverWaveAnimation.splitDarkFraction) *
+                                100)
+                            .round(),
+                        child: const ColoredBox(
+                          color: CoverWaveAnimation.splitLightColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: constraints.maxWidth *
+                          CoverWaveAnimation.splitCoverInsetX,
+                      vertical: constraints.maxHeight *
+                          CoverWaveAnimation.splitCoverInsetY,
+                    ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            blurRadius: 18,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: cover,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
           return SizedBox.expand(
             child: Center(
               child: AspectRatio(
@@ -360,19 +415,57 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
                     ),
                     child: KeyedSubtree(
                       key: ValueKey(_tapMode),
+                      // Character/wave background is Nur's reference
+                      // split (2026-12-26): dark left, light right,
+                      // cover centred; animation plays over it.
+                      // Cover mode full-bleed, aura unchanged.
                       child: _tapMode == 0
                           ? cover
                           : StreamBuilder<bool>(
                               stream: bloomeePlayerCubit
                                   .bloomeePlayer.engine.playingStream,
-                              builder: (context, playing) => _tapMode == 1
-                                  ? CoverCharacterAnimation(
-                                      isPlaying: playing.data ?? false,
-                                      fallback: cover,
+                              builder: (context, playing) => Stack(
+                                fit: StackFit.expand,
+                                clipBehavior: Clip.none,
+                                children: [
+                                  splitBackground,
+                                  if (_tapMode == 1)
+                                    // Sprite is opaque, so it sits inset
+                                    // as a panel over the split + cover;
+                                    // notes rise beyond the card.
+                                    Padding(
+                                      padding: const EdgeInsets.all(18),
+                                      child: CoverCharacterAnimation(
+                                        isPlaying: playing.data ?? false,
+                                        fallback: cover,
+                                      ),
                                     )
-                                  : CoverWaveAnimation(
-                                      isPlaying: playing.data ?? false,
+                                  else
+                                    // Wave area = centred cover image
+                                    // area, a bit bigger (Nur,
+                                    // 2026-12-26): crystal bars in cover
+                                    // secondary colour jump over the
+                                    // cover, spilling slightly past its
+                                    // edges, not across the whole card.
+                                    LayoutBuilder(
+                                      builder: (context, constraints) =>
+                                          Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: constraints.maxWidth *
+                                              CoverWaveAnimation
+                                                  .splitWaveInsetX,
+                                          vertical: constraints.maxHeight *
+                                              CoverWaveAnimation
+                                                  .splitWaveInsetY,
+                                        ),
+                                        child: CoverWaveAnimation(
+                                          isPlaying: playing.data ?? false,
+                                          coverImageUrl: lowResUrl,
+                                        ),
+                                      ),
                                     ),
+                                ],
+                              ),
                             ),
                     ),
                   ),
