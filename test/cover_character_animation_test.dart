@@ -1,5 +1,6 @@
 import 'package:Bloomee/screens/widgets/cover_character_animation.dart';
 import 'package:Bloomee/screens/widgets/cover_wave_animation.dart';
+import 'package:Bloomee/screens/widgets/cover_lyrics_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,5 +51,37 @@ void main() {
         lessThan(CoverWaveAnimation.splitCoverInsetY));
     expect(CoverWaveAnimation.splitWaveInsetX, greaterThan(0));
     expect(CoverWaveAnimation.splitWaveInsetY, greaterThan(0));
+  });
+  test('tap cycle: cover -> character -> wave -> lyrics -> cover', () {
+    expect(CoverLyricsPanel.tapModeCount, 4);
+    expect([0, 1, 2, 3].map(CoverLyricsPanel.nextMode), [1, 2, 3, 0]);
+  });
+  test('lyrics font tuned to cover width, capped', () {
+    expect(CoverLyricsPanel.activeFontForWidth(340), closeTo(20.06, 0.01));
+    expect(CoverLyricsPanel.activeFontForWidth(200), 18);
+    expect(CoverLyricsPanel.activeFontForWidth(600), 22);
+  });
+  test('target button visible during scrolling and when away', () {
+    expect(
+        CoverLyricsPanel.targetVisible(following: true, scrolling: true),
+        isTrue);
+    expect(
+        CoverLyricsPanel.targetVisible(following: false, scrolling: false),
+        isTrue);
+    expect(
+        CoverLyricsPanel.targetVisible(following: false, scrolling: true),
+        isTrue);
+    expect(
+        CoverLyricsPanel.targetVisible(following: true, scrolling: false),
+        isFalse);
+  });
+  test('lyrics alpha: middle full, neighbours readable grey', () {
+    expect(CoverLyricsPanel.alphaForDistance(0), 1);
+    expect(CoverLyricsPanel.alphaForDistance(1), closeTo(0.69, 0.001));
+    expect(CoverLyricsPanel.alphaForDistance(1),
+        lessThan(CoverLyricsPanel.alphaForDistance(0)));
+    expect(CoverLyricsPanel.alphaForDistance(2), closeTo(0.60, 0.001));
+    expect(CoverLyricsPanel.alphaForDistance(4), closeTo(0.42, 0.001));
+    expect(CoverLyricsPanel.alphaForDistance(9), 0.38);
   });
 }

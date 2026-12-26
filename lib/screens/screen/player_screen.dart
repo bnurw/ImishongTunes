@@ -14,6 +14,7 @@ import 'package:Bloomee/screens/widgets/up_next_panel.dart';
 import 'package:Bloomee/screens/widgets/volume_slider.dart';
 import 'package:Bloomee/screens/widgets/cover_character_animation.dart';
 import 'package:Bloomee/screens/widgets/cover_wave_animation.dart';
+import 'package:Bloomee/screens/widgets/cover_lyrics_panel.dart';
 import 'package:Bloomee/screens/widgets/media_metadata_links.dart';
 import 'package:Bloomee/screens/screen/player_views/segments_sheet.dart';
 import 'package:Bloomee/services/bloomee_player.dart';
@@ -303,7 +304,7 @@ class CoverImageVolSlider extends StatefulWidget {
 
 class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
   /// Tap cycle (Nur, 2026-12-26): 0 cover -> 1 character animation ->
-  /// 2 sound-wave bars -> back to cover.
+  /// 2 crystal wave -> 3 lyrics in the cover area -> back to cover.
   int _tapMode = 0;
 
   @override
@@ -311,6 +312,8 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
     final bloomeePlayerCubit = context.read<BloomeePlayerCubit>();
 
     return VolumeDragController(
+      // Lyrics mode: scroll / line-tap seek wins over volume drag.
+      enabled: _tapMode != 3,
       child: StreamBuilder<MediaItem?>(
         stream: bloomeePlayerCubit.bloomeePlayer.mediaItem,
         builder: (context, snapshot) {
@@ -389,9 +392,10 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
               child: AspectRatio(
                 aspectRatio: 1.0,
                 child: GestureDetector(
-                  // Tap cycle: cover -> character -> sound wave -> cover.
-                  onTap: () =>
-                      setState(() => _tapMode = (_tapMode + 1) % 3),
+                  // Tap cycle: cover -> character -> crystal wave ->
+                  // lyrics -> cover.
+                  onTap: () => setState(
+                      () => _tapMode = CoverLyricsPanel.nextMode(_tapMode)),
                   // Smooth crossfade + slight scale between modes,
                   // no jump (Nur, 2026-12-26).
                   child: AnimatedSwitcher(
@@ -428,7 +432,21 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
                                 fit: StackFit.expand,
                                 clipBehavior: Clip.none,
                                 children: [
-                                  splitBackground,
+                                  // Lyrics mode: cover full-bleed under
+                                  // a dark scrim so big white / grey
+                                  // lines read (Nur reference).
+                                  // Character/wave: split background.
+                                  if (_tapMode == 3) ...[
+                                    cover,
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: ColoredBox(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.55),
+                                      ),
+                                    ),
+                                  ] else
+                                    splitBackground,
                                   if (_tapMode == 1)
                                     // Sprite is opaque, so it sits inset
                                     // as a panel over the split + cover;
@@ -440,7 +458,7 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
                                         fallback: cover,
                                       ),
                                     )
-                                  else
+                                  else if (_tapMode == 2)
                                     // Wave area = centred cover image
                                     // area, a bit bigger (Nur,
                                     // 2026-12-26): crystal bars in cover
@@ -463,6 +481,14 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
                                           coverImageUrl: lowResUrl,
                                         ),
                                       ),
+                                    )
+                                  else
+                                    // Lyrics in the marked cover area:
+                                    // synced big white current line,
+                                    // grey upcoming, auto-scroll;
+                                    // honest empty state if none.
+                                    CoverLyricsPanel(
+                                      currentTrackId: currentTrack.id,
                                     ),
                                 ],
                               ),

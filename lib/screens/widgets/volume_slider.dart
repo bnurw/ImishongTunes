@@ -8,7 +8,12 @@ import 'package:icons_plus/icons_plus.dart';
 
 class VolumeDragController extends StatefulWidget {
   final Widget child;
-  const VolumeDragController({super.key, required this.child});
+
+  /// False in cover lyrics mode (Nur, 2026-12-26): lyrics scroll /
+  /// line-tap seek wins over the cover volume drag there.
+  final bool enabled;
+  const VolumeDragController(
+      {super.key, required this.child, this.enabled = true});
 
   @override
   _VolumeDragControllerState createState() => _VolumeDragControllerState();
@@ -85,7 +90,7 @@ class _VolumeDragControllerState extends State<VolumeDragController> {
   Widget build(BuildContext context) {
     return Listener(
       onPointerSignal: (event) {
-        if (event is PointerScrollEvent) {
+        if (widget.enabled && event is PointerScrollEvent) {
           setState(() {
             _showVolumeController = true;
             _volume = (_volume - (event.scrollDelta.dy / 500)).clamp(0.0, 1.0);
@@ -95,9 +100,9 @@ class _VolumeDragControllerState extends State<VolumeDragController> {
         }
       },
       child: GestureDetector(
-        onVerticalDragStart: _onDragStart,
-        onVerticalDragUpdate: _updateVolume,
-        onVerticalDragEnd: _onDragEnd,
+        onVerticalDragStart: widget.enabled ? _onDragStart : null,
+        onVerticalDragUpdate: widget.enabled ? _updateVolume : null,
+        onVerticalDragEnd: widget.enabled ? _onDragEnd : null,
         child: LayoutBuilder(builder: (context, constraints) {
           return Stack(
             children: <Widget>[
@@ -109,7 +114,7 @@ class _VolumeDragControllerState extends State<VolumeDragController> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: AnimatedOpacity(
-                    opacity: _showVolumeController ? 1.0 : 0.0,
+                    opacity: widget.enabled && _showVolumeController ? 1.0 : 0.0,
                     // opacity: 1,
                     duration: const Duration(milliseconds: 300),
                     child: Center(
