@@ -12,6 +12,7 @@ import 'package:Bloomee/screens/widgets/artwork_ambient_background.dart';
 import 'package:Bloomee/screens/widgets/more_bottom_sheet.dart';
 import 'package:Bloomee/screens/widgets/up_next_panel.dart';
 import 'package:Bloomee/screens/widgets/volume_slider.dart';
+import 'package:Bloomee/screens/widgets/cover_character_animation.dart';
 import 'package:Bloomee/screens/widgets/media_metadata_links.dart';
 import 'package:Bloomee/screens/screen/player_views/segments_sheet.dart';
 import 'package:Bloomee/services/bloomee_player.dart';
@@ -292,8 +293,15 @@ class _PlayerUI extends StatelessWidget {
   }
 }
 
-class CoverImageVolSlider extends StatelessWidget {
+class CoverImageVolSlider extends StatefulWidget {
   const CoverImageVolSlider({super.key});
+
+  @override
+  State<CoverImageVolSlider> createState() => _CoverImageVolSliderState();
+}
+
+class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
+  bool _showCharacter = false;
 
   @override
   Widget build(BuildContext context) {
@@ -310,17 +318,33 @@ class CoverImageVolSlider extends StatelessWidget {
           final lowResUrl =
               currentTrack.thumbnail.urlLow ?? currentTrack.thumbnail.url;
 
+          final cover = ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: LoadImageCached(
+              imageUrl: highResUrl,
+              fallbackUrl: lowResUrl,
+              fit: BoxFit.contain,
+            ),
+          );
           return SizedBox.expand(
             child: Center(
               child: AspectRatio(
                 aspectRatio: 1.0,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: LoadImageCached(
-                    imageUrl: highResUrl,
-                    fallbackUrl: lowResUrl,
-                    fit: BoxFit.contain,
-                  ),
+                child: GestureDetector(
+                  // Tap cover -> character animation; tap again -> cover.
+                  onTap: () =>
+                      setState(() => _showCharacter = !_showCharacter),
+                  child: _showCharacter
+                      ? StreamBuilder<bool>(
+                          stream: bloomeePlayerCubit
+                              .bloomeePlayer.engine.playingStream,
+                          builder: (context, playing) =>
+                              CoverCharacterAnimation(
+                            isPlaying: playing.data ?? false,
+                            fallback: cover,
+                          ),
+                        )
+                      : cover,
                 ),
               ),
             ),
