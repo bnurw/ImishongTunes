@@ -129,6 +129,7 @@ flutter:
     - assets/icons/BloomeeLogoFG.png
     - assets/icons/BloomeeLogo4.png
     - assets/tray/
+    - assets/animations/cover_character_sheet.webp
     
   fonts:
     - family: Unageo
