@@ -20,25 +20,57 @@ class RankingConfig {
 
   static const defaults = RankingConfig();
 
-  static RankingConfig fromRemote(Map<String, dynamic>? m) {
-    if (m == null) return defaults;
-    try {
-      final c = RankingConfig(
-        configVersion: (m['config_version'] as num?)?.toInt() ?? 1,
-        immediate: (m['immediate'] as num?)?.toDouble() ?? defaults.immediate,
-        evergreen: (m['evergreen'] as num?)?.toDouble() ?? defaults.evergreen,
-        discovery: (m['discovery'] as num?)?.toDouble() ?? defaults.discovery,
-        variety: (m['variety'] as num?)?.toDouble() ?? defaults.variety,
-        maxPerArtist: (m['max_per_artist'] as num?)?.toInt() ?? defaults.maxPerArtist,
-        maxPerSongGroup: (m['max_per_song_group'] as num?)?.toInt() ?? defaults.maxPerSongGroup,
-      );
-      final sum = c.immediate + c.evergreen + c.discovery + c.variety;
-      if (sum < 0.9 || sum > 1.1 || c.maxPerArtist < 1) return defaults;
-      return c;
-    } catch (_) {
-      return defaults;
+  /// Step 5 (plan 2.7): strict remote parse. Returns null on ANY bad
+  /// value (wrong type, out of range, half config) so the caller keeps
+  /// the previous validated config; never a partial apply. Unknown
+  /// fields are ignored. Absent optional fields use defaults only when
+  /// the payload is otherwise complete enough to carry a version.
+  static RankingConfig? tryFromRemote(Map<String, dynamic>? m) {
+    if (m == null) return null;
+    double? share(String key, double fallback) {
+      final v = m[key];
+      if (v == null) return fallback;
+      if (v is! num || !v.isFinite || v < 0 || v > 1) return null;
+      return v.toDouble();
     }
+
+    int? count(String key, int fallback, int min, int max) {
+      final v = m[key];
+      if (v == null) return fallback;
+      if (v is! int || v < min || v > max) return null;
+      return v;
+    }
+
+    final version = m['config_version'];
+    if (version is! int || version < 0) return null;
+    final immediate = share('immediate', defaults.immediate);
+    final evergreen = share('evergreen', defaults.evergreen);
+    final discovery = share('discovery', defaults.discovery);
+    final variety = share('variety', defaults.variety);
+    final maxArtist = count('max_per_artist', defaults.maxPerArtist, 1, 10);
+    final maxGroup =
+        count('max_per_song_group', defaults.maxPerSongGroup, 1, 10);
+    if ([immediate, evergreen, discovery, variety, maxArtist, maxGroup]
+        .any((v) => v == null)) {
+      return null;
+    }
+    final sum = immediate! + evergreen! + discovery! + variety!;
+    if (sum < 0.9 || sum > 1.1) return null;
+    return RankingConfig(
+      configVersion: version,
+      immediate: immediate,
+      evergreen: evergreen,
+      discovery: discovery,
+      variety: variety,
+      maxPerArtist: maxArtist!,
+      maxPerSongGroup: maxGroup!,
+    );
   }
+
+  /// Back-compat: invalid remote config falls back to defaults.
+  /// New callers should use [tryFromRemote] + previous-good retention.
+  static RankingConfig fromRemote(Map<String, dynamic>? m) =>
+      tryFromRemote(m) ?? defaults;
 }
 
 class ShelfCandidate {

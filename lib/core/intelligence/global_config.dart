@@ -1,6 +1,11 @@
-/// Versioned remote knowledge config. Schema first: unknown fields are
-/// ignored, a schema mismatch rejects the config, killSwitch stops all
-/// learning and remote application in favour of safe defaults.
+/// Versioned remote knowledge config (Step 5, plan 2.7).
+/// Strict validation: schema must be compatible, every known field must
+/// have the right type and an in-range value, and ONE bad value rejects
+/// the WHOLE config (no partial apply; previous good config stays).
+/// Unknown fields are ignored for forward compatibility, but a known
+/// field with a wrong type is never coerced. [killSwitch] stops learning
+/// and remote application; [disabledModules] disables only named modules,
+/// never the whole app or playback.
 class GlobalConfig {
   static const int supportedSchemaVersion = 1;
 
@@ -16,6 +21,7 @@ class GlobalConfig {
   final Map<String, String> smartReplaceOverrides;
   final Map<String, String> contentTypeOverrides;
   final List<String> nonMusicChannelIds;
+  final Set<String> disabledModules;
 
   const GlobalConfig({
     this.schemaVersion = supportedSchemaVersion,
@@ -30,55 +36,111 @@ class GlobalConfig {
     this.smartReplaceOverrides = const {},
     this.contentTypeOverrides = const {},
     this.nonMusicChannelIds = const [],
+    this.disabledModules = const {},
   });
 
   static const safeDefault = GlobalConfig();
 
   bool get learningEnabled => !killSwitch;
 
+  /// Module-level disable: only the named module stops. Playback is
+  /// never a disableable module (playback isolation, plan 2.10).
+  bool moduleEnabled(String module) =>
+      module == 'playback' || !disabledModules.contains(module);
+
   /// Returns null when the payload must be rejected (keep lastKnownGood).
+  /// Strict: wrong type / out-of-range anywhere rejects everything.
   static GlobalConfig? tryParse(Map<String, dynamic> json) {
     final schema = json['schemaVersion'];
+    // Compatible = same major schema this build understands.
     if (schema is! int || schema != supportedSchemaVersion) return null;
-    Map<String, String> strMap(dynamic v) => v is Map
-        ? v.map((k, val) => MapEntry(k.toString(), val.toString()))
-        : const {};
+    final version = json['version'];
+    if (version != null && (version is! int || version < 0)) return null;
+    final kill = json['killSwitch'];
+    if (kill != null && kill is! bool) return null;
+
+    Map<String, String>? strMap(String key) {
+      final v = json[key];
+      if (v == null) return const {};
+      if (v is! Map) return null;
+      final out = <String, String>{};
+      for (final e in v.entries) {
+        if (e.key is! String || e.value is! String) return null;
+        out[e.key as String] = e.value as String;
+      }
+      return out;
+    }
+
+    List<String>? strList(String key, {int max = 500}) {
+      final v = json[key];
+      if (v == null) return const [];
+      if (v is! List || v.length > max) return null;
+      if (v.any((e) => e is! String)) return null;
+      return List<String>.from(v);
+    }
+
+    Map<String, List<String>>? listMap(String key) {
+      final v = json[key];
+      if (v == null) return const {};
+      if (v is! Map) return null;
+      final out = <String, List<String>>{};
+      for (final e in v.entries) {
+        if (e.key is! String || e.value is! List) return null;
+        if ((e.value as List).any((x) => x is! String)) return null;
+        out[e.key as String] = List<String>.from(e.value as List);
+      }
+      return out;
+    }
+
+    final weights = <String, double>{};
     final rawWeights = json['weights'];
+    if (rawWeights != null) {
+      if (rawWeights is! Map) return null;
+      for (final e in rawWeights.entries) {
+        final v = e.value;
+        // Range: weights are bounded multipliers, never NaN/infinite.
+        if (e.key is! String || v is! num || !v.isFinite) return null;
+        if (v < -20 || v > 20) return null;
+        weights[e.key as String] = v.toDouble();
+      }
+    }
+    final typo = strMap('typoMap');
+    final aliases = strMap('artistAliases');
+    final smart = strMap('smartReplaceOverrides');
+    final content = strMap('contentTypeOverrides');
+    final trending = strList('trendingTerms');
+    final nonMusic = strList('nonMusicChannelIds');
+    final disabled = strList('disabledModules', max: 64);
+    final coPlay = listMap('coPlayEdges');
+    final related = listMap('relatedArtists');
+    if ([typo, aliases, smart, content, trending, nonMusic, disabled,
+        coPlay, related].any((v) => v == null)) {
+      return null; // one bad field rejects the whole config
+    }
     return GlobalConfig(
       schemaVersion: schema,
-      version: json['version'] is int ? json['version'] as int : 0,
-      killSwitch: json['killSwitch'] == true,
-      typoMap: strMap(json['typoMap']),
-      artistAliases: strMap(json['artistAliases']),
-      trendingTerms: json['trendingTerms'] is List
-          ? (json['trendingTerms'] as List).map((e) => e.toString()).toList()
-          : const [],
-      coPlayEdges: _listMap(json['coPlayEdges']),
-      relatedArtists: _listMap(json['relatedArtists']),
-      smartReplaceOverrides: strMap(json['smartReplaceOverrides']),
-      contentTypeOverrides: strMap(json['contentTypeOverrides']),
-      nonMusicChannelIds: json['nonMusicChannelIds'] is List
-          ? (json['nonMusicChannelIds'] as List)
-              .map((e) => e.toString())
-              .toList()
-          : const [],
-      weights: rawWeights is Map
-          ? rawWeights.map(
-              (k, v) => MapEntry(k.toString(), v is num ? v.toDouble() : 0))
-          : const {},
+      version: (version as int?) ?? 0,
+      killSwitch: kill == true,
+      typoMap: typo!,
+      artistAliases: aliases!,
+      trendingTerms: trending!,
+      coPlayEdges: coPlay!,
+      relatedArtists: related!,
+      smartReplaceOverrides: smart!,
+      contentTypeOverrides: content!,
+      nonMusicChannelIds: nonMusic!,
+      disabledModules: disabled!.toSet(),
+      weights: weights,
     );
   }
-
-  static Map<String, List<String>> _listMap(dynamic v) => v is Map
-      ? v.map((k, val) => MapEntry(k.toString(),
-          val is List ? val.map((e) => e.toString()).toList() : <String>[]))
-      : const {};
 
   /// Apply a remote config over [lastKnownGood]: rejected or killed
   /// configs never replace safe behaviour.
   static GlobalConfig resolve(GlobalConfig? remote, GlobalConfig lastKnownGood) {
     if (remote == null) return lastKnownGood;
     if (remote.killSwitch) return safeDefault;
+    // Never accept a stale/older version over a newer validated one.
+    if (remote.version < lastKnownGood.version) return lastKnownGood;
     return remote;
   }
 }

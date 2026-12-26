@@ -36,6 +36,11 @@ abstract final class FeedReason {
   static const dedupeException = 'dedupe_exception';
   static const personalized = 'personalized';
 
+  /// Nur 2026-12-26 feed-mix probe: a deliberately lower-match track
+  /// interleaved so tap/skip behaviour reveals taste. Internal only;
+  /// never shown to the user as 'bad song'.
+  static const tasteProbe = 'taste_probe';
+
   /// Fallback when a section arrives without a reason: the track is
   /// kept, never dropped just for a missing reason (plan 2.4).
   static const neutral = 'neutral';
@@ -170,6 +175,11 @@ List<FeedSection> composeFeed(
   FeedSurface surface = FeedSurface.home,
   double Function(TrackCandidate)? affinityOf,
   DateTime? now,
+
+  /// Opt-in feed-mix probe (Nur 2026-12-26). Default off so Step 3
+  /// behaviour is unchanged until the caller enables it after device
+  /// testing. Objective sections are never mixed.
+  bool mixProbe = false,
 }) {
   final at = now ?? DateTime.now();
   final valid = <FeedSection>[];
@@ -264,13 +274,20 @@ List<FeedSection> composeFeed(
     }
     if (kept.isEmpty) continue;
     // Personalized shelves get diversity; objective rank is untouched.
-    final ordered = section.objective
+    var ordered = section.objective
         ? kept
         : applyArtistDiversity<TrackCandidate>(
             kept,
             artistOf: (t) => t.primaryArtist,
             scoreOf: (t) => t.finalScore,
           );
+    if (mixProbe && !section.objective) {
+      final mixed = interleaveMatchBands(ordered);
+      ordered = mixed.tracks;
+      for (final t in mixed.probes) {
+        reasons[t.dedupKey] = FeedReason.tasteProbe;
+      }
+    }
     // Claim only what actually survived, so a capped-out track can
     // still appear in a later section instead of vanishing everywhere.
     shown.addAll(ordered.map((t) => t.dedupKey));
@@ -285,4 +302,42 @@ List<FeedSection> composeFeed(
     ));
   }
   return out;
+}
+
+/// Feed-mix probe interleave (Nur 2026-12-26, audit in Step 5 NOTE).
+///
+/// Current composition ranks a personalized shelf purely by score, so
+/// every strong match clusters at the top and a tap tells us little:
+/// the user had no real choice. This interleaves lower-match ("probe")
+/// tracks with strong ones in a W,W,S,W,S,W,S... pattern (first two
+/// weaker, one strong, then alternating) so which card the user taps,
+/// skips or ignores is a meaningful taste signal.
+///
+/// Rules: split by median finalScore (strong = top half). No track is
+/// added or dropped, objective sections must not call this, and probe
+/// tracks keep their identity via [FeedReason.tasteProbe] so exposure
+/// (Step 6) can separate probe impressions from ordinary ones. If all
+/// scores are equal there is no weaker band and order is unchanged.
+({List<TrackCandidate> tracks, List<TrackCandidate> probes})
+    interleaveMatchBands(List<TrackCandidate> tracks) {
+  if (tracks.length < 4) return (tracks: tracks, probes: const []);
+  final byScore = List.of(tracks)
+    ..sort((a, b) => b.finalScore.compareTo(a.finalScore));
+  if (byScore.first.finalScore == byScore.last.finalScore) {
+    return (tracks: tracks, probes: const []);
+  }
+  final half = (byScore.length / 2).ceil();
+  final strong = byScore.take(half).toList();
+  final weak = byScore.skip(half).toList();
+  final out = <TrackCandidate>[];
+  var si = 0, wi = 0;
+  // W, W, S, then W, S alternating until a band runs out.
+  while (wi < weak.length && out.length < 2) {
+    out.add(weak[wi++]);
+  }
+  while (si < strong.length || wi < weak.length) {
+    if (si < strong.length) out.add(strong[si++]);
+    if (wi < weak.length) out.add(weak[wi++]);
+  }
+  return (tracks: out, probes: weak);
 }
