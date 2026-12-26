@@ -105,7 +105,7 @@ class _TrackOptionsBottomSheet extends StatelessWidget {
       title: song.title,
       durationSec: song.durationMs == null
           ? null
-          : (song.durationMs! / 1000).round(),
+          : (song.durationMs!.toInt() / 1000).round(),
     );
     final uncertain = classification.confidence < 0.6;
     final hasWebUrl = (song.url?.startsWith('http') ?? false);

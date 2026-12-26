@@ -158,7 +158,7 @@ class BloomeeMusicPlayer extends BaseAudioHandler
       _pendingOriginTrackId = null;
       _signalLastPosition = null;
       _signalSeeks.clear();
-      final durationSec = ((track.durationMs ?? 0) / 1000).round();
+      final durationSec = ((track.durationMs?.toInt() ?? 0) / 1000).round();
       _signalTracker = durationSec > 0
           ? PlaybackSignalTracker(
               durationSec: durationSec, originDetail: _signalOriginDetail)

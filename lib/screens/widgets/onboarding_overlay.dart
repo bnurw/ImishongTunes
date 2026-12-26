@@ -26,7 +26,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
   final SettingsDAO _settingsDao = SettingsDAO(DBProvider.db);
 
   String _selectedLang = '';
-  String _selectedCountry = CountryInfoService.defaultCountryCode;
+  String _selectedCountry = CountryInfoService.unknownCountryCode;
   bool _autoDetectCountry = false;
   bool _isResolvingCountry = false;
   bool _countryTouchedByUser = false;
@@ -50,7 +50,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
         CountryInfoService.normalizeCountryCode(storedCountryRaw);
 
     final country = storedCountry.isEmpty
-        ? CountryInfoService.defaultCountryCode
+        ? CountryInfoService.unknownCountryCode
         : storedCountry;
 
     final supportedCodes =
@@ -187,7 +187,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
 
           final selectedCountry = countries.containsValue(_selectedCountry)
               ? _selectedCountry
-              : CountryInfoService.defaultCountryCode;
+              : CountryInfoService.unknownCountryCode;
 
           final textTheme = Theme.of(context).textTheme;
 
