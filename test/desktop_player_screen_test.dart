@@ -14,6 +14,20 @@ import 'package:responsive_framework/responsive_framework.dart';
 
 import 'support/player_test_fixture.dart';
 
+
+// Step 8 (stale-17): pumpAndSettle() times out on these screens because
+// a perpetual frame source (playing progress / ambient artwork / panel
+// animation) keeps scheduling frames, so the tree never "settles".
+// Bounded pumps advance the same animations the assertions depend on
+// (menus, dialogs, panel slide, scroll) without waiting for idle.
+// Assertions are unchanged.
+Future<void> settle(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 void main() {
   testWidgets(
       'prototype desktop layout uses real controls and collapsible queue',
@@ -53,7 +67,7 @@ void main() {
         home: const AudioPlayerView(),
       ),
     ));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(tester.takeException(), isNull);
 
     final art = tester.getRect(find.byType(CoverImageVolSlider));
@@ -68,7 +82,7 @@ void main() {
     final nextArt = Uri.parse('asset:next-artwork');
     player.mediaItem
         .add(MediaItem(id: 'next', title: 'Next track', artUri: nextArt));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(
         tester
             .widget<ArtworkAmbientBackground>(
@@ -76,33 +90,33 @@ void main() {
             .imageUrl,
         nextArt.toString());
     player.mediaItem.add(originalMedia);
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     final panelState = tester.state(find.byType(UpNextPanel));
     final queueController = tester
         .widget<ReorderableListView>(find.byType(ReorderableListView))
         .scrollController!;
     queueController.jumpTo(150);
-    await tester.pumpAndSettle();
+    await settle(tester);
     final queueOffset = queueController.offset;
     await tester.tap(find.byTooltip('Close'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(CoverImageVolSlider)).width,
         greaterThan(art.width));
     await tester.tap(find.byTooltip('Up Next'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(tester.state(find.byType(UpNextPanel)), same(panelState));
     expect(queueController.offset, queueOffset);
 
     // Exercise the shared background fallback on desktop and mobile.
     player.mediaItem
         .add(MediaItem(id: 'current', title: player.currentTrackInfo.title));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     for (final width in [1280.0, 1100.0, 1024.0, 900.0, 801.0, 600.0]) {
       tester.view.physicalSize = Size(width, 880);
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(tester.takeException(), isNull, reason: 'window width $width');
       expect(find.byType(ArtworkAmbientBackground), findsOneWidget);
       expect(tester.getSize(find.byType(ArtworkAmbientBackground)),
@@ -110,7 +124,7 @@ void main() {
     }
     for (final size in [const Size(801, 480), const Size(1580, 400)]) {
       tester.view.physicalSize = size;
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(tester.takeException(), isNull, reason: 'short window $size');
     }
     await tester.pumpWidget(const SizedBox());

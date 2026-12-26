@@ -54,6 +54,20 @@ Lyrics _document({int offset = 0, bool plain = false}) => Lyrics(
       offset: offset,
     );
 
+
+// Step 8 (stale-17): pumpAndSettle() times out on these screens because
+// a perpetual frame source (playing progress / ambient artwork / panel
+// animation) keeps scheduling frames, so the tree never "settles".
+// Bounded pumps advance the same animations the assertions depend on
+// (menus, dialogs, panel slide, scroll) without waiting for idle.
+// Assertions are unchanged.
+Future<void> settle(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 void main() {
   Future<(TestMusicPlayer, _Lyrics)> mount(WidgetTester tester,
       {int position = 0,
@@ -99,7 +113,7 @@ void main() {
         home: const FullscreenLyricsView(),
       ),
     ));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(tester.takeException(), isNull);
     return (player, lyrics);
   }
@@ -115,14 +129,14 @@ void main() {
           locale: locale, size: const Size(360, 800), textScale: 1.3);
       final l10n = await AppLocalizations.delegate.load(locale);
       await tester.tap(find.byTooltip(l10n.tooltipMoreOptions));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text(l10n.lyricsSettingsSyncTitle));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text(l10n.lyricsTimingEarlier));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text(l10n.lyricsTimingSave));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(lyrics.savedOffset, 50);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
@@ -136,7 +150,7 @@ void main() {
     final lyricsState = tester.state(find.byType(FullscreenSyncedLyrics));
     expect(find.byType(PlayerProgressBar), findsOneWidget);
     await tester.tap(find.byTooltip('Fullscreen lyrics'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(PlayerProgressBar), findsNothing);
     expect(find.byType(AppBar), findsNothing);
     expect(find.byType(IconButton), findsOneWidget);
@@ -146,18 +160,18 @@ void main() {
     (player.engine as TestPlayerEngine)
         .positions
         .add(const Duration(seconds: 35));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.descendant(of: selectedLines(), matching: find.text('Line 3')),
         findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(PlayerProgressBar), findsOneWidget);
     expect(
         tester.state(find.byType(FullscreenSyncedLyrics)), same(lyricsState));
     await tester.tap(find.byTooltip('Fullscreen lyrics'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.byTooltip('Exit fullscreen'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(PlayerProgressBar), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
@@ -173,10 +187,10 @@ void main() {
     (player.engine as TestPlayerEngine)
         .positions
         .add(const Duration(seconds: 20));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(selectedLines(), findsOneWidget);
     (player.engine as TestPlayerEngine).positions.add(Duration.zero);
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(selectedLines(), findsNothing);
     await tester.pump(const Duration(seconds: 6));
     expect(find.byTooltip('More Options').hitTestable(), findsOneWidget);
@@ -190,16 +204,16 @@ void main() {
       position: tester.getCenter(find.byType(ScrollablePositionedList)),
       scrollDelta: const Offset(0, 220),
     ));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byTooltip('Follow playback'), findsOneWidget);
     (player.engine as TestPlayerEngine)
         .positions
         .add(const Duration(seconds: 25));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.pump(const Duration(seconds: 6));
     expect(find.byTooltip('Follow playback'), findsOneWidget);
     await tester.tap(find.byTooltip('Follow playback'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byTooltip('Follow playback'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
@@ -209,35 +223,35 @@ void main() {
       (tester) async {
     final (player, lyrics) = await mount(tester, offset: 15000);
     await tester.tap(find.text('Line 1'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(player.lastSeek, Duration.zero);
 
     Future<void> timing() async {
       await tester.tap(find.byTooltip('More Options'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       await tester.tap(find.text('Adjust Sync (Delay/Offset)'));
-      await tester.pumpAndSettle();
+      await settle(tester);
     }
 
     await timing();
     await tester.tap(find.text('Earlier'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(lyrics.state.lyrics.offset, 15000);
     expect(find.text('Save timing'), findsNothing);
 
     await timing();
     await tester.tap(find.text('Earlier'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     lyrics.failSave = true;
     await tester.tap(find.text('Save timing'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Could not save lyrics. Try again.'), findsOneWidget);
     expect(find.text('Save timing'), findsOneWidget);
     lyrics.failSave = false;
     await tester.tap(find.text('Save timing'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(lyrics.savedOffset, 15050);
     expect(find.text('Save timing'), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -248,7 +262,7 @@ void main() {
     final (_, lyrics) = await mount(tester, position: 25);
     await tester.drag(
         find.byType(ScrollablePositionedList), const Offset(0, -180));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byTooltip('Follow playback'), findsOneWidget);
     const track = Track(
         id: 'next',
@@ -260,7 +274,7 @@ void main() {
         _document().copyWith(
             mediaID: 'next', id: 'new', lyricsSynced: '[01:00.00]New verse'),
         track));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byTooltip('Follow playback'), findsNothing);
     expect(selectedLines(), findsNothing);
     expect(find.text('New verse'), findsOneWidget);
@@ -279,7 +293,7 @@ void main() {
       const Size(360, 640)
     ]) {
       tester.view.physicalSize = size;
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(tester.takeException(), isNull, reason: '$size');
     }
     await tester.pumpWidget(const SizedBox());

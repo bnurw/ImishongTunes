@@ -15,7 +15,11 @@ class MoodVoteTally {
       ..sort((a, b) => b.value.compareTo(a.value));
     if (sorted.isEmpty) return null;
     final top = sorted.first;
+    // Winner rule (Step 7): at least 5 votes AND at least 50% share
+    // AND a strict lead — an exact 50/50 tie is undecided, not a
+    // winner picked by sort order.
     if (top.value / total < 0.5) return null;
+    if (sorted.length > 1 && sorted[1].value >= top.value) return null;
     return top.key;
   }
 

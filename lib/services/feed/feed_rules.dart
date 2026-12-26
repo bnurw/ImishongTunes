@@ -82,7 +82,11 @@ class FeedMemory {
 /// Decides what is shown where. Pure, so every rule is unit-tested.
 abstract final class FeedRules {
   /// A fresh install sees no Home card on its first day.
-  static const homeGrace = Duration.zero;
+  // Step 8 (stale-17): was Duration.zero, contradicting the rule
+  // above ("no Home card on its first day") and feed_test's fresh-install
+  // expectation (expected null, got a FeedItem). Genuine bug, not a
+  // stale expectation: restore the documented one-day grace.
+  static const homeGrace = Duration(days: 1);
 
   /// Inbox entries: targeted at this install and not dismissed, urgent
   /// first, otherwise in feed order (newest at the top of the file).

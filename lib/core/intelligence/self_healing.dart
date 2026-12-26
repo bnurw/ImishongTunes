@@ -61,6 +61,13 @@ class SafeConfigStore {
 
   /// Module-level disable check. 'playback' is always enabled.
   bool moduleEnabled(String module) => _global.moduleEnabled(module);
+
+  /// Feed-mix probe flag from the current validated config. Default
+  /// OFF (see GlobalConfig.feedMixProbe); kill switch / feed-module
+  /// disable also force it off, so a bad config can never leave the
+  /// probe running on safe defaults.
+  bool get feedMixProbe =>
+      _global.feedMixProbe && !_global.killSwitch && moduleEnabled('feed');
 }
 
 /// Health signals for one config version, measured on device.

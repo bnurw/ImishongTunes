@@ -26,13 +26,36 @@ bool isQualifiedPlay({required int listenedMs, int? durationMs}) {
 }
 
 class EventOutbox {
+  /// Offline queue cap (plan 2.8, Step 7): at most [maxEvents] events
+  /// are retained. When full, the OLDEST unsynced (pending/failed)
+  /// events are dropped first (FIFO); synced events are pruned before
+  /// any unsynced one. New events are always accepted — a full queue
+  /// drops history, never the user's latest action. Starting value,
+  /// to tune with real data (plan section 7.3).
+  static const int maxEvents = 1000;
+
   final Map<String, TuneEvent> events = {};
   final Map<String, List<String>> batches = {};
 
   bool add(TuneEvent e) {
     if (events.containsKey(e.eventId)) return false;
     events[e.eventId] = e;
+    prune();
     return true;
+  }
+
+  /// Enforce [maxEvents], oldest first. Insertion order is arrival
+  /// order (Dart maps preserve it), so FIFO = front of the map.
+  void prune() {
+    if (events.length <= maxEvents) return;
+    // Synced history goes first, then oldest unsynced.
+    for (final id in events.keys.toList()) {
+      if (events.length <= maxEvents) return;
+      if (events[id]!.syncStatus == SyncStatus.synced) events.remove(id);
+    }
+    while (events.length > maxEvents) {
+      events.remove(events.keys.first);
+    }
   }
 
   String? createBatch() {

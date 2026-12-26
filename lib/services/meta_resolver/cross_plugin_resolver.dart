@@ -302,12 +302,40 @@ class CrossPluginResolver {
   bool isStrongMatch(TrackMatchTarget target, Track candidate) =>
       matching.isStrongMatch(target: target._match, candidate: _matchOf(candidate));
 
-  double blendedTextSimilarity(String? left, String? right) =>
-      matching.textSimilarity(left: left ?? '', right: right ?? '');
+  // Step 8 (stale-17, genuine robustness bug): the text helpers below
+  // are called on paths that must not crash when flutter_rust_bridge
+  // is not initialized yet (unit tests, early startup, lyrics lookup
+  // after a cache failure). They previously threw, aborting
+  // LyricsCubit.getLyrics before it could reach its error state.
+  // Each helper now falls back to a small Dart approximation; when
+  // Rust is initialized the Rust result is used unchanged.
+  // scoreTrack/isStrongMatch stay Rust-only: plugin resolution has
+  // no meaningful Dart fallback and is not on the lyrics path.
+
+  double blendedTextSimilarity(String? left, String? right) {
+    try {
+      return matching.textSimilarity(left: left ?? '', right: right ?? '');
+    } catch (_) {
+      return _dartTextSimilarity(left ?? '', right ?? '');
+    }
+  }
 
   /// Bidirectional best-match similarity of two artist name lists.
-  double artistNamesSimilarity(List<String> leftNames, List<String> rightNames) =>
-      matching.artistSimilarity(left: leftNames, right: rightNames);
+  double artistNamesSimilarity(List<String> leftNames, List<String> rightNames) {
+    try {
+      return matching.artistSimilarity(left: leftNames, right: rightNames);
+    } catch (_) {
+      if (leftNames.isEmpty || rightNames.isEmpty) return 0;
+      var best = 0.0;
+      for (final l in leftNames) {
+        for (final r in rightNames) {
+          final s = _dartTextSimilarity(l, r);
+          if (s > best) best = s;
+        }
+      }
+      return best;
+    }
+  }
 
   double artistSummarySimilarity(
     List<ArtistSummary> left,
@@ -318,16 +346,55 @@ class CrossPluginResolver {
         [for (final a in right) a.name],
       );
 
-  double durationSimilarity(BigInt? left, BigInt? right) =>
-      matching.durationSimilarity(left: left, right: right);
+  double durationSimilarity(BigInt? left, BigInt? right) {
+    try {
+      return matching.durationSimilarity(left: left, right: right);
+    } catch (_) {
+      if (left == null || right == null) return 0;
+      final l = left.toDouble(), r = right.toDouble();
+      if (l <= 0 || r <= 0) return 0;
+      final ratio = l < r ? l / r : r / l;
+      return ratio.clamp(0.0, 1.0);
+    }
+  }
 
   /// Lowercase, ASCII punctuation removed, whitespace collapsed; non-ASCII
   /// letters are kept so international titles survive.
-  String normalized(String? value) => matching.normalizeText(value: value ?? '');
+  String normalized(String? value) {
+    try {
+      return matching.normalizeText(value: value ?? '');
+    } catch (_) {
+      return _dartNormalize(value ?? '');
+    }
+  }
 
   /// [normalized] plus parentheticals, "feat." credits and version/edition
   /// words removed.
-  String simplifyTitle(String? value) => matching.simplifyTitle(value: value ?? '');
+  String simplifyTitle(String? value) {
+    try {
+      return matching.simplifyTitle(value: value ?? '');
+    } catch (_) {
+      var s = (value ?? '').replaceAll(RegExp(r'\([^)]*\)|\[[^\]]*\]'), ' ');
+      s = s.split(RegExp(r'\b(feat\.?|ft\.?|featuring)\b', caseSensitive: false)).first;
+      return _dartNormalize(s);
+    }
+  }
+
+  static String _dartNormalize(String value) => value
+      .toLowerCase()
+      .replaceAll(RegExp(r"[^\p{L}\p{N}\s]", unicode: true), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  static double _dartTextSimilarity(String left, String right) {
+    final a = _dartNormalize(left), b = _dartNormalize(right);
+    if (a.isEmpty || b.isEmpty) return 0;
+    if (a == b) return 1;
+    final aw = a.split(' ').toSet(), bw = b.split(' ').toSet();
+    final inter = aw.intersection(bw).length;
+    final union = aw.union(bw).length;
+    return union == 0 ? 0 : inter / union;
+  }
 
   // ────────────────────────────────────────────────────────────────────────
   // Artist helpers

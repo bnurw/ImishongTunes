@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/core/feed/tunes_sync.dart';
+import 'package:Bloomee/services/sync_service.dart';
 
 /// Google login via Supabase Auth: browser -> deep link callback ->
 /// session in secure storage -> taste sync. Guest mode untouched.
@@ -24,7 +25,10 @@ class AuthService {
     final initial = await links.getInitialLink();
     if (initial != null) await handleCallback(initial);
     _sub ??= links.uriLinkStream.listen(handleCallback);
-    if (isSignedIn) unawaited(syncTasteNow());
+    // Step 7: remote config + queue flush + taste merge round.
+    // Signed-out still refreshes config (not user data); guest
+    // taste/votes never leave the device (SyncService enforces).
+    unawaited(SyncService.syncNow());
   }
 
   static Future<void> _restore() async {
@@ -75,7 +79,7 @@ class AuthService {
           'email': email,
         }),
       );
-      unawaited(syncTasteNow());
+      unawaited(SyncService.syncNow());
       return true;
     } catch (_) {
       return false;
@@ -121,15 +125,12 @@ class AuthService {
     }
   }
 
+  /// Step 7: download + merge + upload (never direct overwrite).
+  /// The old flat upload shape is gone; merge still understands it
+  /// on download for profiles uploaded by older builds.
   static Future<void> syncTasteNow() async {
     if (!isSignedIn) return;
-    final profile = FeedEngine.instance.profile;
-    await TunesSync.syncTaste({
-      'artists': profile.artistAffinity,
-      'counts': profile.playCounts,
-      'langs': profile.musicLanguages,
-      'topArtists': profile.topArtists,
-    });
+    await SyncService.syncTasteMerged();
   }
 
   static Future<void> signInWithGoogle() async {

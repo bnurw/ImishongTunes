@@ -146,7 +146,12 @@ void main() {
       cache.pending.completeError(StateError('Cache unavailable'));
       await request;
       if (!closeBeforeResult) {
-        expect(cubit.state, isA<LyricsNoPlugin>());
+        // Step 8 (stale-17): cache failure falls through to plugin +
+        // built-in gates and ends in LyricsError; LyricsNoPlugin is
+        // no longer emitted by getLyrics. Requires the CrossPluginResolver
+        // Dart fallback so simplifyTitle does not throw when
+        // flutter_rust_bridge is not initialized (tests / early startup).
+        expect(cubit.state, isA<LyricsError>());
         await cubit.close();
       }
       await player.mediaItem.close();

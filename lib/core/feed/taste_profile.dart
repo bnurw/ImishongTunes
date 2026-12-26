@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:path_provider/path_provider.dart';
 
 import '../intelligence/personal_lens.dart';
+import 'exposure_tracking.dart' show ResourceCaps;
 
 enum SignalType { search, trackClick, playStart, playComplete, repeat, skip, like, dislike, addToPlaylist, notInterested, artistSkip, impression }
 enum TimeBucket { morning, afternoon, evening, night }
@@ -126,6 +127,10 @@ class TasteProfile {
   }
 
   void record(SignalEvent e) {
+    // Step 6 (plan 2.5): an impression is NEVER a play/taste signal.
+    // It is not stored here at all; exposure lives in
+    // ExposureHistory and feeds fatigue/cooldown only.
+    if (e.type == SignalType.impression) return;
     events.add(e);
     _expireSessionIfStale(e.at);
     final w = _decay(e.at);
@@ -204,8 +209,13 @@ class TasteProfile {
   }
 
   void _prune() {
-    final cutoff = DateTime.now().subtract(const Duration(days: 90));
+    final cutoff = DateTime.now()
+        .subtract(const Duration(days: ResourceCaps.tasteEventDays));
     events.removeWhere((e) => e.at.isBefore(cutoff));
+    // Step 6 resource cap (2.8): bound count as well as age.
+    if (events.length > ResourceCaps.tasteEvents) {
+      events.removeRange(0, events.length - ResourceCaps.tasteEvents);
+    }
     // Short-term interest fades with a 3-day half-life.
     final now = DateTime.now();
     for (final artist in shortTermArtist.keys.toList()) {
@@ -323,14 +333,22 @@ class TasteProfile {
   bool tryApplyJson(Map<String, dynamic> raw) {
     try {
       final version = raw['schemaVersion'];
-      final m = (version is int && version >= schemaVersion)
-          ? raw
-          : migrateV1toV2(raw);
+      // Step 8: empty map / future schema / non-map artists must be
+      // rejected all-or-nothing, not applied as an empty profile.
+      if (version is int && version > schemaVersion) return false;
+      final isV2 = version is int && version >= schemaVersion;
+      if (!isV2 && raw['artists'] is! Map) return false;
+      final m = isV2 ? raw : migrateV1toV2(raw);
 
       final longTerm = m['longTerm'];
       final shortTerm = m['shortTerm'];
       final session = m['session'];
       if (longTerm is! Map || shortTerm is! Map || session is! Map) {
+        return false;
+      }
+      if (longTerm['artists'] is! Map ||
+          shortTerm['artists'] is! Map ||
+          session['artists'] is! Map) {
         return false;
       }
 

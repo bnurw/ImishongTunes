@@ -23,6 +23,14 @@ class GlobalConfig {
   final List<String> nonMusicChannelIds;
   final Set<String> disabledModules;
 
+  /// Feed-mix probe (Nur audit 2026-12-26): interleave weaker-match
+  /// tracks into personalized shelves (see feed_composition.dart).
+  /// DEFAULT OFF: leading a shelf with weaker matches is a visible UX
+  /// change, so it stays off until Nur approves it on device; only a
+  /// validated remote config (or a future in-app toggle he approves)
+  /// may turn it on. A non-bool value rejects the whole config.
+  final bool feedMixProbe;
+
   const GlobalConfig({
     this.schemaVersion = supportedSchemaVersion,
     this.version = 0,
@@ -37,6 +45,7 @@ class GlobalConfig {
     this.contentTypeOverrides = const {},
     this.nonMusicChannelIds = const [],
     this.disabledModules = const {},
+    this.feedMixProbe = false,
   });
 
   static const safeDefault = GlobalConfig();
@@ -58,6 +67,8 @@ class GlobalConfig {
     if (version != null && (version is! int || version < 0)) return null;
     final kill = json['killSwitch'];
     if (kill != null && kill is! bool) return null;
+    final mixProbe = json['feedMixProbe'];
+    if (mixProbe != null && mixProbe is! bool) return null;
 
     Map<String, String>? strMap(String key) {
       final v = json[key];
@@ -131,6 +142,7 @@ class GlobalConfig {
       nonMusicChannelIds: nonMusic!,
       disabledModules: disabled!.toSet(),
       weights: weights,
+      feedMixProbe: mixProbe == true,
     );
   }
 

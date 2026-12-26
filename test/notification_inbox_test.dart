@@ -129,7 +129,10 @@ void main() {
     await tester.pumpWidget(app(c, const NotificationView()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Bloomee 3.2.0+90 is available'), findsOneWidget);
+    // Step 8 (stale-17): feedUpdateTitle was rebranded to
+    // "Imishong Tunes {version} is available" (app_en.arb); the old
+    // Bloomee expectation is outdated, behaviour intentionally changed.
+    expect(find.text('Imishong Tunes 3.2.0+90 is available'), findsOneWidget);
     expect(find.text('Bloomee is on the Store'), findsOneWidget);
     expect(find.text('Join the beta'), findsOneWidget);
     expect(find.text('Not live yet'), findsNothing, reason: 'draft');

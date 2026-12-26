@@ -6,6 +6,8 @@ import 'feed_composition.dart';
 import 'feed_hardening.dart';
 import 'feed_snapshot.dart';
 import 'ranking_config.dart';
+import '../intelligence/health_metrics.dart';
+import '../intelligence/self_healing.dart';
 
 /// Wiring hub: signals in, ranked infinite feed out. On-device only.
 class FeedEngine {
@@ -13,6 +15,16 @@ class FeedEngine {
   static final instance = FeedEngine._();
 
   final profile = TasteProfile();
+
+  /// Step 5/7: validated remote config + real health counters.
+  /// RemoteConfigService (remote_config.dart) fetches into
+  /// [configStore]; feed generation and play/skip signals feed
+  /// [health]; [healing] periodically evaluates and rolls back a
+  /// bad config. Defaults are safe: feed-mix probe OFF until a
+  /// validated remote config enables it (Nur device approval).
+  final configStore = SafeConfigStore();
+  final health = HealthCounters();
+  late final healing = HealingMonitor(store: configStore, counters: health);
   final loader = FeedBatchLoader();
   final resolver = PlaybackResolver();
   final session = SessionContext();
@@ -60,6 +72,8 @@ class FeedEngine {
           generation: cached.generation);
     }
     profile.countryCode ??= countryCode;
+    health.recordSession();
+    healing.start();
     _ready = true;
   }
 
@@ -72,6 +86,10 @@ class FeedEngine {
         language: language, listenedRatio: listenedRatio));
     if (type == SignalType.playComplete || type == SignalType.repeat) {
       session.markPlayed(trackId);
+      health.recordPlay();
+    }
+    if (type == SignalType.skip || type == SignalType.artistSkip) {
+      health.recordSkip();
     }
     profile.save();
   }
@@ -89,6 +107,21 @@ class FeedEngine {
   }) async {
     final outcome = await _snapshotsFor(surface)
         .refresh(trigger, () => _buildCandidate(sources, surface));
+    // Real health events from this generation (Step 7 wiring 3):
+    // published = success; refresh_failed = generation failure +
+    // exception; other validation errors = invalid feed. Joined
+    // callers do not double-count the generation they joined.
+    if (!outcome.joined) {
+      if (outcome.published) {
+        health.recordGenerationSuccess();
+      } else if (outcome.errors.contains('refresh_failed')) {
+        health.recordGenerationFailure();
+        health.recordException();
+      } else if (outcome.errors.isNotEmpty) {
+        health.recordInvalidFeed();
+      }
+      healing.maybeEvaluate();
+    }
     if (outcome.published && surface == FeedSurface.home) {
       final snapshot = outcome.snapshot!;
       // Atomic publication: the loader reset for this generation
@@ -241,6 +274,12 @@ class FeedEngine {
         ),
       ],
       surface: surface,
+      // Feed-mix probe flag from validated remote config (default
+      // OFF; visible UX change needs Nur's device approval). This is
+      // the live composeFeed call site, so the flag takes effect on
+      // the next published snapshot when enabled. Objective
+      // sections are never mixed (feed_composition.dart).
+      mixProbe: configStore.feedMixProbe,
       affinityOf: (c) {
         final maxAffinity = profile.maxBlendedAffinity;
         if (maxAffinity <= 0) return 0;

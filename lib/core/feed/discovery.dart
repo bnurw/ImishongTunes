@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
+import 'exposure_tracking.dart' show ResourceCaps;
 import 'feed_composition.dart';
+import 'feed_hardening.dart' show capPool;
 import 'track_candidate.dart';
 import 'taste_profile.dart';
 
@@ -23,7 +25,8 @@ Future<List<TrackCandidate>> fetchAllSources(
       return <TrackCandidate>[]; // failed source = empty, feed continues
     }
   }));
-  return deduplicate(results.expand((l) => l).toList());
+  // Step 6 resource cap (2.8): candidate pool bounded at source.
+  return capPool(deduplicate(results.expand((l) => l).toList()));
 }
 
 /// Bounded consensus: 1 source 0, 2 sources .5, 3+ sources 1.
@@ -120,7 +123,7 @@ List<TrackCandidate> mixFeed(List<TrackCandidate> ranked,
 /// Lazy playback resolver for metadata-only tracks, with local cache.
 class PlaybackResolver {
   final Map<String, Map<String, dynamic>> _cache = {};
-  static const _ttlDays = 30;
+  static const _ttlDays = ResourceCaps.resolverCacheDays;
 
   Future<File> _file() async =>
       File('${(await getApplicationDocumentsDirectory()).path}/resolver_cache.json');
@@ -134,11 +137,36 @@ class PlaybackResolver {
         final at = DateTime.fromMillisecondsSinceEpoch(m['at'] as int);
         if (DateTime.now().difference(at).inDays < _ttlDays) _cache['$k'] = m;
       });
+      _pruneCache();
     } catch (_) {}
   }
 
+  /// Step 6 resource cap (2.8): TTL already existed; count was
+  /// unbounded. Evict oldest entries beyond the cap.
+  void _pruneCache() {
+    final cutoff = DateTime.now()
+        .subtract(const Duration(days: ResourceCaps.resolverCacheDays));
+    _cache.removeWhere((_, m) {
+      final at = m['at'];
+      return at is! int ||
+          DateTime.fromMillisecondsSinceEpoch(at).isBefore(cutoff);
+    });
+    if (_cache.length > ResourceCaps.resolverCacheEntries) {
+      final keys = _cache.keys.toList()
+        ..sort((a, b) => ((_cache[a]!['at'] as int?) ?? 0)
+            .compareTo((_cache[b]!['at'] as int?) ?? 0));
+      for (final k
+          in keys.take(_cache.length - ResourceCaps.resolverCacheEntries)) {
+        _cache.remove(k);
+      }
+    }
+  }
+
   Future<void> _save() async {
-    try { await (await _file()).writeAsString(jsonEncode(_cache)); } catch (_) {}
+    try {
+      _pruneCache();
+      await (await _file()).writeAsString(jsonEncode(_cache));
+    } catch (_) {}
   }
 
   /// Resolve via playable search. Returns null = graceful unavailable.

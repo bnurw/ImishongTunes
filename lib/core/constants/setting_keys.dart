@@ -114,6 +114,18 @@ class SettingKeys {
   /// JSON map songId -> mood name (user mood votes, offline-safe).
   static const String moodVotes = "moodVotes";
 
+  /// JSON FIFO offline sync queue (Step 7, capped; signed-in only —
+  /// guest data never leaves the device).
+  static const String syncQueue = "syncQueue";
+
+  /// JSON map songId -> winning mood name, last server read (Step 7;
+  /// shown offline / when the server is down).
+  static const String moodWinnersCache = "moodWinnersCache";
+
+  /// JSON health counters for self-healing (Step 7, counts only,
+  /// no user data).
+  static const String healthCounters = "healthCounters";
+
   /// Whether the first-run plugin repository bootstrap has been completed.
   /// Once true, the bootstrap is never run again even if the user uninstalls plugins.
   static const String repositoriesBootstrapped = "repositoriesBootstrapped";
