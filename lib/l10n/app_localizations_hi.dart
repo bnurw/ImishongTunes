@@ -333,15 +333,15 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get errorNoInternetTryAgain =>
-      'No internet connection. Please try again.';
+      'इंटरनेट कनेक्शन नहीं है। कृपया फिर से प्रयास करें।';
 
   @override
   String get errorTimeoutTryAgain =>
-      'This is taking too long. Please try again.';
+      'इसमें बहुत समय लग रहा है। कृपया फिर से प्रयास करें।';
 
   @override
   String get errorGenericTryAgain =>
-      'Something went wrong. Please try again.';
+      'कुछ गलत हो गया। कृपया फिर से प्रयास करें।';
 
   @override
   String get emptyNoContentPlugin =>
@@ -1079,7 +1079,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get smartReplaceBestMatch => 'सर्वश्रेष्ठ मैच';
 
   @override
-  String get smartReplaceDifferentVersion => 'Different version';
+  String get smartReplaceDifferentVersion => 'अलग संस्करण';
 
   @override
   String get smartReplaceSearchFailed => 'खोज विफल रही';
@@ -2453,10 +2453,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get feedDismiss => 'हटाएँ';
 
   @override
-  String get feedDeleted => 'Deleted';
+  String get feedDeleted => 'हटाया गया';
 
   @override
-  String get feedUndo => 'Undo';
+  String get feedUndo => 'पूर्ववत करें';
 
   @override
   String get feedNew => 'नया';

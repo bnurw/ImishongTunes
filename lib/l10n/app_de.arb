@@ -818,5 +818,20 @@
   "settingsNotificationsSubtitle": "Update-Hinweise, Neuigkeiten und Ankündigungen",
   "feedSection": "Neuigkeiten & Ankündigungen",
   "feedOnHome": "Auf der Startseite zeigen",
-  "feedOnHomeSubtitle": "Eine kleine Karte für Neuigkeiten und neue Apps. Wichtige Hinweise erscheinen immer."
+  "feedOnHomeSubtitle": "Eine kleine Karte für Neuigkeiten und neue Apps. Wichtige Hinweise erscheinen immer.",
+  "errorGenericTryAgain": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+  "errorNoInternetTryAgain": "Keine Internetverbindung. Bitte versuche es erneut.",
+  "errorTimeoutTryAgain": "Das dauert zu lange. Bitte versuche es erneut.",
+  "feedAiPersonaLabel": "KI-Künstler",
+  "feedDeleted": "Gelöscht",
+  "feedUndo": "Rückgängig",
+  "feedWhyBecauseArtist": "Weil du {artist} gespielt hast",
+  "feedWhyDiscovery": "Etwas Neues in der Nähe deines Geschmacks",
+  "feedWhyOnRepeat": "Zu diesen kehrst du immer wieder zurück",
+  "feedWhyPersonalized": "Für deinen Geschmack ausgewählt",
+  "feedWhyRecentlyPlayed": "Aus deinem zuletzt Gehörten",
+  "feedWhyReleaseRadar": "Neu von einem Künstler, den du liebst",
+  "feedWhyTrending": "Gerade im Trend",
+  "feedWhyWeeklyDiscovery": "Frische Auswahl für diese Woche",
+  "smartReplaceDifferentVersion": "Andere Version"
 }

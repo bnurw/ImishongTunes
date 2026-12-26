@@ -818,5 +818,20 @@
   "settingsNotificationsSubtitle": "アップデート通知、お知らせ、告知",
   "feedSection": "お知らせと告知",
   "feedOnHome": "ホームに表示",
-  "feedOnHomeSubtitle": "お知らせや新しいアプリを小さなカードで表示します。重要なお知らせは常に表示されます。"
+  "feedOnHomeSubtitle": "お知らせや新しいアプリを小さなカードで表示します。重要なお知らせは常に表示されます。",
+  "errorGenericTryAgain": "問題が発生しました。もう一度お試しください。",
+  "errorNoInternetTryAgain": "インターネット接続がありません。もう一度お試しください。",
+  "errorTimeoutTryAgain": "時間がかかりすぎています。もう一度お試しください。",
+  "feedAiPersonaLabel": "AIアーティスト",
+  "feedDeleted": "削除しました",
+  "feedUndo": "元に戻す",
+  "feedWhyBecauseArtist": "{artist}を再生したため",
+  "feedWhyDiscovery": "あなたの好みに近い新しい曲",
+  "feedWhyOnRepeat": "何度も戻ってくる曲",
+  "feedWhyPersonalized": "あなたの好みに合わせて選択",
+  "feedWhyRecentlyPlayed": "最近聴いた曲から",
+  "feedWhyReleaseRadar": "お気に入りアーティストの新曲",
+  "feedWhyTrending": "今のトレンド",
+  "feedWhyWeeklyDiscovery": "今週の新しいおすすめ",
+  "smartReplaceDifferentVersion": "別のバージョン"
 }

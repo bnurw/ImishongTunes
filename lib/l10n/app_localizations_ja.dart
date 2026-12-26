@@ -316,15 +316,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errorNoInternetTryAgain =>
-      'No internet connection. Please try again.';
+      'インターネット接続がありません。もう一度お試しください。';
 
   @override
   String get errorTimeoutTryAgain =>
-      'This is taking too long. Please try again.';
+      '時間がかかりすぎています。もう一度お試しください。';
 
   @override
   String get errorGenericTryAgain =>
-      'Something went wrong. Please try again.';
+      '問題が発生しました。もう一度お試しください。';
 
   @override
   String get emptyNoContentPlugin => 'コンテンツプラグインが読み込まれていません。設定から追加してください。';
@@ -1021,7 +1021,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get smartReplaceBestMatch => '最も一致する曲';
 
   @override
-  String get smartReplaceDifferentVersion => 'Different version';
+  String get smartReplaceDifferentVersion => '別のバージョン';
 
   @override
   String get smartReplaceSearchFailed => '検索に失敗しました';
@@ -2313,10 +2313,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get feedDismiss => '閉じる';
 
   @override
-  String get feedDeleted => 'Deleted';
+  String get feedDeleted => '削除しました';
 
   @override
-  String get feedUndo => 'Undo';
+  String get feedUndo => '元に戻す';
 
   @override
   String get feedNew => '新着';

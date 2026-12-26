@@ -315,15 +315,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get errorNoInternetTryAgain =>
-      'No internet connection. Please try again.';
+      '인터넷 연결이 없습니다. 다시 시도해 주세요.';
 
   @override
   String get errorTimeoutTryAgain =>
-      'This is taking too long. Please try again.';
+      '시간이 너무 오래 걸리고 있습니다. 다시 시도해 주세요.';
 
   @override
   String get errorGenericTryAgain =>
-      'Something went wrong. Please try again.';
+      '문제가 발생했습니다. 다시 시도해 주세요.';
 
   @override
   String get emptyNoContentPlugin => '로드된 콘텐츠 플러그인이 없습니다. 설정에서 추가해 주세요.';
@@ -1022,7 +1022,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get smartReplaceBestMatch => '가장 유사한 곡';
 
   @override
-  String get smartReplaceDifferentVersion => 'Different version';
+  String get smartReplaceDifferentVersion => '다른 버전';
 
   @override
   String get smartReplaceSearchFailed => '검색 실패';
@@ -2314,10 +2314,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get feedDismiss => '닫기';
 
   @override
-  String get feedDeleted => 'Deleted';
+  String get feedDeleted => '삭제됨';
 
   @override
-  String get feedUndo => 'Undo';
+  String get feedUndo => '실행 취소';
 
   @override
   String get feedNew => '새 소식';

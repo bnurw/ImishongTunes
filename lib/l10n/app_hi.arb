@@ -818,5 +818,20 @@
   "settingsNotificationsSubtitle": "अपडेट सूचनाएँ, समाचार और घोषणाएँ",
   "feedSection": "समाचार और घोषणाएँ",
   "feedOnHome": "होम पर दिखाएँ",
-  "feedOnHomeSubtitle": "समाचार और नए ऐप के लिए एक छोटा कार्ड। ज़रूरी सूचनाएँ हमेशा दिखती हैं।"
+  "feedOnHomeSubtitle": "समाचार और नए ऐप के लिए एक छोटा कार्ड। ज़रूरी सूचनाएँ हमेशा दिखती हैं।",
+  "errorGenericTryAgain": "कुछ गलत हो गया। कृपया फिर से प्रयास करें।",
+  "errorNoInternetTryAgain": "इंटरनेट कनेक्शन नहीं है। कृपया फिर से प्रयास करें।",
+  "errorTimeoutTryAgain": "इसमें बहुत समय लग रहा है। कृपया फिर से प्रयास करें।",
+  "feedAiPersonaLabel": "AI कलाकार",
+  "feedDeleted": "हटाया गया",
+  "feedUndo": "पूर्ववत करें",
+  "feedWhyBecauseArtist": "क्योंकि आपने {artist} सुना",
+  "feedWhyDiscovery": "आपकी पसंद के करीब कुछ नया",
+  "feedWhyOnRepeat": "आप इन पर बार-बार लौटते हैं",
+  "feedWhyPersonalized": "आपकी पसंद के लिए चुना गया",
+  "feedWhyRecentlyPlayed": "आपके हाल के सुनने से",
+  "feedWhyReleaseRadar": "आपके पसंदीदा कलाकार का नया गाना",
+  "feedWhyTrending": "अभी ट्रेंडिंग",
+  "feedWhyWeeklyDiscovery": "इस सप्ताह के लिए ताज़ा चयन",
+  "smartReplaceDifferentVersion": "अलग संस्करण"
 }

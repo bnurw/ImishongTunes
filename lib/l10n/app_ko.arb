@@ -818,5 +818,20 @@
   "settingsNotificationsSubtitle": "업데이트 알림, 소식 및 공지",
   "feedSection": "소식 및 공지",
   "feedOnHome": "홈에 표시",
-  "feedOnHomeSubtitle": "소식과 새 앱을 작은 카드로 보여줍니다. 중요한 공지는 항상 표시됩니다."
+  "feedOnHomeSubtitle": "소식과 새 앱을 작은 카드로 보여줍니다. 중요한 공지는 항상 표시됩니다.",
+  "errorGenericTryAgain": "문제가 발생했습니다. 다시 시도해 주세요.",
+  "errorNoInternetTryAgain": "인터넷 연결이 없습니다. 다시 시도해 주세요.",
+  "errorTimeoutTryAgain": "시간이 너무 오래 걸리고 있습니다. 다시 시도해 주세요.",
+  "feedAiPersonaLabel": "AI 아티스트",
+  "feedDeleted": "삭제됨",
+  "feedUndo": "실행 취소",
+  "feedWhyBecauseArtist": "{artist}을(를) 재생했기 때문",
+  "feedWhyDiscovery": "취향에 가까운 새로운 곡",
+  "feedWhyOnRepeat": "자꾸 다시 듣게 되는 곡",
+  "feedWhyPersonalized": "취향에 맞게 선택됨",
+  "feedWhyRecentlyPlayed": "최근 들은 곡에서",
+  "feedWhyReleaseRadar": "좋아하는 아티스트의 신곡",
+  "feedWhyTrending": "지금 인기 중",
+  "feedWhyWeeklyDiscovery": "이번 주 새로운 추천",
+  "smartReplaceDifferentVersion": "다른 버전"
 }

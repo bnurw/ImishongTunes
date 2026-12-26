@@ -1161,5 +1161,20 @@
   "settingsNotificationsSubtitle": "Alertes de mise à jour, actualités et annonces",
   "feedSection": "Actualités et annonces",
   "feedOnHome": "Afficher sur l'accueil",
-  "feedOnHomeSubtitle": "Une petite carte pour les actualités et les nouvelles apps. Les avis importants s'affichent toujours."
+  "feedOnHomeSubtitle": "Une petite carte pour les actualités et les nouvelles apps. Les avis importants s'affichent toujours.",
+  "errorGenericTryAgain": "Quelque chose s'est mal passé. Veuillez réessayer.",
+  "errorNoInternetTryAgain": "Pas de connexion Internet. Veuillez réessayer.",
+  "errorTimeoutTryAgain": "Cela prend trop de temps. Veuillez réessayer.",
+  "feedAiPersonaLabel": "Artiste IA",
+  "feedDeleted": "Supprimé",
+  "feedUndo": "Annuler",
+  "feedWhyBecauseArtist": "Parce que vous avez écouté {artist}",
+  "feedWhyDiscovery": "Quelque chose de nouveau près de vos goûts",
+  "feedWhyOnRepeat": "Vous y revenez sans cesse",
+  "feedWhyPersonalized": "Choisi selon vos goûts",
+  "feedWhyRecentlyPlayed": "D'après vos écoutes récentes",
+  "feedWhyReleaseRadar": "Nouveauté d'un artiste que vous aimez",
+  "feedWhyTrending": "Tendance du moment",
+  "feedWhyWeeklyDiscovery": "Sélections fraîches pour cette semaine",
+  "smartReplaceDifferentVersion": "Version différente"
 }

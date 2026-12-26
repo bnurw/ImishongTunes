@@ -338,15 +338,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errorNoInternetTryAgain =>
-      'No internet connection. Please try again.';
+      'Pas de connexion Internet. Veuillez réessayer.';
 
   @override
   String get errorTimeoutTryAgain =>
-      'This is taking too long. Please try again.';
+      'Cela prend trop de temps. Veuillez réessayer.';
 
   @override
   String get errorGenericTryAgain =>
-      'Something went wrong. Please try again.';
+      'Quelque chose s\'est mal passé. Veuillez réessayer.';
 
   @override
   String get emptyNoContentPlugin =>
@@ -1089,7 +1089,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get smartReplaceBestMatch => 'Meilleure correspondance';
 
   @override
-  String get smartReplaceDifferentVersion => 'Different version';
+  String get smartReplaceDifferentVersion => 'Version différente';
 
   @override
   String get smartReplaceSearchFailed => 'Échec de la recherche';
@@ -2487,10 +2487,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get feedDismiss => 'Masquer';
 
   @override
-  String get feedDeleted => 'Deleted';
+  String get feedDeleted => 'Supprimé';
 
   @override
-  String get feedUndo => 'Undo';
+  String get feedUndo => 'Annuler';
 
   @override
   String get feedNew => 'Nouveau';
