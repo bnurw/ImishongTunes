@@ -1021,6 +1021,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get smartReplaceBestMatch => '最も一致する曲';
 
   @override
+  String get smartReplaceDifferentVersion => 'Different version';
+
+  @override
   String get smartReplaceSearchFailed => '検索に失敗しました';
 
   @override

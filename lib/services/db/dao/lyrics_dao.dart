@@ -55,7 +55,12 @@ class LyricsDAO {
     await isar.writeTxn(() async {
       final existing =
           await isar.lyricsDBs.filter().mediaIDEqualTo(oldMediaId).findFirst();
-      if (existing != null) {
+      // Audit 2026-12-26: if the replacement already has its
+      // own lyrics, moving the old row over would leave two
+      // rows for one mediaID and findFirst could serve either.
+      final already =
+          await isar.lyricsDBs.filter().mediaIDEqualTo(newMediaId).findFirst();
+      if (existing != null && already == null) {
         existing.mediaID = newMediaId;
         await isar.lyricsDBs.put(existing);
       }

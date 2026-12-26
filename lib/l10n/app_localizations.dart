@@ -2028,6 +2028,12 @@ abstract class AppLocalizations {
   /// **'Best match'**
   String get smartReplaceBestMatch;
 
+  /// No description provided for @smartReplaceDifferentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Different version'**
+  String get smartReplaceDifferentVersion;
+
   /// No description provided for @smartReplaceSearchFailed.
   ///
   /// In en, this message translates to:

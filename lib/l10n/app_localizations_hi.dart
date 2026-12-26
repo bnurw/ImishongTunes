@@ -1079,6 +1079,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get smartReplaceBestMatch => 'सर्वश्रेष्ठ मैच';
 
   @override
+  String get smartReplaceDifferentVersion => 'Different version';
+
+  @override
   String get smartReplaceSearchFailed => 'खोज विफल रही';
 
   @override

@@ -1064,6 +1064,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get smartReplaceBestMatch => 'En yakın eşleşme';
 
   @override
+  String get smartReplaceDifferentVersion => 'Different version';
+
+  @override
   String get smartReplaceSearchFailed => 'Arama başarısız';
 
   @override

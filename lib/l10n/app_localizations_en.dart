@@ -1074,6 +1074,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smartReplaceBestMatch => 'Best match';
 
   @override
+  String get smartReplaceDifferentVersion => 'Different version';
+
+  @override
   String get smartReplaceSearchFailed => 'Search failed';
 
   @override

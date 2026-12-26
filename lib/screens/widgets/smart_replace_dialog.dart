@@ -109,11 +109,19 @@ class _SmartReplaceDialogState extends State<_SmartReplaceDialog> {
                       : '$artistNames • ${candidate.pluginName}',
                   imageUrl: thumbUrl,
                   selected: index == 0,
-                  onTap: isApplying ? null : () => _applyReplacement(candidate),
+                  onTap: _applyingTrackId != null
+                      ? null
+                      : () => _applyReplacement(candidate),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (index == 0)
+                      if (candidate.differentVersion)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: BloomeeDialogBadge(
+                              l10n.smartReplaceDifferentVersion),
+                        ),
+                      if (index == 0 && !candidate.differentVersion)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: BloomeeDialogBadge(l10n.smartReplaceBestMatch),

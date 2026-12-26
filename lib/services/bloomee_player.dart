@@ -949,9 +949,25 @@ class BloomeeMusicPlayer extends BaseAudioHandler
     // A preload of [original] carries on as the preload of [replacement];
     // without this the queue change would restart it.
     if (_preloadTargetId == original.id) _preloadTargetId = replacement.id;
+    // The user's tap was on the original; its active origin
+    // must follow the replacement or the play is misread as
+    // unknown/programmed.
+    if (_pendingOriginTrackId == original.id) {
+      _pendingOriginTrackId = replacement.id;
+    }
+    // Signal continuity: the listener did not skip the
+    // original, its source died. Carry tracker + origin over
+    // so finalize does not record a false early-skip.
+    if (_signalTrack?.id == original.id) _signalTrack = replacement;
     _queueManager.replaceTrack(original.id, replacement);
-    final persist = candidate.confidence >=
-        SmartTrackReplacementService.persistMinConfidence;
+    // Persisting rewrites playlists, so a high text score is
+    // not enough (owner decision 2026-12-26, "B"): persist only
+    // at >=90% AND with strong identity. A suspect candidate
+    // (duration unknown/mismatched) may play automatically when
+    // exact title+artist+version verified, but is never written
+    // to the playlists. Rule lives in
+    // SmartTrackReplacementService.isPersistable.
+    final persist = candidate.persistable;
     if (persist) {
       unawaited(_replacements
           .applyReplacement(original: original, replacement: replacement)

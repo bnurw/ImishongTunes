@@ -1078,6 +1078,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get smartReplaceBestMatch => 'Bester Treffer';
 
   @override
+  String get smartReplaceDifferentVersion => 'Different version';
+
+  @override
   String get smartReplaceSearchFailed => 'Suche fehlgeschlagen';
 
   @override

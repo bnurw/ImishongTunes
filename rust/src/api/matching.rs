@@ -160,7 +160,23 @@ fn score(t: &Prepared, c: &Prepared) -> f64 {
     let same_title = !t.title.norm.is_empty() && t.title.norm == c.title.norm;
     let same_artists = !t.artist_key.is_empty() && t.artist_key == c.artist_key;
     if same_title && same_artists {
-        return (0.92 + dur * 0.08).clamp(0.0, 1.0);
+        // Audit 2026-12-26: this shortcut used to bypass the
+        // version penalty and gave 92% even when durations were
+        // wildly different (dur=0) -- above the Dart persist
+        // threshold, so a wrong version/length could be written
+        // into playlists automatically. Version tags (title or
+        // album) and a proven duration mismatch now cap it.
+        let mut exact = 0.92 + dur * 0.08;
+        exact -= version_penalty(&t.tags, &c.tags);
+        let both_durations =
+            t.track.duration_ms.is_some() && c.track.duration_ms.is_some();
+        if both_durations && dur <= 0.08 {
+            exact = exact.min(0.79);
+        } else if !both_durations {
+            // Unknown duration is unproven identity, not 95%.
+            exact = exact.min(0.89);
+        }
+        return exact.clamp(0.0, 1.0);
     }
 
     let title_score = similarity(&t.title, &c.title);

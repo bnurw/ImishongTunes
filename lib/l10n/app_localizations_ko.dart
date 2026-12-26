@@ -1022,6 +1022,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get smartReplaceBestMatch => '가장 유사한 곡';
 
   @override
+  String get smartReplaceDifferentVersion => 'Different version';
+
+  @override
   String get smartReplaceSearchFailed => '검색 실패';
 
   @override

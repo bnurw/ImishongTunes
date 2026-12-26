@@ -367,6 +367,7 @@
   "smartReplaceNoMatch": "No replacement found",
   "smartReplaceNoMatchSubtitle": "None of the loaded resolver plugins returned a strong enough match.",
   "smartReplaceBestMatch": "Best match",
+  "smartReplaceDifferentVersion": "Different version",
   "smartReplaceSearchFailed": "Search failed",
   "smartReplaceApplyFailed": "Smart Replace failed: {error}",
   "@smartReplaceApplyFailed": { "placeholders": { "error": { "type": "String" } } },

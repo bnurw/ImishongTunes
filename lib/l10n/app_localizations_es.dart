@@ -1086,6 +1086,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get smartReplaceBestMatch => 'Mejor coincidencia';
 
   @override
+  String get smartReplaceDifferentVersion => 'Different version';
+
+  @override
   String get smartReplaceSearchFailed => 'Fallo en la búsqueda';
 
   @override

@@ -1019,6 +1019,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get smartReplaceBestMatch => '最佳匹配';
 
   @override
+  String get smartReplaceDifferentVersion => 'Different version';
+
+  @override
   String get smartReplaceSearchFailed => '搜索失败';
 
   @override
