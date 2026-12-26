@@ -419,7 +419,10 @@ class DownloaderCubit extends Cubit<DownloaderState> {
       return;
     }
 
-    if (connectivityCubit.state != ConnectivityState.connected) {
+    // Only a measured offline state blocks the download. Unknown
+    // (not measured yet / platform check failed) fails open and lets
+    // the download itself report any real network error.
+    if (connectivityCubit.state == ConnectivityState.disconnected) {
       if (showSnackbar) SnackbarService.showMessage("No internet connection.");
       return;
     }
