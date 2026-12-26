@@ -40,6 +40,27 @@ const _feed = {
   ]
 };
 
+/// Bounded settle: pumpAndSettle's default timeout is 10 minutes, so
+/// a frame that never settles hangs CI for 10 minutes instead of
+/// failing with a usable message. Also give the cubit (built in the
+/// real zone inside runAsync) a real-async turn after taps, so its
+/// unawaited mark/dismiss futures actually complete before the
+/// assertions read state.
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)));
+  await tester.pumpAndSettle(const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate, const Duration(seconds: 30));
+}
+
+/// Awaits a cubit operation in the real zone the cubit was built
+/// in, with a hard timeout so a hang fails in seconds, not at the
+/// 10-minute test timeout. Awaiting these futures from the
+/// fake-async test body (markUpdateSeen / close, with no pump in
+/// between) is what hung the update test for 10 minutes.
+Future<void> real(WidgetTester tester, Future<void> Function() action) =>
+    tester.runAsync(() => action().timeout(const Duration(seconds: 10)));
+
 void main() {
   late Directory dir;
   late _Settings settings;
@@ -121,7 +142,7 @@ void main() {
     ));
     // Settle fully: the tab-open announcement fetch has completed,
     // so anything it might wrongly mark read would show up here.
-    await tester.pumpAndSettle();
+    await settle(tester);
     // Mail list, and opening the tab cleared nothing — the red dot
     // stays until every entry has actually been opened.
     expect(find.text('First news'), findsOneWidget);
@@ -132,7 +153,7 @@ void main() {
     // Opening the announcement marks only it read; its detail shows
     // headed sections (heading, then text under it).
     await tester.tap(find.text('Server news'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     // Scoped to the detail list: the same text is also the row
     // snippet in the inbox underneath.
     expect(
@@ -153,10 +174,10 @@ void main() {
     expect(c.state.newIds, containsAll(['one', 'two']));
     expect(c.state.hasUnread, isTrue);
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     await tester.tap(find.text('First news'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     // Full detail inside the app; only 'one' is read now.
     expect(
         find.descendant(
@@ -167,15 +188,15 @@ void main() {
     expect(c.state.newIds, contains('two'));
     expect(c.state.hasUnread, isTrue);
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     // Last unread opened: dot finally clears.
     await tester.tap(find.text('Second news'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(c.state.newIds, isEmpty);
     expect(c.state.hasUnread, isFalse);
     await tester.pumpWidget(const SizedBox());
-    await c.close();
+    await real(tester, c.close);
   });
 
   testWidgets('update entry: unread until opened, markUpdateSeen '
@@ -186,11 +207,11 @@ void main() {
       expect(c.state.update, '9.9.9+99');
     });
     expect(c.state.newIds, contains(NotificationState.updateKey));
-    await c.markUpdateSeen();
+    await real(tester, c.markUpdateSeen);
     expect(c.state.newIds, isNot(contains(NotificationState.updateKey)));
     expect(c.state.newIds, containsAll(['one', 'two', 'server:srv1']));
     expect(c.state.hasUnread, isTrue);
-    await c.close();
+    await real(tester, c.close);
   });
 
   group('parseAnnouncementSections', () {

@@ -51,6 +51,27 @@ const _feed = {
   ]
 };
 
+/// Bounded settle: pumpAndSettle's default timeout is 10 minutes, so
+/// a frame that never settles hangs CI for 10 minutes instead of
+/// failing with a usable message. Also give the cubit (built in the
+/// real zone inside runAsync) a real-async turn after taps, so its
+/// unawaited mark/dismiss futures actually complete before the
+/// assertions read state.
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)));
+  await tester.pumpAndSettle(const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate, const Duration(seconds: 30));
+}
+
+/// Awaits a cubit operation in the real zone the cubit was built
+/// in, with a hard timeout so a hang fails in seconds, not at the
+/// 10-minute test timeout. Awaiting these futures from the
+/// fake-async test body (markUpdateSeen / close, with no pump in
+/// between) is what hung the update test for 10 minutes.
+Future<void> real(WidgetTester tester, Future<void> Function() action) =>
+    tester.runAsync(() => action().timeout(const Duration(seconds: 10)));
+
 void main() {
   late Directory dir;
   late _Settings settings;
@@ -132,7 +153,7 @@ void main() {
     expect(c.state.unread, 3, reason: 'update + two live entries');
 
     await tester.pumpWidget(app(c, const NotificationView()));
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     // Step 8 (stale-17): feedUpdateTitle was rebranded to
     // "Imishong Tunes {version} is available" (app_en.arb); the old
@@ -160,7 +181,7 @@ void main() {
     // Tapping an entry opens its detail (action button there) and
     // marks only that entry read.
     await tester.tap(find.text('Bloomee is on the Store'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(
         find.descendant(
             of: find.byKey(const ValueKey('feed-detail-store')),
@@ -176,12 +197,12 @@ void main() {
         containsAll([NotificationState.updateKey, 'form']));
     expect(c.state.unread, 2);
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     // Swipe "Join the beta" away (mail-style; there is no X button in
     // the inbox any more).
     await tester.drag(find.text('Join the beta'), const Offset(-500, 0));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Join the beta'), findsNothing);
     expect(
         FeedMemory.fromJson(
@@ -195,42 +216,42 @@ void main() {
     // Preview shows the draft (debug builds only).
     expect(c.canPreview, isTrue);
     await tester.tap(find.byTooltip('Preview drafts'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Not live yet'), findsOneWidget);
     expect(find.text('Draft'), findsOneWidget);
 
     // Let the undo snackbar expire so no timer is left pending.
     await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.pumpWidget(const SizedBox());
-    await c.close();
+    await real(tester, c.close);
   });
 
   testWidgets('Home cards come one at a time, the next right after closing',
       (tester) async {
     final c = await ready(tester);
     await tester.pumpWidget(app(c, const HomeFeedCard()));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Bloomee is on the Store'), findsOneWidget);
 
     expect(find.text('Join the beta'), findsNothing, reason: 'one at a time');
 
     await tester.tap(find.byKey(const ValueKey('home-dismiss-store')));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Bloomee is on the Store'), findsNothing);
     expect(find.text('Join the beta'), findsOneWidget, reason: 'next in line');
     expect(c.state.items.map((i) => i.id), contains('store'),
         reason: 'still in the inbox');
 
     await tester.tap(find.byKey(const ValueKey('home-dismiss-form')));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.byType(FeedCard), findsNothing);
     expect(c.state.homeCard, isNull, reason: 'queue empty');
 
-    await c.setShowOnHome(false);
+    await real(tester, () => c.setShowOnHome(false));
     expect(settings.bools[SettingKeys.feedOnHome], isFalse);
     await tester.pumpWidget(const SizedBox());
-    await c.close();
+    await real(tester, c.close);
   });
 
   testWidgets('entries follow the app language', (tester) async {
@@ -244,10 +265,10 @@ void main() {
         home: NotificationView(),
       ),
     ));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(find.text('Bloomee im Store'), findsOneWidget);
     expect(find.text('Join the beta'), findsOneWidget, reason: 'English');
     await tester.pumpWidget(const SizedBox());
-    await c.close();
+    await real(tester, c.close);
   });
 }
