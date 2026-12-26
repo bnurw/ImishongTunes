@@ -18,6 +18,7 @@ import 'ranking_config.dart';
 import 'exposure_tracking.dart';
 import 'p1_surfaces.dart';
 import '../intelligence/health_metrics.dart';
+import '../intelligence/not_interested.dart';
 import '../intelligence/self_healing.dart';
 
 /// Wiring hub: signals in, ranked infinite feed out. On-device only.
@@ -33,6 +34,20 @@ class FeedEngine {
   /// exactly as before). Soft capped blend only — taste, NI
   /// and quality govern; sector never filters a song out.
   CountrySectorGuidance? sectorGuidance;
+
+  /// Three-scope Not Interested store, registered by
+  /// NotInterestedService (core must not import the DB service).
+  /// [hiddenLoader] is the cold-start path: awaited at feed-build
+  /// time, when the DB is ready, if the store is not loaded yet.
+  NotInterestedStore? hiddenStore;
+  Future<NotInterestedStore> Function()? hiddenLoader;
+
+  /// Undo/Settings-restore: lift taste suppression + reverse the
+  /// NI delta, persisted immediately. The hidden-item half is
+  /// NotInterestedService.restore; both must move together.
+  void undoNotInterested(String trackId) {
+    if (profile.undoNotInterested(trackId)) profile.save();
+  }
 
   /// Step 5/7: validated remote config + real health counters.
   /// RemoteConfigService (remote_config.dart) fetches into
@@ -373,7 +388,16 @@ class FeedEngine {
       // blanking the feed. No fake recommendations.
       return const FeedCandidate(sections: []);
     }
+    if (hiddenStore == null && hiddenLoader != null) {
+      try {
+        hiddenStore = await hiddenLoader!();
+      } catch (_) {
+        // Hidden-store load failure = taste suppression only;
+        // never block the feed on it.
+      }
+    }
     final ranked = rankCandidates(capPool(candidates), profile,
+        hidden: hiddenStore,
         surface: surface,
         moderateListenerMin: configStore.moderateListenerMin,
         superListenerThreshold: configStore.superListenerThreshold,

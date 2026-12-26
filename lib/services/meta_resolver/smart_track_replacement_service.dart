@@ -5,6 +5,7 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:Bloomee/core/constants/setting_keys.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/core/feed/track_candidate.dart';
 import 'package:Bloomee/plugins/utils/media_id.dart';
 import 'package:Bloomee/services/db/dao/lyrics_dao.dart';
@@ -13,6 +14,7 @@ import 'package:Bloomee/services/db/dao/settings_dao.dart';
 import 'package:Bloomee/services/db/dao/track_dao.dart';
 import 'package:Bloomee/services/db/db_provider.dart';
 import 'package:Bloomee/services/meta_resolver/cross_plugin_resolver.dart';
+import 'package:Bloomee/services/not_interested_service.dart';
 import 'package:Bloomee/services/plugin/plugin_service.dart';
 import 'package:Bloomee/src/rust/api/plugin/models.dart';
 import 'package:Bloomee/src/rust/api/plugin/plugin_info.dart';
@@ -611,6 +613,22 @@ class SmartTrackReplacementService {
       () => _migrateExposureHistory(oldId, newId),
       0,
     );
+    // Not-Interested hidden items: video-scope keys and stored
+    // trackIds follow the replacement (previously only the alias
+    // was recorded and nothing resolved it, so the hide silently
+    // stopped applying to the replacement). In-memory taste
+    // suppression moves too, or the next profile.save() would
+    // overwrite the file migration above with the old id.
+    await _guard(
+      'hiddenItems',
+      failures,
+      () => NotInterestedService.migrateTrackId(oldId, newId),
+      0,
+    );
+    if (oldId != newId &&
+        FeedEngine.instance.profile.suppressed.remove(oldId)) {
+      FeedEngine.instance.profile.suppressed.add(newId);
+    }
     // Last, and unconditional: whatever above failed or was never
     // rewritten (queues, caches, in-memory copies) can still be
     // resolved through the alias.

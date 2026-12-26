@@ -180,7 +180,7 @@ class SettingsInitial extends SettingsState {
           chartMap: {},
           lFMPicks: false,
           lastFMScrobble: true,
-          autoSaveLyrics: false,
+          autoSaveLyrics: true, // default ON
           autoPlay: true,
           autoResolveUnavailableTracks: true,
           crossfadeDuration: 2,

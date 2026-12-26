@@ -590,19 +590,28 @@ void _showNotInterestedScopes(BuildContext context, Track song) {
   final artist = song.artists.isNotEmpty ? song.artists.first.name : '';
   final parsed = ContentClassifier.classify(
       title: song.title, knownArtists: [artist]);
+  final nowMs = DateTime.now().millisecondsSinceEpoch;
   final options = <(String, HiddenItem)>[
-    ('Just this video', HiddenItem(NotInterestedScope.video, song.id, song.title)),
+    (
+      'Just this video',
+      HiddenItem(NotInterestedScope.video, song.id, song.title,
+          trackId: song.id, hiddenAtMs: nowMs)
+    ),
     (
       'This song',
       HiddenItem(
           NotInterestedScope.song,
           NotInterestedStore.signature(parsed.cleanTitle, artist),
-          parsed.cleanTitle)
+          parsed.cleanTitle,
+          trackId: song.id,
+          hiddenAtMs: nowMs)
     ),
     if (artist.isNotEmpty)
       (
         'Show less from $artist',
-        HiddenItem(NotInterestedScope.artist, artist.toLowerCase(), artist)
+        HiddenItem(NotInterestedScope.artist,
+            NotInterestedStore.artistKey(artist), artist,
+            trackId: song.id, hiddenAtMs: nowMs)
       ),
   ];
   showModalBottomSheet<void>(
@@ -619,8 +628,18 @@ void _showNotInterestedScopes(BuildContext context, Track song) {
             title: Text(label),
             onTap: () async {
               Navigator.pop(sheetContext);
-              FeedEngine.instance
-                  .signal(SignalType.notInterested, song.id, artist);
+              // Scope-aware taste signal: video/song hide suppresses
+              // this track (-10). "Show less from artist" must NOT
+              // suppress the track or take -10 long-term -- it is a
+              // soft artist penalty (hidden store) plus a temporary
+              // artist-skip nudge only.
+              if (item.scope == NotInterestedScope.artist) {
+                FeedEngine.instance
+                    .signal(SignalType.artistSkip, song.id, artist);
+              } else {
+                FeedEngine.instance
+                    .signal(SignalType.notInterested, song.id, artist);
+              }
               await NotInterestedService.add(item);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(

@@ -36,6 +36,11 @@ class LyricsCubit extends Cubit<LyricsState> {
   /// online later are still found.
   static final Map<String, DateTime> _notFoundAt = {};
 
+  /// Tracks whose saved lyrics the user explicitly deleted this session.
+  /// Auto-save must not resurrect them on the refetch that follows delete;
+  /// a manual save (setLyricsToDB) clears the mark.
+  static final Set<String> _deletedThisSession = {};
+
   LyricsCubit(
     BloomeePlayerCubit playerCubit, {
     required LyricsDAO lyricsDao,
@@ -561,6 +566,15 @@ class LyricsCubit extends Cubit<LyricsState> {
   }
 
   Future<void> _autoSave(Lyrics lyrics) async {
+    if (lyrics.mediaID != null &&
+        _deletedThisSession.contains(lyrics.mediaID)) {
+      return;
+    }
+    // Never persist an empty shell as 'saved' lyrics.
+    if (lyrics.lyricsPlain.trim().isEmpty &&
+        (lyrics.lyricsSynced == null || lyrics.lyricsSynced!.trim().isEmpty)) {
+      return;
+    }
     try {
       final enabled =
           await _settingsDao.getSettingBool(SettingKeys.autoSaveLyrics);
@@ -575,6 +589,7 @@ class LyricsCubit extends Cubit<LyricsState> {
 
   Future<void> setLyricsToDB(Lyrics lyrics, String mediaID,
       {int? offset}) async {
+    _deletedThisSession.remove(mediaID);
     final updated = lyrics.copyWith(mediaID: mediaID, offset: offset);
     await _lyricsDao.putLyrics(updated, offset: offset);
     if (!isClosed && state.track.id == mediaID) {
@@ -587,6 +602,7 @@ class LyricsCubit extends Cubit<LyricsState> {
   }
 
   Future<void> deleteLyricsFromDB(Track track) async {
+    _deletedThisSession.add(track.id);
     await _lyricsDao.removeLyricsById(track.id);
     if (!isClosed && state.track.id == track.id) {
       emit(LyricsInitial());

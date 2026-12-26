@@ -156,6 +156,24 @@ class TasteProfile {
     if (e.type == SignalType.impression) return;
     events.add(e);
     _expireSessionIfStale(e.at);
+    // Not-Interested is idempotent per track and reversible by a
+    // strong ACTIVE signal: liking, playlisting, or choosing to
+    // play a suppressed track to completion lifts the suppression.
+    // Programmed/autoplay completion never does -- the user did not
+    // choose it. (Before: suppression was permanent and every
+    // repeat NI stacked another -10 on the artist.)
+    final explicitNegativeEarly =
+        e.type == SignalType.notInterested || e.type == SignalType.dislike;
+    final alreadySuppressed = suppressed.contains(e.trackId);
+    if (!explicitNegativeEarly &&
+        alreadySuppressed &&
+        (e.type == SignalType.like ||
+            e.type == SignalType.addToPlaylist ||
+            ((e.type == SignalType.playComplete ||
+                    e.type == SignalType.repeat) &&
+                e.origin == PlayOrigin.active))) {
+      suppressed.remove(e.trackId);
+    }
     final w = _decay(e.at);
     double baseDelta = switch (e.type) {
       SignalType.playComplete => 3, SignalType.repeat => 5,
@@ -175,7 +193,8 @@ class TasteProfile {
             activeWeight: activePlayWeight,
             programmedWeight: programmedPlayWeight)
         : 1.0;
-    final delta = baseDelta * originFactor;
+    var delta = baseDelta * originFactor;
+    if (explicitNegativeEarly && alreadySuppressed) delta = 0;
     if (e.type == SignalType.notInterested || e.type == SignalType.dislike) suppressed.add(e.trackId);
     if (e.type == SignalType.artistSkip) tempArtistPenalty[e.artist] = (tempArtistPenalty[e.artist] ?? 0) + 0.2;
     if (e.type == SignalType.search) _lastSearchAt[e.artist] = e.at;
@@ -230,6 +249,33 @@ class TasteProfile {
     }
     _normalizeLanguages();
     _prune();
+  }
+
+  /// Undo/Settings-restore for Not Interested: lift suppression
+  /// and reverse the most recent NI/dislike delta for [trackId]
+  /// across the three layers (artist taken from the stored event,
+  /// so callers need not know it). No stored event (pruned/legacy)
+  /// still lifts suppression; taste is then left as-is rather than
+  /// inventing a compensating boost. Returns true if suppression
+  /// was present.
+  bool undoNotInterested(String trackId) {
+    final wasSuppressed = suppressed.remove(trackId);
+    for (var i = events.length - 1; i >= 0; i--) {
+      final e = events[i];
+      if (e.trackId != trackId) continue;
+      if (e.type != SignalType.notInterested &&
+          e.type != SignalType.dislike) {
+        continue;
+      }
+      events.removeAt(i);
+      final back = 10 * _decay(e.at);
+      artistAffinity[e.artist] = (artistAffinity[e.artist] ?? 0) + back;
+      shortTermArtist[e.artist] =
+          (shortTermArtist[e.artist] ?? 0) + back;
+      sessionArtist[e.artist] = (sessionArtist[e.artist] ?? 0) + back;
+      break;
+    }
+    return wasSuppressed;
   }
 
   /// P0-2: trailing-30-day active plays for [artist] and the

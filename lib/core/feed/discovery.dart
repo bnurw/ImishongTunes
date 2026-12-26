@@ -11,6 +11,7 @@ import '../country/country_models.dart';
 import 'quality_gate.dart';
 import 'sector_guidance.dart';
 import 'taste_profile.dart';
+import '../intelligence/not_interested.dart';
 import 'track_candidate.dart';
 
 typedef CandidateSource = Future<List<TrackCandidate>> Function();
@@ -77,7 +78,13 @@ List<TrackCandidate> rankCandidates(
     /// blend added AFTER the taste score (sector_guidance.dart).
     /// Null (guest/unknown/offline) = exact previous ranking.
     /// Never a filter, never overrides taste/NI/quality.
-    CountrySectorGuidance? sectorGuidance}) {
+    CountrySectorGuidance? sectorGuidance,
+
+    /// Three-scope Not Interested store. Song/video scopes are
+    /// hard-filtered and the artist scope is a soft penalty here --
+    /// the one place Home and Explore ranking both pass through.
+    /// Null (tests/legacy callers) = taste suppression only.
+    NotInterestedStore? hidden}) {
   // Three-profile blend (Step 2): long-term + short-term + session,
   // so rapid/session interest ranks now without rewriting long-term.
   final maxAffinity = profile.maxBlendedAffinity;
@@ -110,7 +117,8 @@ List<TrackCandidate> rankCandidates(
             negativePenalty:
                 profile.suppressed.contains(c.trackId) ? 10 : 0,
             tempArtistPenalty:
-                profile.tempArtistPenalty[c.primaryArtist] ?? 0,
+                (profile.tempArtistPenalty[c.primaryArtist] ?? 0) +
+                    (hidden?.artistPenalty(c.primaryArtist) ?? 0),
           ) +
           0.10 * freshness +
           (isNewArtist ? 0.18 : 0) -
@@ -122,7 +130,8 @@ List<TrackCandidate> rankCandidates(
         consensus: consensusScore(c),
         freshness: freshness,
         negativePenalty: profile.suppressed.contains(c.trackId) ? 10 : 0,
-        tempArtistPenalty: profile.tempArtistPenalty[c.primaryArtist] ?? 0,
+        tempArtistPenalty: (profile.tempArtistPenalty[c.primaryArtist] ?? 0) +
+            (hidden?.artistPenalty(c.primaryArtist) ?? 0),
       ) +
           segmentBoost -
           c.qualityPenalty; // P0-3 demotion
@@ -133,7 +142,18 @@ List<TrackCandidate> rankCandidates(
   // subtracted above cannot be boosted back (sector_guidance).
   applySectorGuidance(candidates, sectorGuidance);
   candidates.sort((a, b) => b.finalScore.compareTo(a.finalScore));
-  return candidates.where((c) => !profile.suppressed.contains(c.trackId)).toList();
+  // NI hard filter runs last, after the sector blend: sector
+  // guidance can never resurrect a hidden song/video.
+  return candidates
+      .where((c) =>
+          !profile.suppressed.contains(c.trackId) &&
+          !(hidden?.isHiddenCandidate(
+                trackId: c.trackId,
+                titles: [c.cleanTitle, c.baseTitle, c.title],
+                primaryArtist: c.primaryArtist,
+              ) ??
+              false))
+      .toList();
 }
 
 /// Home 60-25-15 mix; Explore 30-30-40 (more fresh tail). Both keep

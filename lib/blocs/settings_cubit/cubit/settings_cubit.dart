@@ -280,7 +280,7 @@ class SettingsCubit extends Cubit<SettingsState> {
       autoGetCountry: (results[11] as bool?) ?? true,
       languageCode: (results[12] as String?) ?? '',
       countryCode: resolvedCountry,
-      autoSaveLyrics: (results[14] as bool?) ?? false,
+      autoSaveLyrics: (results[14] as bool?) ?? true, // default ON (Nur 2026-12-26); stored explicit false stays OFF
       lFMPicks: (results[9] as bool?) ?? false,
       lastFMScrobble: (results[6] as bool?) ?? false,
       chartMap: Map.from(chartMap),
