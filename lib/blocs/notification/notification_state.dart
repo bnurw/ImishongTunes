@@ -10,7 +10,15 @@ class NotificationState extends Equatable {
   /// The one announcement offered on Home, if any.
   final FeedItem? homeCard;
 
-  /// Entries not seen yet; [updateKey] stands for the update.
+  /// Deliverable server announcements (What's New; delivery gate +
+  /// latest-only applied in the cubit), minus the ones swiped away
+  /// on this device.
+  final List<ServerAnnouncement> announcements;
+
+  /// Entries not opened yet (feed + update + announcements);
+  /// [updateKey] stands for the update and
+  /// server announcements carry a `server:` prefix (see
+  /// [serverAnnouncementKey]) so ids can never collide with feed ids.
   final Set<String> newIds;
 
   /// The user's "Show on Home" choice.
@@ -23,6 +31,7 @@ class NotificationState extends Equatable {
 
   const NotificationState({
     this.items = const [],
+    this.announcements = const [],
     this.update,
     this.homeCard,
     this.newIds = const {},
@@ -33,13 +42,19 @@ class NotificationState extends Equatable {
 
   static const updateKey = 'app-update';
 
-  /// The bell badge.
+  static String serverAnnouncementKey(String id) => 'server:$id';
+
+  /// Unread entries behind the bell; > 0 shows the red dot.
   int get unread => newIds.length;
 
-  bool get isEmpty => items.isEmpty && update == null;
+  bool get hasUnread => unread > 0;
+
+  bool get isEmpty =>
+      items.isEmpty && announcements.isEmpty && update == null;
 
   NotificationState copyWith({
     List<FeedItem>? items,
+    List<ServerAnnouncement>? announcements,
     String? Function()? update,
     FeedItem? Function()? homeCard,
     Set<String>? newIds,
@@ -49,6 +64,7 @@ class NotificationState extends Equatable {
   }) =>
       NotificationState(
         items: items ?? this.items,
+        announcements: announcements ?? this.announcements,
         update: update != null ? update() : this.update,
         homeCard: homeCard != null ? homeCard() : this.homeCard,
         newIds: newIds ?? this.newIds,
@@ -58,6 +74,14 @@ class NotificationState extends Equatable {
       );
 
   @override
-  List<Object?> get props =>
-      [items, update, homeCard, newIds, showOnHome, preview, refreshing];
+  List<Object?> get props => [
+        items,
+        announcements,
+        update,
+        homeCard,
+        newIds,
+        showOnHome,
+        preview,
+        refreshing
+      ];
 }

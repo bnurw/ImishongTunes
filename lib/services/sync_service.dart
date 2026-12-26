@@ -5,6 +5,7 @@ import 'package:Bloomee/core/feed/sync_queue.dart';
 import 'package:Bloomee/core/feed/taste_merge.dart';
 import 'package:Bloomee/core/feed/tunes_sync.dart';
 import 'package:Bloomee/core/intelligence/health_metrics.dart';
+import 'package:Bloomee/services/country_sync_service.dart';
 import 'package:Bloomee/services/db/dao/settings_dao.dart';
 import 'package:Bloomee/services/db/db_provider.dart';
 
@@ -143,10 +144,19 @@ class SyncService {
     } catch (_) {
       // Previous good config stays; Home unaffected.
     }
+    // Load cached sector guidance for the feed/locale boundary
+    // (local read only; guest feed works guidance-free if none).
+    try {
+      await CountrySyncService().loadCachedSector();
+    } catch (_) {}
     if (TunesSync.userId == null) return; // guest: nothing else leaves
     try {
       await flushQueue();
       await syncTasteMerged();
+      // Upload any pending country selection (incl. one queued
+      // as guest before sign-in) + fetch sector guidance.
+      // Fail-open: queue/backoff handled inside.
+      await CountrySyncService().syncPending();
     } catch (_) {
       // Queued/local data remains; next round retries.
     }

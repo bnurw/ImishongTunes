@@ -37,6 +37,7 @@ import 'package:Bloomee/screens/widgets/global_event_listener.dart';
 import 'package:Bloomee/screens/widgets/shortcut_indicator_overlay.dart';
 import 'package:Bloomee/screens/widgets/snackbar.dart';
 import 'package:Bloomee/services/bootstrap.dart';
+import 'package:Bloomee/services/announcement_delivery.dart';
 import 'package:Bloomee/services/audio_service_initializer.dart';
 import 'package:Bloomee/services/keyboard_shortcuts_service.dart';
 import 'package:Bloomee/services/shortcut_indicator_service.dart';
@@ -146,6 +147,9 @@ Future<void> main(List<String> arguments) async {
   try {
     MediaKit.ensureInitialized();
     await bootstrapApp();
+    // Announcement delivery timing: record first launch + watch for
+    // offline → online transitions (non-blocking, fail-open).
+    unawaited(AnnouncementDeliveryService.instance.start());
     unawaited(setHighRefreshRate());
     await setupPlayerCubit();
     unawaited(DiscordService.initialize());

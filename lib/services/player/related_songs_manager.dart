@@ -4,6 +4,12 @@ import 'package:Bloomee/plugins/utils/media_id.dart';
 import 'package:Bloomee/core/constants/setting_keys.dart';
 import 'package:Bloomee/services/db/db_provider.dart';
 import 'package:Bloomee/services/db/dao/settings_dao.dart';
+import 'package:Bloomee/core/feed/feed_engine.dart';
+import 'package:Bloomee/core/feed/plugin_source_adapter.dart'
+    show governPluginRadioTracks;
+import 'package:Bloomee/core/intelligence/not_interested.dart'
+    show NotInterestedStore;
+import 'package:Bloomee/services/not_interested_service.dart';
 import 'package:Bloomee/services/player/player_engine.dart';
 import 'package:Bloomee/services/plugin/plugin_service.dart';
 import 'package:Bloomee/src/rust/api/plugin/commands.dart';
@@ -24,6 +30,15 @@ class RelatedSongsManager {
 
   /// Appends tracks to the queue (skipping ones already queued).
   void Function(List<Track> items)? onAddQueueItems;
+
+  /// Live queue snapshot for radio governance dedupe (gateway fix
+  /// part A). Wired by the player to QueueManager.tracks; null
+  /// (tests/other hosts) means dedupe against the seed only.
+  List<Track> Function()? queueTracksProvider;
+
+  /// Seed/current track the radio page was fetched for, kept so
+  /// governance can apply seed continuity + queue dedupe.
+  Track? _seedTrack;
 
   RelatedSongsManager(this._pluginService);
 
@@ -51,6 +66,7 @@ class RelatedSongsManager {
       return;
     }
 
+    _seedTrack = currentMedia;
     _syncReferenceState(
       trackId: currentMedia.id,
       pluginId: parts.pluginId,
@@ -76,6 +92,7 @@ class RelatedSongsManager {
   }
 
   void clearRelatedSongs() {
+    _seedTrack = null;
     relatedSongs.add([]);
     _fetchedTrackIds.clear();
     _referenceTrackId = null;
@@ -125,23 +142,60 @@ class RelatedSongsManager {
         ),
       );
 
+      // Governance needs the NI store (cached after first load);
+      // load failure must never block continuation, so it falls
+      // back to taste-profile suppression only.
+      NotInterestedStore? hidden;
+      try {
+        hidden = await NotInterestedService.load();
+      } catch (_) {
+        hidden = null;
+      }
       response.when(
         moreTracks: (pagedTracks) {
           final uniqueTracks = pagedTracks.items.where((track) {
             return _fetchedTrackIds.add(track.id);
           }).toList(growable: false);
 
-          if (uniqueTracks.isNotEmpty) {
-            relatedSongs.add([...relatedSongs.value, ...uniqueTracks]);
+          // Gateway fix part A: radio continuation is governed
+          // (taste ranking, NI/suppression, quality gate, dedupe
+          // vs queue/history) instead of raw plugin order. The
+          // original Track objects are returned, so playback is
+          // unchanged. Fail-open: any governance error buffers
+          // the raw page exactly as before -- continuation must
+          // never break because ranking did.
+          var governed = uniqueTracks;
+          try {
+            governed = governPluginRadioTracks(
+              uniqueTracks,
+              pluginId: _pluginId!,
+              profile: FeedEngine.instance.profile,
+              queueTracks: queueTracksProvider?.call() ?? const [],
+              seedTrack: _seedTrack,
+              hidden: hidden,
+              config: FeedEngine.instance.configStore.global,
+              qualityGateEnabled:
+                  FeedEngine.instance.configStore.qualityGateEnabled,
+            );
+          } catch (e) {
+            log('Radio governance failed, raw order kept: $e',
+                name: 'RelatedSongsManager');
+          }
+
+          if (governed.isNotEmpty) {
+            relatedSongs.add([...relatedSongs.value, ...governed]);
             log(
-              'Buffered ${uniqueTracks.length} related songs',
+              'Buffered ${governed.length} governed related songs '
+              '(${uniqueTracks.length} fetched)',
               name: 'RelatedSongsManager',
             );
           }
 
           _nextPageToken = pagedTracks.nextPageToken;
-          _isExhausted =
-              pagedTracks.nextPageToken == null && uniqueTracks.isEmpty;
+          // No next page = exhausted, even if this page buffered
+          // tracks; refetching page one only to id-dedupe it was
+          // a wasted plugin call on the next timer tick.
+          _isExhausted = pagedTracks.nextPageToken == null;
         },
         trackDetails: (_) {},
         albumDetails: (_) {},

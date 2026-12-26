@@ -18,10 +18,15 @@ class TrackCandidate {
   final String? album;
   final Duration? duration;
   final DateTime? releaseDate;
-  final String? musicLanguage;
-  final List<String> genres;
-  final List<String> tags;
-  final int? chartRank;
+  // Mutable enrichment (gateway fix part A): deduplicate() unions
+  // genres/tags and fills language/chartRank from a proven-
+  // duplicate copy that carried them, so section/chart enrichment
+  // survives the cross-source merge instead of depending on which
+  // copy won. Null/empty still means unknown, never guessed.
+  String? musicLanguage;
+  List<String> genres;
+  List<String> tags;
+  int? chartRank;
   final Set<String> sourceIds;
   final Set<String> sourceNames;
   final bool playable;
@@ -383,6 +388,16 @@ List<TrackCandidate> deduplicate(
     final loser = identical(winner, c) ? existing : c;
     winner.sourceIds.addAll(loser.sourceIds);
     winner.sourceNames.addAll(loser.sourceNames);
+    // Proven duplicate = one recording: union/fill enrichment so
+    // a genre/language/chart signal present on either copy (e.g.
+    // one section categorised it, another did not) is not lost.
+    winner.genres = {...winner.genres, ...loser.genres}.toList();
+    winner.tags = {...winner.tags, ...loser.tags}.toList();
+    winner.musicLanguage ??= loser.musicLanguage;
+    if (loser.chartRank != null &&
+        (winner.chartRank == null || loser.chartRank! < winner.chartRank!)) {
+      winner.chartRank = loser.chartRank;
+    }
     // A proven duplicate is one recording: keep the lower
     // demotion so a spam-titled re-upload's penalty cannot
     // punish the clean copy it merged into (low false-drop).

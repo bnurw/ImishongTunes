@@ -107,6 +107,11 @@ class FeedSnapshot {
                     'album': t.album,
                     'artwork': t.artwork,
                     'genres': t.genres,
+                    // Additive keys (gateway fix part A): older
+                    // caches simply lack them and restore as
+                    // null/empty = unknown, same as before.
+                    'tags': t.tags,
+                    'musicLanguage': t.musicLanguage,
                     'chartRank': t.chartRank,
                     'playable': t.playable,
                     'playableId': t.playableId,
@@ -164,6 +169,8 @@ class FeedSnapshot {
             album: asString(m['album']),
             artwork: asString(m['artwork']),
             genres: asStringList(m['genres']),
+            tags: asStringList(m['tags']),
+            musicLanguage: asString(m['musicLanguage']),
             chartRank: (m['chartRank'] as num?)?.toInt(),
             playable: m['playable'] == true,
             playableId: asString(m['playableId']),

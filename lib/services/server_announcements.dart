@@ -64,10 +64,18 @@ Future<List<ServerAnnouncement>> fetchServerAnnouncements() async {
 /// Server announcements swiped away on this device. Hidden locally
 /// only — nothing is deleted on the server, so other devices and a
 /// reinstall still see the announcement until it expires.
-Future<Set<String>> loadHiddenAnnouncementIds() async {
+Future<Set<String>> loadHiddenAnnouncementIds() =>
+    _loadAnnouncementIds(SettingKeys.hiddenServerAnnouncements);
+
+/// Server announcements already opened on this device. Opening the
+/// inbox tab does NOT mark these read; only opening the announcement
+/// itself does (mail-style, Nur 2026-12-26).
+Future<Set<String>> loadSeenAnnouncementIds() =>
+    _loadAnnouncementIds(SettingKeys.seenServerAnnouncements);
+
+Future<Set<String>> _loadAnnouncementIds(String key) async {
   try {
-    final raw = await SettingsDAO(DBProvider.db)
-        .getSettingStr(SettingKeys.hiddenServerAnnouncements);
+    final raw = await SettingsDAO(DBProvider.db).getSettingStr(key);
     if (raw == null || raw.isEmpty) return {};
     return (jsonDecode(raw) as List).map((e) => '$e').toSet();
   } catch (_) {
@@ -75,14 +83,135 @@ Future<Set<String>> loadHiddenAnnouncementIds() async {
   }
 }
 
-Future<void> saveHiddenAnnouncementIds(Set<String> ids) async {
+Future<void> saveHiddenAnnouncementIds(Set<String> ids) =>
+    _saveAnnouncementIds(SettingKeys.hiddenServerAnnouncements, ids);
+
+Future<void> saveSeenAnnouncementIds(Set<String> ids) =>
+    _saveAnnouncementIds(SettingKeys.seenServerAnnouncements, ids);
+
+Future<void> _saveAnnouncementIds(String key, Set<String> ids) async {
   try {
     // Cap so the record cannot grow without bound; announcements
     // expire server-side long before this matters.
     final kept = ids.length > 200 ? ids.skip(ids.length - 200) : ids;
-    await SettingsDAO(DBProvider.db).putSettingStr(
-        SettingKeys.hiddenServerAnnouncements, jsonEncode(kept.toList()));
+    await SettingsDAO(DBProvider.db)
+        .putSettingStr(key, jsonEncode(kept.toList()));
   } catch (_) {
     // Hiding is best-effort; a failed save must not break the inbox.
   }
+}
+
+/// Ids of [announcements] that are unread on this device: neither
+/// opened nor swiped away. Pure, so the red-dot rule is testable
+/// without the network or the database.
+Set<String> unreadAnnouncementIds(
+  List<ServerAnnouncement> announcements, {
+  required Set<String> seenIds,
+  required Set<String> hiddenIds,
+}) =>
+    {
+      for (final a in announcements)
+        if (!seenIds.contains(a.id) && !hiddenIds.contains(a.id)) a.id,
+    };
+
+/// One headed section of an announcement body: a heading (e.g.
+/// "Notification updated") with its text under it. [heading] is null
+/// for the preamble, or for a plain body with no headings at all.
+class AnnouncementSection {
+  final String? heading;
+  final String text;
+  const AnnouncementSection({this.heading, required this.text});
+}
+
+/// Parses an announcement body into headed sections so the detail
+/// page can present them one by one (Nur, 2026-12-26).
+///
+/// Server body format expectation: one section per feature, heading
+/// on its own line, text under it, blank line between sections:
+///
+///     ## Notification updated
+///     What changed...
+///
+///     ## Swipe updated
+///     What changed...
+///
+/// Accepted heading forms: markdown (`## Heading`), a bold-only line
+/// (`**Heading**`), a short line ending in `:` (`Heading:`), or —
+/// as a fallback for hand-written bodies — a short line (≤48 chars,
+/// ≤6 words, no sentence punctuation) at the start or after a blank
+/// line, followed by text. A plain body without headings falls back
+/// gracefully to a single unheaded section. Inline `**bold**`
+/// markers in text are stripped for display. Pure and testable.
+List<AnnouncementSection> parseAnnouncementSections(String body) {
+  final lines = body.replaceAll('\r\n', '\n').split('\n');
+  final sections = <AnnouncementSection>[];
+  String? heading;
+  var textLines = <String>[];
+
+  void flush() {
+    final text = textLines.join('\n').trim();
+    if (heading != null || text.isNotEmpty) {
+      sections.add(AnnouncementSection(heading: heading, text: text));
+    }
+    heading = null;
+    textLines = <String>[];
+  }
+
+  String clean(String s) =>
+      s.replaceAll('**', '').replaceAll('__', '').trim();
+
+  String? headingOf(int i) {
+    final line = lines[i].trim();
+    if (line.isEmpty) return null;
+    final markdown = RegExp(r'^#{1,6}\s+(.+?)\s*#*$').firstMatch(line);
+    if (markdown != null) return clean(markdown.group(1)!);
+    final bold = RegExp(r'^(?:\*\*|__)(.+?)(?:\*\*|__):?$').firstMatch(line);
+    if (bold != null) return clean(bold.group(1)!);
+    // "Heading:" on its own short line.
+    if (line.endsWith(':') && line.length <= 60 && !line.contains('. ')) {
+      return clean(line.substring(0, line.length - 1));
+    }
+    // Fallback heading line: short, no sentence punctuation, at the
+    // start or after a blank line, with text following it. Bullets
+    // and numbered items are text, never headings.
+    final afterBlank = i == 0 || lines[i - 1].trim().isEmpty;
+    final hasTextAfter =
+        lines.skip(i + 1).any((l) => l.trim().isNotEmpty);
+    if (afterBlank &&
+        hasTextAfter &&
+        line.length <= 48 &&
+        line.split(RegExp(r'\s+')).length <= 6 &&
+        !RegExp(r'[.!?;,]$').hasMatch(line) &&
+        !RegExp(r'^([-*•]|\d+[.)])\s').hasMatch(line)) {
+      return clean(line);
+    }
+    return null;
+  }
+
+  for (var i = 0; i < lines.length; i++) {
+    final h = headingOf(i);
+    if (h != null && h.isNotEmpty) {
+      flush();
+      heading = h;
+    } else {
+      textLines.add(clean(lines[i]));
+    }
+  }
+  flush();
+  if (sections.isEmpty) {
+    return [AnnouncementSection(text: body.trim())];
+  }
+  return sections;
+}
+
+/// One-line preview for the mail row: the first section's text (or
+/// its heading when there is no text), markers stripped.
+String? announcementSnippet(String? body) {
+  if (body == null || body.trim().isEmpty) return null;
+  for (final section in parseAnnouncementSections(body)) {
+    final source = section.text.isNotEmpty ? section.text : section.heading;
+    if (source == null || source.isEmpty) continue;
+    return source.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+  return null;
 }

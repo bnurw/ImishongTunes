@@ -1,10 +1,13 @@
 import 'package:Bloomee/repository/backup/backup_repository.dart';
 import 'dart:convert';
+import 'dart:async';
 import 'dart:developer';
 import 'package:Bloomee/core/constants/setting_keys.dart';
 import 'package:Bloomee/core/constants/cache_keys.dart';
 import 'package:Bloomee/repository/bloomee/settings_repository.dart';
 import 'package:Bloomee/services/player/stream_quality_selector.dart';
+import 'package:Bloomee/core/country/country_models.dart';
+import 'package:Bloomee/services/country_sync_service.dart';
 import 'package:Bloomee/utils/country_info.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -14,10 +17,19 @@ part 'settings_state.dart';
 class SettingsCubit extends Cubit<SettingsState> {
   final SettingsRepository _settingsRepo;
   final BackupRepository _backupRepository;
+  final CountrySyncService _countrySync;
 
   SettingsCubit(this._settingsRepo,
-      {required BackupRepository backupRepository})
+      {required BackupRepository backupRepository,
+      CountrySyncService? countrySync})
       : _backupRepository = backupRepository,
+        _countrySync = countrySync ??
+            CountrySyncService(
+              store: FunctionCountryStore(
+                (key) => _settingsRepo.getSettingStr(key),
+                (key, value) => _settingsRepo.putSettingStr(key, value),
+              ),
+            ),
         super(SettingsInitial()) {
     _initSettings();
     _autoBackupWithGate();
@@ -242,9 +254,9 @@ class SettingsCubit extends Cubit<SettingsState> {
     final rawCountry = results[13] as String?;
     final normalizedCountry =
         CountryInfoService.normalizeCountryCode(rawCountry);
-    final resolvedCountry = normalizedCountry.isNotEmpty
-        ? normalizedCountry
-        : CountryInfoService.defaultCountryCode;
+    // Unknown stays unknown (''): never substitute IN/US. A
+    // stored real code (e.g. BD) passes through unchanged.
+    final resolvedCountry = normalizedCountry;
 
     // Validate EQ source.
     final rawEqSource = results[20] as String?;
@@ -344,8 +356,23 @@ class SettingsCubit extends Cubit<SettingsState> {
   }
 
   void setCountryCode(String v) {
-    _settingsRepo.putSettingStr(SettingKeys.countryCode, v);
-    emit(state.copyWith(countryCode: v));
+    final normalized = CountryInfoService.normalizeCountryCode(v);
+    _settingsRepo.putSettingStr(SettingKeys.countryCode, normalized);
+    emit(state.copyWith(countryCode: normalized));
+    // Fire-and-forget: guest queues device-only, signed-in
+    // uploads + fetches server sector guidance, offline queues
+    // for retry. UI never blocks and never waits on network;
+    // the feed keeps running on taste meanwhile.
+    unawaited(() async {
+      try {
+        await _countrySync.recordSelection(CountrySelection.of(
+          normalized.isEmpty ? null : normalized,
+          CountrySelectionSource.userSelected,
+        ));
+      } catch (e) {
+        log('Country sync failed: $e', name: 'SettingsCubit');
+      }
+    }());
   }
 
   void setLanguageCode(String v) {

@@ -10,6 +10,7 @@ import 'package:Bloomee/src/rust/api/plugin/commands.dart';
 import 'package:Bloomee/src/rust/api/plugin/manifest.dart';
 import 'package:Bloomee/src/rust/api/plugin/plugin.dart';
 import 'package:Bloomee/src/rust/api/plugin/plugin_info.dart';
+import 'package:Bloomee/services/plugin/plugin_locale_context.dart';
 import 'package:Bloomee/src/rust/api/plugin/types.dart';
 import 'package:Bloomee/utils/country_info.dart';
 import 'package:archive/archive.dart';
@@ -157,7 +158,29 @@ class PluginService {
   Future<PluginResponse> execute({
     required String pluginId,
     required PluginRequest request,
+
+    /// Country/language context for sector-aware plugins.
+    ///
+    /// Honest limit at HEAD caa3f67: the generated plugin
+    /// protocol (lib/src/rust/api/plugin/commands.dart, do not
+    /// hand-edit) has NO country/language field on any command
+    /// (getHomeSections/search/getCharts take none), and the
+    /// .bex manifest carries no locale config key. So this
+    /// context is accepted at the Dart boundary, used by
+    /// callers for cache keys, and is the single place to
+    /// forward from once Rust/.bex adds the field -- it is
+    /// NOT silently dropped elsewhere, and it is not faked
+    /// into a query/title. Unknown country/language arrive
+    /// as null, never as a guessed IN/en.
+    PluginLocaleContext? localeContext,
   }) async {
+    if (localeContext != null && localeContext.hasAny) {
+      log(
+        'Plugin locale context $localeContext for $pluginId: '
+        'protocol has no locale field yet, not forwarded',
+        name: 'PluginService',
+      );
+    }
     try {
       final response = await bridge.handlePluginRequest(
         manager: manager,

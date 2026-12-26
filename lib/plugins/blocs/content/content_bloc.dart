@@ -743,7 +743,8 @@ class ContentBloc extends Bloc<ContentEvent, ContentState> {
       clearError: true,
     ));
 
-    final cacheKey = 'home_sections::$pluginId';
+    final cacheKey =
+        'home_sections::$pluginId::${event.localeContext?.cacheKeyPart ?? 'unknown'}';
     bool hasCache = false;
 
     if (!event.bypassCache) {
@@ -769,6 +770,7 @@ class ContentBloc extends Bloc<ContentEvent, ContentState> {
     try {
       final response = await _pluginService.execute(
         pluginId: pluginId,
+        localeContext: event.localeContext,
         request: const PluginRequest.contentResolver(
           ContentResolverCommand.getHomeSections(),
         ),

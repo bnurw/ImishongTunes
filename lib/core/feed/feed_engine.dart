@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../country/country_models.dart';
+import '../../services/country_sync_service.dart';
 import 'track_candidate.dart';
 import 'taste_profile.dart';
 import 'discovery.dart';
@@ -24,6 +26,13 @@ class FeedEngine {
   static final instance = FeedEngine._();
 
   final profile = TasteProfile();
+
+  /// Server sector song-selection guidance for the next feed
+  /// builds. Null = use CountrySyncService.cachedSector (itself
+  /// null for guest/unknown/offline-no-cache, which ranks
+  /// exactly as before). Soft capped blend only — taste, NI
+  /// and quality govern; sector never filters a song out.
+  CountrySectorGuidance? sectorGuidance;
 
   /// Step 5/7: validated remote config + real health counters.
   /// RemoteConfigService (remote_config.dart) fetches into
@@ -367,7 +376,8 @@ class FeedEngine {
     final ranked = rankCandidates(capPool(candidates), profile,
         surface: surface,
         moderateListenerMin: configStore.moderateListenerMin,
-        superListenerThreshold: configStore.superListenerThreshold);
+        superListenerThreshold: configStore.superListenerThreshold,
+        sectorGuidance: sectorGuidance ?? CountrySyncService.cachedSector);
     const cooldown = CooldownPolicy();
     for (final c in ranked) {
       c.finalScore -= cooldown.penaltyFor(c, profile);

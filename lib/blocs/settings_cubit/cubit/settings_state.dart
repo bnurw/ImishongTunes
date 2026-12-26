@@ -176,7 +176,7 @@ class SettingsInitial extends SettingsState {
           historyClearTime: "30",
           autoGetCountry: true,
           languageCode: '',
-          countryCode: "US",
+          countryCode: '', // unknown until resolved/chosen; never a guessed country
           chartMap: {},
           lFMPicks: false,
           lastFMScrobble: true,

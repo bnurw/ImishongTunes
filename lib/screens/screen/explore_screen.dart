@@ -6,8 +6,15 @@ import 'package:Bloomee/blocs/lastdotfm/lastdotfm_cubit.dart';
 import 'package:Bloomee/blocs/notification/notification_cubit.dart';
 import 'package:Bloomee/blocs/settings_cubit/cubit/settings_cubit.dart';
 import 'package:Bloomee/core/di/service_locator.dart';
+import 'package:Bloomee/core/feed/chart_rank_join.dart';
 import 'package:Bloomee/core/feed/feed_engine.dart';
 import 'package:Bloomee/core/feed/feed_snapshot.dart';
+import 'package:Bloomee/core/feed/home_fallback.dart';
+import 'package:Bloomee/core/intelligence/not_interested.dart';
+import 'package:Bloomee/services/chart_rank_source.dart';
+import 'package:Bloomee/services/country_sync_service.dart';
+import 'package:Bloomee/services/not_interested_service.dart';
+import 'package:Bloomee/services/plugin/plugin_locale_context.dart';
 import 'package:Bloomee/core/feed/plugin_source_adapter.dart';
 import 'package:Bloomee/core/models/exported.dart';
 import 'package:Bloomee/core/theme/app_theme.dart';
@@ -28,7 +35,6 @@ import 'package:Bloomee/screens/screen/home_views/setting_views/about.dart';
 import 'package:Bloomee/screens/screen/home_views/timer_view.dart';
 import 'package:Bloomee/screens/widgets/feed_card.dart';
 import 'package:Bloomee/screens/widgets/sign_board_widget.dart';
-import 'package:badges/badges.dart' as badges;
 import 'package:flutter/material.dart';
 import 'package:Bloomee/core/friendly_error.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -95,6 +101,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// Last.fm picks, fetched once and kept until the setting changes.
   Future<List<Track>>? _lastFm;
 
+  /// Objective chart ranks (Billboard) joined into the candidate
+  /// pool; failure = no probes, Home publishes as before.
+  late final ChartRankSource _chartRanks =
+      ChartRankSource(ServiceLocator.pluginService);
+
+  /// Not Interested hides for the honest fallback. Loaded once;
+  /// until it lands, profile suppression still applies.
+  NotInterestedStore? _notInterested;
+
   @override
   void initState() {
     super.initState();
@@ -103,6 +118,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     _settingsReadySeen = settings.settingsReady;
     _loadHomeSections();
     _loadLastFm();
+    unawaited(_loadNotInterested());
     unawaited(_initFeed());
   }
 
@@ -110,9 +126,43 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// an offline cold start shows the last good feed instead of a
   /// blank Home. Sections that already loaded before init finished
   /// are fed through immediately after.
+  Future<void> _loadNotInterested() async {
+    try {
+      final store = await NotInterestedService.load();
+      if (mounted) setState(() => _notInterested = store);
+    } catch (e) {
+      log('Not Interested load failed: $e', name: 'ExploreScreen');
+    }
+  }
+
+  /// Country/language from settings; unknown stays null (never
+  /// a guessed IN/en). Language is UI language for the plugin
+  /// boundary only, never a taste/trending signal.
+  PluginLocaleContext _localeContext() {
+    final settings = context.read<SettingsCubit>().state;
+    // Server sector country governs when present; the stored
+    // selection is only the fallback input. Guest/unknown with
+    // no sector: exactly the previous context, feed unaffected.
+    return PluginLocaleContext.resolve(
+      storedCountryCode: settings.countryCode,
+      storedLanguageCode: settings.languageCode,
+      sectorCountryCode: CountrySyncService.cachedSector?.sectorCountry,
+    );
+  }
+
   Future<void> _initFeed() async {
     try {
-      await (_feedReady ??= _feed.init());
+      await (_feedReady ??=
+          _feed.init(countryCode: _localeContext().countryCode));
+      // A known stored country (e.g. BD) wins over any stale
+      // profile country; unknown leaves the profile untouched
+      // rather than guessing. (A pre-fix persisted fallback
+      // country cannot be told apart from a real choice.)
+      final knownCountry = _localeContext().countryCode;
+      if (knownCountry != null) _feed.profile.countryCode = knownCountry;
+      // Sector guidance (cached, or fetched in the sync round)
+      // blends softly into ranking; null = taste-only ranking.
+      _feed.sectorGuidance = CountrySyncService.cachedSector;
     } catch (e) {
       // Engine init failure must not take Home down: the plugin
       // shelves fallback below still renders.
@@ -166,9 +216,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
     // new snapshot publishes.
     if (mounted && _snapshot != null) setState(() {});
     try {
-      await (_feedReady ??= _feed.init());
+      await (_feedReady ??=
+          _feed.init(countryCode: _localeContext().countryCode));
+      // Join objective Billboard ranks onto matching pool
+      // candidates (proven identity only, playback unchanged).
+      // No chart provider / fetch failure = no probes = the
+      // exact previous behaviour, Trending honestly empty.
+      final chartProviders =
+          context.read<PluginBloc>().state.loadedChartProviders;
+      final probes = await _chartRanks.probesFor(
+        chartProviders.isEmpty ? null : chartProviders.first.manifest.id,
+        localeContext: _localeContext(),
+      );
+      if (!mounted || _feedPluginId != pluginId) return;
       final outcome = await _feed.refreshFeed(
-        adapted.sources,
+        joinChartRanksIntoSources(adapted.sources, probes),
         trigger: trigger,
       );
       if (!mounted) return;
@@ -231,7 +293,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
         _home.state.homeSections != null) {
       return;
     }
-    _home.add(GetHomeSections(pluginId: pluginId));
+    _home.add(GetHomeSections(
+        pluginId: pluginId, localeContext: _localeContext()));
   }
 
   String _homePluginId(List<dynamic> resolvers) {
@@ -278,7 +341,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final resolvers = context.read<PluginBloc>().state.loadedContentResolvers;
     if (resolvers.isNotEmpty) {
       _home.add(GetHomeSections(
-          pluginId: _homePluginId(resolvers), bypassCache: true));
+          pluginId: _homePluginId(resolvers),
+          bypassCache: true,
+          localeContext: _localeContext()));
     }
     _loadLastFm(force: true);
     await context.read<NotificationCubit>().refresh(force: true);
@@ -380,6 +445,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       metrics: m,
                       snapshot: _snapshot,
                       tracksById: _tracksById,
+                      suppressedTrackIds: _feed.profile.suppressed,
+                      notInterested: _notInterested,
                     ),
                     const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
                   ],
@@ -433,11 +500,15 @@ class _HomeSections extends StatelessWidget {
   final HomeMetrics metrics;
   final FeedSnapshot? snapshot;
   final Map<String, Track> tracksById;
+  final Set<String> suppressedTrackIds;
+  final NotInterestedStore? notInterested;
   const _HomeSections({
     required this.bloc,
     required this.metrics,
     required this.snapshot,
     required this.tracksById,
+    this.suppressedTrackIds = const {},
+    this.notInterested,
   });
 
   @override
@@ -497,18 +568,24 @@ class _HomeSections extends StatelessWidget {
 
         if (sections.isNotEmpty) {
           final pluginId = state.activePluginId ?? '';
-          // Single songs first: pull track items out of sections so
-          // Home opens with songs one by one, shelves interleaved.
-          final songs = <Track>[];
-          for (final sec in sections) {
-            for (final item in sec.items) {
-              if (item is MediaItem_Track) songs.add(item.field0);
-              if (songs.length >= 30) break;
-            }
-            if (songs.length >= 30) break;
+          // Honest fallback: deduped, quality-gated,
+          // NI/suppression-filtered, neutral label. Nothing
+          // here is personalised yet, so it is never labelled
+          // 'Songs for you', and shown songs do not repeat in
+          // the shelves below.
+          final fallback = buildHomeFallback(
+            sections,
+            pluginId: pluginId,
+            suppressedTrackIds: suppressedTrackIds,
+            notInterested: notInterested,
+          );
+          final songs = fallback.songs;
+          final shelfSections = fallback.sections;
+          if (songs.isEmpty && shelfSections.isEmpty) {
+            return const SliverToBoxAdapter(child: SizedBox.shrink());
           }
           return SliverList.builder(
-            itemCount: sections.length + (songs.isEmpty ? 0 : 1),
+            itemCount: shelfSections.length + (songs.isEmpty ? 0 : 1),
             itemBuilder: (context, i) {
               if (songs.isNotEmpty && i == 0) {
                 return Padding(
@@ -518,17 +595,19 @@ class _HomeSections extends StatelessWidget {
                     children: [
                       const Padding(
                         padding: EdgeInsets.only(left: 20, bottom: 8),
-                        child: Text('Songs for you',
+                        child: Text(HomeFallback.label,
                             style: TextStyle(
                                 fontSize: 18, fontWeight: FontWeight.bold)),
                       ),
-                      for (final song in songs.take(10))
+                      for (final song in songs)
                         ListTile(
                           leading: const Icon(Icons.music_note),
                           title: Text(song.title,
                               maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(song.artists.map((a) => a.name).join(', '),
-                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(
+                              song.artists.map((a) => a.name).join(', '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
                         ),
                     ],
                   ),
@@ -537,7 +616,7 @@ class _HomeSections extends StatelessWidget {
               final idx = songs.isEmpty ? i : i - 1;
               return Padding(
                 padding: _sectionSpacing,
-                child: _shelf(sections[idx], pluginId, state),
+                child: _shelf(shelfSections[idx], pluginId, state),
               );
             },
           );
@@ -704,9 +783,9 @@ class NotificationIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocSelector<NotificationCubit, NotificationState, int>(
-      selector: (state) => state.unread,
-      builder: (context, unread) => IconButton(
+    return BlocSelector<NotificationCubit, NotificationState, bool>(
+      selector: (state) => state.hasUnread,
+      builder: (context, hasUnread) => IconButton(
         tooltip: AppLocalizations.of(context)!.notificationsTitle,
         padding: const EdgeInsets.all(5),
         constraints: const BoxConstraints(),
@@ -714,27 +793,40 @@ class NotificationIcon extends StatelessWidget {
           context,
           MaterialPageRoute(builder: (_) => const NotificationView()),
         ),
-        icon: badges.Badge(
-          showBadge: unread > 0,
-          badgeAnimation: const badges.BadgeAnimation.scale(),
-          badgeContent: Text(
-            unread > 9 ? '9+' : '$unread',
-            style: Default_Theme.secondoryTextStyleMedium.copyWith(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: Default_Theme.primaryColor2,
+        icon: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Icon(
+              MingCute.notification_line,
+              color: Default_Theme.primaryColor1,
+              size: 30,
             ),
-          ),
-          badgeStyle: const badges.BadgeStyle(
-            badgeColor: Default_Theme.accentColor2,
-            padding: EdgeInsets.all(4.5),
-          ),
-          position: badges.BadgePosition.topEnd(top: -6, end: -6),
-          child: const Icon(
-            MingCute.notification_line,
-            color: Default_Theme.primaryColor1,
-            size: 30,
-          ),
+            // Unread red dot (Nur, 2026-12-26): shown while any
+            // notification/announcement is unread (state.unread
+            // includes server announcements); clears as unread
+            // entries are opened, not merely by opening the inbox.
+            Positioned(
+              top: -1,
+              end: -1,
+              child: AnimatedScale(
+                scale: hasUnread ? 1 : 0,
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutBack,
+                child: Container(
+                  width: 11,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE53935),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Default_Theme.themeColor,
+                      width: 2,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

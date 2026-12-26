@@ -64,6 +64,12 @@ class SettingKeys {
   static const String languageCode = "languageCode";
   static const String autoGetCountry = "autoGetCountry";
   static const String countryCode = "countryCode";
+  // Country selection (JSON: code/source/updated_at), cached
+  // server sector guidance (JSON), and the pending country
+  // upload queue (JSON; guest = device-only pending).
+  static const String countrySelection = "countrySelection";
+  static const String countrySectorCache = "countrySectorCache";
+  static const String countrySyncQueue = "countrySyncQueue";
   static const String chartShowMap = "chartShowMap";
 
   // ── Lyrics ──────────────────────────────────────────────────────────────────
@@ -93,6 +99,23 @@ class SettingKeys {
   /// JSON list of server announcement ids swiped away on this device.
   /// Hidden locally only; the announcement stays on the server.
   static const String hiddenServerAnnouncements = "hiddenServerAnnouncements";
+
+  /// JSON list of server announcement ids the user has opened.
+  /// Drives the unread red dot on the notification icon; an
+  /// announcement counts as seen only when it is opened, not
+  /// merely when the inbox is opened.
+  static const String seenServerAnnouncements = "seenServerAnnouncements";
+
+  /// ISO 8601 UTC of first launch on this device (install proxy).
+  /// Gates announcement delivery timing for brand-new users.
+  static const String firstSeenAt = "firstSeenAt";
+
+  /// 'true'/'false': last observed connectivity, so an offline →
+  /// online transition while the app was closed still counts.
+  static const String lastConnectivityOnline = "lastConnectivityOnline";
+
+  /// ISO 8601 UTC of the last observed offline → online transition.
+  static const String lastReconnectAt = "lastReconnectAt";
 
   /// Whether special-event / win-back system messages are enabled.
   static const String promoNotifications = "promoNotifications";

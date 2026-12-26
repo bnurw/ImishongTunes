@@ -1,6 +1,7 @@
 import 'package:Bloomee/blocs/notification/notification_cubit.dart';
 import 'package:Bloomee/core/theme/app_theme.dart';
 import 'package:Bloomee/l10n/app_localizations.dart';
+import 'package:Bloomee/screens/widgets/announcement_image.dart';
 import 'package:Bloomee/services/feed/feed_item.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -468,24 +469,9 @@ class _FeedImage extends StatelessWidget {
   final double aspect;
   const _FeedImage({required this.url, this.aspect = 2});
 
+  // Download-once disk cache + bounded failure retry; see
+  // AnnouncementImage. Reopening the inbox never re-downloads.
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: CachedNetworkImage(
-          imageUrl: url,
-          fadeInDuration: const Duration(milliseconds: 180),
-          memCacheWidth: 1000,
-          imageBuilder: (_, image) => AspectRatio(
-            aspectRatio: aspect,
-            child: Image(image: image, fit: BoxFit.cover),
-          ),
-          placeholder: (_, __) => AspectRatio(
-            aspectRatio: aspect,
-            child: ColoredBox(
-                color: Default_Theme.primaryColor1.withValues(alpha: 0.05)),
-          ),
-          // A broken image simply leaves the card without one.
-          errorWidget: (_, __, ___) => const SizedBox.shrink(),
-        ),
-      );
+  Widget build(BuildContext context) =>
+      AnnouncementImage(url: url, aspect: aspect);
 }

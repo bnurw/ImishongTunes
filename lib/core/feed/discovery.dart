@@ -7,7 +7,9 @@ import 'exposure_tracking.dart' show ResourceCaps;
 import 'feed_composition.dart';
 import 'feed_hardening.dart' show capPool;
 import 'listener_signals.dart';
+import '../country/country_models.dart';
 import 'quality_gate.dart';
+import 'sector_guidance.dart';
 import 'taste_profile.dart';
 import 'track_candidate.dart';
 
@@ -69,7 +71,13 @@ List<TrackCandidate> rankCandidates(
     List<TrackCandidate> candidates, TasteProfile profile,
     {FeedSurface surface = FeedSurface.home,
     int moderateListenerMin = 3,
-    int superListenerThreshold = 15}) {
+    int superListenerThreshold = 15,
+
+    /// Server sector song-selection guidance: a capped soft
+    /// blend added AFTER the taste score (sector_guidance.dart).
+    /// Null (guest/unknown/offline) = exact previous ranking.
+    /// Never a filter, never overrides taste/NI/quality.
+    CountrySectorGuidance? sectorGuidance}) {
   // Three-profile blend (Step 2): long-term + short-term + session,
   // so rapid/session interest ranks now without rewriting long-term.
   final maxAffinity = profile.maxBlendedAffinity;
@@ -120,6 +128,10 @@ List<TrackCandidate> rankCandidates(
           c.qualityPenalty; // P0-3 demotion
     }
   }
+  // Sector guidance blends in last, capped; suppressed tracks
+  // are still dropped below and quality penalties already
+  // subtracted above cannot be boosted back (sector_guidance).
+  applySectorGuidance(candidates, sectorGuidance);
   candidates.sort((a, b) => b.finalScore.compareTo(a.finalScore));
   return candidates.where((c) => !profile.suppressed.contains(c.trackId)).toList();
 }

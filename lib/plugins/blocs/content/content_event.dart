@@ -1,3 +1,4 @@
+import 'package:Bloomee/services/plugin/plugin_locale_context.dart';
 import 'package:Bloomee/src/rust/api/plugin/commands.dart';
 
 /// Events for [ContentBloc].
@@ -103,7 +104,13 @@ class GetHomeSections extends ContentEvent {
   /// Use for pull-to-refresh.
   final bool bypassCache;
 
-  const GetHomeSections({this.pluginId, this.bypassCache = false});
+  /// Country/language at request time (null fields = unknown).
+  /// Part of the home-sections cache key so a country/language
+  /// change cannot serve the previous sector's cached home.
+  final PluginLocaleContext? localeContext;
+
+  const GetHomeSections(
+      {this.pluginId, this.bypassCache = false, this.localeContext});
 }
 
 /// Load more items for a home section.

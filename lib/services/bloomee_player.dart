@@ -496,6 +496,8 @@ class BloomeeMusicPlayer extends BaseAudioHandler
     };
 
     _relatedSongsManager.onAddQueueItems = _queueManager.addTracks;
+    // Radio governance dedupes against the live queue (part A).
+    _relatedSongsManager.queueTracksProvider = () => _queueManager.tracks;
 
     _recentlyPlayedTracker = RecentlyPlayedTracker(
       engine,

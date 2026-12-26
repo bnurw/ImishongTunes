@@ -8,7 +8,9 @@ import 'package:Bloomee/services/bloomee_updater_tools.dart';
 import 'package:Bloomee/services/db/dao/settings_dao.dart';
 import 'package:Bloomee/services/feed/feed_item.dart';
 import 'package:Bloomee/services/feed/feed_rules.dart';
+import 'package:Bloomee/services/announcement_delivery.dart';
 import 'package:Bloomee/services/feed/feed_service.dart';
+import 'package:Bloomee/services/server_announcements.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,20 +18,37 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 part 'notification_state.dart';
 
-/// The inbox behind the bell: announcements from `feed.json` plus an
-/// available app update. Nothing is stored but a small "what was seen"
-/// record; the feed itself is cached by [FeedService].
+/// The inbox behind the bell: server announcements (What's New),
+/// announcements from `feed.json`, plus an available app update.
+/// Nothing is stored but small "what was opened" records; the feed
+/// itself is cached by [FeedService].
+///
+/// Merged semantics (Nur, 2026-12-26): mail-style read state wins.
+/// Opening the inbox tab marks NOTHING read; an entry becomes read
+/// only when it is opened ([markItemSeen], [markUpdateSeen],
+/// [markAnnouncementSeen]). Unread entries from any source put the
+/// red dot on the bell, and the dot clears only when everything has
+/// actually been opened (or swiped away). Server announcements are
+/// fetched here, once, through the delivery gate + latest-What's-New
+/// rule — the view never fetches them separately, so the list and
+/// the dot can never disagree.
 class NotificationCubit extends Cubit<NotificationState> {
   final SettingsDAO _settings;
   final FeedService _feed;
   final DateTime Function() _now;
   final Future<String?> Function() _checkUpdate;
   final Future<FeedAudience> Function() _audienceLoader;
+  final Future<List<ServerAnnouncement>> Function() _announcementsLoader;
 
   FeedAudience? _audience;
   List<FeedItem> _all = const [];
+  List<ServerAnnouncement> _announcements = const [];
+  Set<String> _seenAnnouncements = {};
+  Set<String> _hiddenAnnouncements = {};
   FeedMemory _memory = const FeedMemory();
   Timer? _startTimer;
+  late final Future<void> _ready;
+  Future<void>? _announcementsInFlight;
 
   NotificationCubit({
     required SettingsDAO settingsDao,
@@ -37,6 +56,7 @@ class NotificationCubit extends Cubit<NotificationState> {
     DateTime Function()? now,
     Future<String?> Function()? checkUpdate,
     Future<FeedAudience> Function()? audience,
+    Future<List<ServerAnnouncement>> Function()? announcements,
 
     /// The network waits until startup has settled.
     Duration startDelay = const Duration(seconds: 10),
@@ -45,8 +65,10 @@ class NotificationCubit extends Cubit<NotificationState> {
         _now = now ?? DateTime.now,
         _checkUpdate = checkUpdate ?? _availableUpdate,
         _audienceLoader = audience ?? _thisInstall,
+        _announcementsLoader = announcements ??
+            AnnouncementDeliveryService.instance.fetchDeliverable,
         super(const NotificationState()) {
-    _start(startDelay);
+    _ready = _start(startDelay);
   }
 
   /// Preview is for checking entries before they go live.
@@ -61,6 +83,8 @@ class NotificationCubit extends Cubit<NotificationState> {
         _memory = _memory.copyWith(firstRun: _now());
         await _save();
       }
+      _seenAnnouncements = await loadSeenAnnouncementIds();
+      _hiddenAnnouncements = await loadHiddenAnnouncementIds();
       final onHome = await _settings.getSettingBool(SettingKeys.feedOnHome);
       _all = await _feed.cached();
       _publish(state.copyWith(
@@ -74,15 +98,22 @@ class NotificationCubit extends Cubit<NotificationState> {
     _startTimer = Timer(delay, () {
       unawaited(refresh());
       unawaited(_loadUpdate());
+      unawaited(loadAnnouncements());
     });
   }
 
   /// Asks for a newer feed. [force] skips the freshness window, for
   /// pull-to-refresh.
   Future<void> refresh({bool force = false}) async {
+    await _ready;
     if (_audience == null || isClosed) return;
     emit(state.copyWith(refreshing: true));
+    // Pull-to-refresh refetches announcements through the same gate;
+    // run it alongside the feed refresh and await both.
+    final announcementsDone = force ? loadAnnouncements() : null;
     final items = await _feed.refresh(force: force);
+    if (isClosed) return;
+    if (announcementsDone != null) await announcementsDone;
     if (isClosed) return;
     if (items != null) {
       _all = items;
@@ -105,16 +136,104 @@ class NotificationCubit extends Cubit<NotificationState> {
     _publish(state.copyWith(update: () => update));
   }
 
-  /// The inbox was opened: everything in it is no longer new.
-  Future<void> markAllSeen() async {
-    if (state.unread == 0) return;
-    _memory = FeedRules.markSeen(_memory, state.items, update: state.update);
+  /// Fetches deliverable server announcements (delivery gate +
+  /// latest-What's-New-only, applied by the loader). Called after
+  /// startup, when the inbox opens, and on pull-to-refresh; opening
+  /// the inbox only fetches — it marks nothing read. Concurrent
+  /// calls share one fetch.
+  Future<void> loadAnnouncements() {
+    final inFlight = _announcementsInFlight;
+    if (inFlight != null) return inFlight;
+    final future = _loadAnnouncements();
+    _announcementsInFlight = future;
+    return future.whenComplete(() {
+      if (identical(_announcementsInFlight, future)) {
+        _announcementsInFlight = null;
+      }
+    });
+  }
+
+  Future<void> _loadAnnouncements() async {
+    await _ready;
+    final announcements = await _announcementsLoader();
+    if (isClosed) return;
+    // A failed fetch returns []: keep what we already show rather
+    // than clearing the inbox (and the dot) on a network hiccup.
+    // Arrivals are unread even if the inbox is open right now —
+    // mail-style, they become read only when opened.
+    if (announcements.isEmpty && _announcements.isNotEmpty) return;
+    _announcements = announcements;
+    _publish(state);
+  }
+
+  /// One feed entry was opened (mail-style): only that entry
+  /// becomes read. Opening the inbox tab alone never marks
+  /// anything read (Nur, 2026-12-26).
+  Future<void> markItemSeen(FeedItem item) async {
+    await _ready;
+    if (_memory.seen.contains(item.id)) return;
+    _memory = _memory.copyWith(seen: {..._memory.seen, item.id});
     _publish(state);
     await _save();
   }
 
+  /// The update entry was opened: only it becomes read.
+  Future<void> markUpdateSeen() async {
+    await _ready;
+    if (state.update == null || state.update == _memory.seenUpdate) return;
+    _memory = _memory.copyWith(seenUpdate: state.update);
+    _publish(state);
+    await _save();
+  }
+
+  /// One server announcement was opened: only it becomes read.
+  /// Persisted seen ids are capped at 200 (see
+  /// [saveSeenAnnouncementIds]).
+  Future<void> markAnnouncementSeen(ServerAnnouncement item) async {
+    await _ready;
+    if (_seenAnnouncements.contains(item.id)) return;
+    _seenAnnouncements = {..._seenAnnouncements, item.id};
+    _publish(state);
+    await saveSeenAnnouncementIds(_seenAnnouncements);
+  }
+
+  /// Legacy bulk mark, kept for API compatibility. The inbox must
+  /// NOT call this on open — tab open marks nothing read; only an
+  /// explicit "mark all read" action may use it.
+  Future<void> markAllSeen() async {
+    await _ready;
+    if (state.unread == 0) return;
+    _memory = FeedRules.markSeen(_memory, state.items, update: state.update);
+    _seenAnnouncements = {
+      ..._seenAnnouncements,
+      for (final a in _announcements) a.id,
+    };
+    _publish(state);
+    await _save();
+    await saveSeenAnnouncementIds(_seenAnnouncements);
+  }
+
+  /// Swipes a server announcement away on this device; hidden
+  /// entries are excluded from the list and never count as unread.
+  /// Undo via [restoreAnnouncement] (an unopened entry becomes
+  /// unread again, as it should).
+  Future<void> hideAnnouncement(ServerAnnouncement item) async {
+    await _ready;
+    _hiddenAnnouncements = {..._hiddenAnnouncements, item.id};
+    _publish(state);
+    await saveHiddenAnnouncementIds(_hiddenAnnouncements);
+  }
+
+  Future<void> restoreAnnouncement(ServerAnnouncement item) async {
+    await _ready;
+    _hiddenAnnouncements = {..._hiddenAnnouncements}..remove(item.id);
+    _publish(state);
+    await saveHiddenAnnouncementIds(_hiddenAnnouncements);
+  }
+
   /// Removes an entry from the inbox for good.
   Future<void> dismiss(FeedItem item) async {
+    await _ready;
     _memory = FeedRules.dismiss(_memory, item);
     _publish(state);
     await _save();
@@ -122,6 +241,7 @@ class NotificationCubit extends Cubit<NotificationState> {
 
   /// Undo of [dismiss] (swipe-to-delete snackbar).
   Future<void> restore(FeedItem item) async {
+    await _ready;
     _memory = FeedRules.restore(_memory, item);
     _publish(state);
     await _save();
@@ -130,6 +250,7 @@ class NotificationCubit extends Cubit<NotificationState> {
   /// Closes the Home card; the next queued one takes its place. The
   /// closed entry stays in the inbox.
   Future<void> closeHomeCard(FeedItem item) async {
+    await _ready;
     _memory = FeedRules.closeHomeCard(_memory, item);
     _publish(state);
     await _save();
@@ -158,11 +279,18 @@ class NotificationCubit extends Cubit<NotificationState> {
         FeedRules.inbox(_all, audience, now, _memory, preview: next.preview);
     emit(next.copyWith(
       items: items,
+      announcements: [
+        for (final a in _announcements)
+          if (!_hiddenAnnouncements.contains(a.id)) a,
+      ],
       homeCard: () => FeedRules.homeCard(items, now, _memory,
           enabled: next.showOnHome, preview: next.preview),
       newIds: {
         for (final i in items)
           if (!_memory.seen.contains(i.id)) i.id,
+        for (final id in unreadAnnouncementIds(_announcements,
+            seenIds: _seenAnnouncements, hiddenIds: _hiddenAnnouncements))
+          NotificationState.serverAnnouncementKey(id),
         if (next.update != null && next.update != _memory.seenUpdate)
           NotificationState.updateKey,
       },
