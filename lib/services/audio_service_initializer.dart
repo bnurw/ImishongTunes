@@ -81,6 +81,7 @@ class PlayerInitializer {
       config: AudioServiceConfig(
         androidNotificationChannelId: 'com.BloomeePlayer.notification.status',
         androidNotificationChannelName: 'Imishong Tunes',
+        androidNotificationChannelDescription: 'Now playing',
         androidNotificationOngoing: true,
         androidNotificationIcon: 'mipmap/ic_launcher',
         androidResumeOnClick: true,
@@ -88,6 +89,9 @@ class PlayerInitializer {
         // Keep foreground service alive while paused — reduces OEM process kills.
         androidStopForegroundOnPause: false,
         notificationColor: Default_Theme.accentColor2,
+        // Cover art is the card background in the reference design;
+        // preload so it is there when the shade opens, not after.
+        preloadArtwork: true,
       ),
     );
     _player = player;

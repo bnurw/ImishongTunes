@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'dart:io' show Platform;
 import 'dart:async';
 import 'dart:convert';
 
@@ -12,6 +13,9 @@ import 'package:Bloomee/plugins/utils/media_id.dart';
 import 'package:Bloomee/screens/widgets/snackbar.dart';
 import 'package:Bloomee/services/db/db_provider.dart';
 import 'package:Bloomee/services/db/dao/settings_dao.dart';
+import 'package:Bloomee/services/db/dao/playlist_dao.dart';
+import 'package:Bloomee/services/db/dao/track_dao.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:Bloomee/services/player/media_resolver_service.dart';
 import 'package:Bloomee/services/player/player_engine.dart';
 import 'package:Bloomee/services/player/player_error_handler.dart';
@@ -578,6 +582,73 @@ class BloomeeMusicPlayer extends BaseAudioHandler
     );
   }
 
+  // ─── Media notification (Android shade / lock screen) ───────────────────
+  // Reference design (Pixel media controls): SystemUI renders the card
+  // itself from our MediaSession — cover art background, title/artist,
+  // prev / big play-pause / next, seek wave, heart. Our job is to feed it
+  // complete metadata + controls and to actually hold POST_NOTIFICATIONS,
+  // which was never granted: the only request ran in bootstrapApp()
+  // before runApp(), where no activity exists to show the dialog, so
+  // Android 13+ silently dropped the media notification entirely.
+  bool _notificationPermissionAsked = false;
+  bool _currentTrackLiked = false;
+  String? _likedTrackId;
+
+  PlaylistDAO get _playlistDao =>
+      PlaylistDAO(DBProvider.db, TrackDAO(DBProvider.db));
+
+  /// Ask for POST_NOTIFICATIONS the first time playback starts, while the
+  /// activity is in the foreground and can show the system dialog.
+  /// Fail-open: denial never blocks playback.
+  void _requestNotificationPermissionOnce() {
+    if (_notificationPermissionAsked || !Platform.isAndroid) return;
+    _notificationPermissionAsked = true;
+    unawaited(() async {
+      try {
+        if (!await Permission.notification.isGranted) {
+          await Permission.notification.request();
+        }
+      } catch (_) {}
+    }());
+  }
+
+  void _refreshLikedState(Track track) {
+    _likedTrackId = track.id;
+    unawaited(() async {
+      try {
+        final liked = await _playlistDao.isTrackLiked(track.id);
+        if (_likedTrackId == track.id && liked != _currentTrackLiked) {
+          _currentTrackLiked = liked;
+          _rebroadcast();
+        }
+      } catch (_) {}
+    }());
+  }
+
+  void _rebroadcast() {
+    _broadcastPlaybackState(
+        engine.state, engine.playing, engine.position, engine.buffered, engine.speed);
+  }
+
+  /// Heart button in the media notification. Custom control, not
+  /// setRating (broken upstream in audio_service, tap never fires).
+  @override
+  Future customAction(String name, [Map? extras]) async {
+    if (name == 'imishong.favorite') {
+      final track = _queueManager.currentTrack;
+      if (track == null) return null;
+      final next = !_currentTrackLiked;
+      try {
+        await _playlistDao.setTrackLiked(track, next);
+        _currentTrackLiked = next;
+        _likedTrackId = track.id;
+      } catch (_) {}
+      _rebroadcast();
+      return null;
+    }
+    return super.customAction(name, extras);
+  }
+
   // ─── Playback State Broadcast ─────────────────────────────────────────────
 
   void _broadcastPlaybackState(EngineState state, bool playing,
@@ -604,6 +675,14 @@ class BloomeeMusicPlayer extends BaseAudioHandler
         MediaControl.skipToPrevious,
         playing ? MediaControl.pause : MediaControl.play,
         MediaControl.skipToNext,
+        if (mediaItem.valueOrNull != null)
+          MediaControl.custom(
+            androidIcon: _currentTrackLiked
+                ? 'drawable/ic_stat_favorite'
+                : 'drawable/ic_stat_favorite_border',
+            label: _currentTrackLiked ? 'Unfavorite' : 'Favorite',
+            name: 'imishong.favorite',
+          ),
       ],
       processingState: processingState,
       systemActions: const {
@@ -636,7 +715,9 @@ class BloomeeMusicPlayer extends BaseAudioHandler
 
   void _updateCurrentTrack(Track track) {
     _currentTrack = track;
+    if (_likedTrackId != track.id) _currentTrackLiked = false;
     mediaItem.add(trackToMediaItem(track));
+    _refreshLikedState(track);
   }
 
   // ─── Public Playback Controls ─────────────────────────────────────────────
@@ -644,6 +725,7 @@ class BloomeeMusicPlayer extends BaseAudioHandler
   @override
   Future<void> play() async {
     if (_isDisposed) return;
+    _requestNotificationPermissionOnce();
     _playRequested = true;
     _errorHandler.resetCircuitBreaker();
     _shouldResumeAfterInterruption = false;
