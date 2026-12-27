@@ -44,13 +44,19 @@ void main() {
     expect(CoverWaveAnimation.splitCoverInsetY, lessThan(0.5));
     expect(CoverWaveAnimation.splitDarkColor,
         isNot(CoverWaveAnimation.splitLightColor));
-    // Wave area: same place as cover image, a bit bigger.
+    // Wave area: nearly the whole card (wave-only, bigger —
+    // Nur, 2026-12-27), far inside the old cover insets.
     expect(CoverWaveAnimation.splitWaveInsetX,
         lessThan(CoverWaveAnimation.splitCoverInsetX));
     expect(CoverWaveAnimation.splitWaveInsetY,
         lessThan(CoverWaveAnimation.splitCoverInsetY));
     expect(CoverWaveAnimation.splitWaveInsetX, greaterThan(0));
     expect(CoverWaveAnimation.splitWaveInsetY, greaterThan(0));
+    expect(CoverWaveAnimation.splitWaveInsetX, lessThanOrEqualTo(0.05));
+    expect(CoverWaveAnimation.splitWaveInsetY, lessThanOrEqualTo(0.05));
+    // Bars themselves taller than the old over-cover wave.
+    expect(CoverWaveAnimation.baseHeights.reduce((a, b) => a > b ? a : b),
+        greaterThan(0.65));
   });
   test('tap cycle: cover -> character -> wave -> lyrics -> cover', () {
     expect(CoverLyricsPanel.tapModeCount, 4);

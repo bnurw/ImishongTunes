@@ -334,8 +334,9 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
           );
           // Split background like Nur's reference (2026-12-26):
           // dark panel left, light panel right, cover image centred
-          // over the join. Used in character + wave modes; cover
-          // mode stays full-bleed, page blurred aura unchanged.
+          // over the join. Character mode only now — wave mode is
+          // wave-only with no image background (Nur, 2026-12-27),
+          // cover mode stays full-bleed, aura unchanged.
           final splitBackground = LayoutBuilder(
             builder: (context, constraints) => ClipRRect(
               borderRadius: BorderRadius.circular(20),
@@ -419,9 +420,10 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
                     ),
                     child: KeyedSubtree(
                       key: ValueKey(_tapMode),
-                      // Character/wave background is Nur's reference
+                      // Character background is Nur's reference
                       // split (2026-12-26): dark left, light right,
                       // cover centred; animation plays over it.
+                      // Wave/lyrics: no image background at all.
                       // Cover mode full-bleed, aura unchanged.
                       child: _tapMode == 0
                           ? cover
@@ -434,11 +436,14 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
                                 children: [
                                   // Lyrics mode: ONLY lyrics (Nur,
                                   // 2026-12-27) — no cover image card
-                                  // and no scrim behind the lines;
-                                  // the panel is transparent over the
-                                  // player's dark ambient background.
-                                  // Character/wave: split background.
-                                  if (_tapMode != 3) splitBackground,
+                                  // and no scrim behind the lines.
+                                  // Wave mode: ONLY the wave (Nur,
+                                  // 2026-12-27) — no split/cover
+                                  // image background either. Both sit
+                                  // transparent over the player's
+                                  // dark ambient background.
+                                  // Character: split background.
+                                  if (_tapMode == 1) splitBackground,
                                   if (_tapMode == 1)
                                     // Sprite is opaque, so it sits inset
                                     // as a panel over the split + cover;
@@ -451,12 +456,10 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
                                       ),
                                     )
                                   else if (_tapMode == 2)
-                                    // Wave area = centred cover image
-                                    // area, a bit bigger (Nur,
-                                    // 2026-12-26): crystal bars in cover
-                                    // secondary colour jump over the
-                                    // cover, spilling slightly past its
-                                    // edges, not across the whole card.
+                                    // Wave only, BIG (Nur, 2026-12-27):
+                                    // crystal bars in cover secondary
+                                    // colour fill nearly the whole
+                                    // card, no image behind them.
                                     LayoutBuilder(
                                       builder: (context, constraints) =>
                                           Padding(

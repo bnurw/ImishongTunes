@@ -7,14 +7,15 @@ import 'package:palette_generator/palette_generator.dart';
 
 /// Cover-tap sound-wave animation (Nur, 2026-12-26).
 ///
-/// Third tap state: cover -> character -> this wave -> cover.
-/// Background is Nur's reference split layout (Modern Art Gallery):
-/// dark panel left, light panel right, cover image centred over the
-/// split (built by the player screen, page blurred aura unchanged).
+/// Third tap state: cover -> character -> this wave -> lyrics.
+/// ONLY the wave (Nur, 2026-12-27: "image bg sorau sudu wev rako"):
+/// no split background and no cover image behind the bars — they
+/// sit transparent over the player's dark ambient background, the
+/// same treatment as lyrics mode. The wave is BIG: it fills
+/// almost the whole cover card instead of the centred image area.
 /// The bars are crystal / glass type: translucent, white edge
 /// highlight, soft glow, in the secondary colour derived from the
-/// cover palette, jumping in the centred cover's area, a bit bigger
-/// than the image. Heights pulse in
+/// cover palette. Heights pulse in
 /// rhythm (same steady 120 BPM beat as the character animation; the
 /// player exposes no BPM/tempo source). Pausing freezes the bars.
 class CoverWaveAnimation extends StatefulWidget {
@@ -46,18 +47,17 @@ class CoverWaveAnimation extends StatefulWidget {
   static const double splitCoverInsetX = 0.24;
   static const double splitCoverInsetY = 0.12;
 
-  /// Wave area (Nur, 2026-12-26): same place as the centred cover
-  /// image, a bit bigger than the image area — insets smaller than
-  /// the cover's by 5% of the card on every side, so bars jump over
-  /// the cover and spill slightly past its edges, never across the
-  /// whole split card.
-  static const double splitWaveInsetX = splitCoverInsetX - 0.05;
-  static const double splitWaveInsetY = splitCoverInsetY - 0.05;
+  /// Wave area (Nur, 2026-12-27: wave bigger, image background
+  /// removed): nearly the whole card — only a 4% margin so the
+  /// bars' glow is not clipped at the card edge. (Was the centred
+  /// cover area + 5% over the split background.)
+  static const double splitWaveInsetX = 0.04;
+  static const double splitWaveInsetY = 0.04;
 
   /// Base height of each bar as a fraction of the card height,
   /// matching Nur's reference (tall, medium, short, tallest, small,
   /// medium).
-  static const List<double> baseHeights = [0.55, 0.45, 0.30, 0.65, 0.22, 0.45];
+  static const List<double> baseHeights = [0.70, 0.58, 0.40, 0.82, 0.30, 0.58];
 
   static int get barCount => baseHeights.length;
 
@@ -154,15 +154,15 @@ class _CoverWaveAnimationState extends State<CoverWaveAnimation>
           ],
           stops: const [0, 0.35, 0.75, 1],
         ),
-        // Tint edge (not white) so bars still read over the light
-        // panel of the split background; white highlight stays inside.
+        // Tint edge (not white) so bars read over the dark ambient
+        // background; white highlight stays inside.
         border: Border.all(
-          color: tint.withValues(alpha: 0.75),
+          color: tint.withValues(alpha: 0.9),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: tint.withValues(alpha: 0.45),
+            color: tint.withValues(alpha: 0.55),
             blurRadius: 14,
             spreadRadius: 1,
           ),
@@ -192,13 +192,13 @@ class _CoverWaveAnimationState extends State<CoverWaveAnimation>
 
   @override
   Widget build(BuildContext context) {
-    // Transparent: the split background + centred cover behind
-    // (stacked by the player screen) shows through the crystal bars.
+    // Transparent: only the wave — the player's dark ambient
+    // background shows through the crystal bars, no image card.
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth;
         final h = constraints.maxHeight;
-        final barWidth = w * 0.055;
+        final barWidth = w * 0.08;
         return AnimatedBuilder(
           animation: _beat,
           builder: (context, _) => Row(
