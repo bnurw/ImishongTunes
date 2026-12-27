@@ -16,14 +16,19 @@ import 'package:palette_generator/palette_generator.dart';
 /// The bars are crystal / glass type: translucent, white edge
 /// highlight, soft glow, in the secondary colour derived from the
 /// cover palette. Heights pulse in
-/// rhythm (same steady 120 BPM beat as the character animation; the
-/// player exposes no BPM/tempo source). Pausing freezes the bars.
+/// rhythm, SLOW and calm (Nur, 2026-12-27: "wev eto frist kno,
+/// slow koro") — one gentle cycle every [slowCycle], not the
+/// character animation's 120 BPM beat. Pausing freezes the bars.
+///
+/// No fixed wave colour (Nur, 2026-12-27): the wave adapts to the
+/// background behind it — white background -> black wave, dark
+/// background -> light crystal wave ([waveColorForBackground]).
 class CoverWaveAnimation extends StatefulWidget {
   const CoverWaveAnimation({
     super.key,
     required this.isPlaying,
     this.coverImageUrl,
-    this.beatDuration = const Duration(milliseconds: 500),
+    this.beatDuration = slowCycle,
   });
 
   final bool isPlaying;
@@ -34,6 +39,10 @@ class CoverWaveAnimation extends StatefulWidget {
   final Duration beatDuration;
 
   static const Color fallbackColor = Color(0xFFFF3B5C);
+
+  /// One slow wave cycle. Was 500ms (120 BPM) — Nur found that
+  /// far too fast; 1.8s reads as a calm breathing wave.
+  static const Duration slowCycle = Duration(milliseconds: 1800);
 
   /// Reference split layout (Nur, 2026-12-26): dark panel takes the
   /// left [splitDarkFraction] of the card, light panel the rest,
@@ -67,8 +76,9 @@ class CoverWaveAnimation extends StatefulWidget {
   /// Pure, for tests. Always within (0, 1).
   static double heightFor(int bar, double phase) {
     final base = baseHeights[bar % barCount];
+    // Gentle amplitude too: slow cycle + small swing, no jumping.
     final pulse =
-        0.78 + 0.34 * math.sin(2 * math.pi * (phase + bar * 0.16));
+        0.86 + 0.20 * math.sin(2 * math.pi * (phase + bar * 0.16));
     return (base * pulse).clamp(0.08, 0.92);
   }
 
@@ -78,6 +88,28 @@ class CoverWaveAnimation extends StatefulWidget {
   static Color crystalColor(Color base) =>
       Color.lerp(base, Colors.white, 0.35) ?? base;
 
+  /// Wave colour for the background actually behind the bars
+  /// (Nur, 2026-12-27: no fixed colour — "jodi bg sada hoy tyile
+  /// wev black erokom hobey"). Light background -> near-black
+  /// wave (tint kept only as a whisper so it still belongs to
+  /// the cover); dark background -> light crystal tint. Pure,
+  /// for tests.
+  static Color waveColorForBackground(Color background, Color tint) {
+    if (background.computeLuminance() > 0.45) {
+      return Color.lerp(tint, Colors.black, 0.88) ?? Colors.black;
+    }
+    return crystalColor(tint);
+  }
+
+  /// Effective background behind the wave: the player's ambient
+  /// layer is the blurred cover under a heavy dark overlay
+  /// (ArtworkAmbientBackground gradient, ~78% dark at centre),
+  /// so a white cover still sits on a dark background and gets
+  /// a light wave — the colour follows the real background,
+  /// not the cover alone. Pure, for tests.
+  static Color effectiveBackground(Color coverDominant) =>
+      Color.alphaBlend(const Color(0xC7080A10), coverDominant);
+
   @override
   State<CoverWaveAnimation> createState() => _CoverWaveAnimationState();
 }
@@ -86,6 +118,7 @@ class _CoverWaveAnimationState extends State<CoverWaveAnimation>
     with SingleTickerProviderStateMixin {
   late final AnimationController _beat;
   Color _secondary = CoverWaveAnimation.fallbackColor;
+  Color _background = const Color(0xFF0C080E);
   String? _paletteUrl;
 
   @override
@@ -123,7 +156,11 @@ class _CoverWaveAnimationState extends State<CoverWaveAnimation>
           palette.mutedColor?.color ??
           palette.dominantColor?.color;
       if (picked != null) {
-        setState(() => _secondary = CoverWaveAnimation.crystalColor(picked));
+        setState(() {
+          _secondary = picked;
+          final dominant = palette.dominantColor?.color ?? picked;
+          _background = CoverWaveAnimation.effectiveBackground(dominant);
+        });
       }
     } catch (_) {
       // Offline / bad image: coral fallback stays, no crash.
@@ -137,7 +174,12 @@ class _CoverWaveAnimationState extends State<CoverWaveAnimation>
   }
 
   Widget _crystalBar(double width, double height) {
-    final tint = _secondary;
+    // Adaptive: black wave on a light background, light crystal
+    // wave on a dark one — never a fixed colour.
+    final tint =
+        CoverWaveAnimation.waveColorForBackground(_background, _secondary);
+    final onLight = _background.computeLuminance() > 0.45;
+    final highlight = onLight ? Colors.black : Colors.white;
     return Container(
       width: width,
       height: height,
@@ -147,10 +189,10 @@ class _CoverWaveAnimationState extends State<CoverWaveAnimation>
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [
-            Colors.white.withValues(alpha: 0.55),
-            tint.withValues(alpha: 0.38),
-            tint.withValues(alpha: 0.16),
-            Colors.white.withValues(alpha: 0.34),
+            highlight.withValues(alpha: 0.55),
+            tint.withValues(alpha: onLight ? 0.85 : 0.38),
+            tint.withValues(alpha: onLight ? 0.65 : 0.16),
+            highlight.withValues(alpha: 0.34),
           ],
           stops: const [0, 0.35, 0.75, 1],
         ),
@@ -182,7 +224,7 @@ class _CoverWaveAnimationState extends State<CoverWaveAnimation>
             vertical: height * 0.06,
           ),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.65),
+            color: highlight.withValues(alpha: 0.65),
             borderRadius: BorderRadius.circular(width),
           ),
         ),

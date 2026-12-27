@@ -36,6 +36,43 @@ void main() {
     expect(tint.b, greaterThan(base.b));
     expect(CoverWaveAnimation.crystalColor(Colors.white), Colors.white);
   });
+  test('wave is slow: one calm cycle, gentle swing', () {
+    // Nur 2026-12-27: 500ms was far too fast.
+    expect(CoverWaveAnimation.slowCycle.inMilliseconds,
+        greaterThanOrEqualTo(1500));
+    const w = CoverWaveAnimation(isPlaying: true);
+    expect(w.beatDuration, CoverWaveAnimation.slowCycle);
+    // Gentle amplitude: no bar jumps more than ~40% of its base
+    // height across the cycle.
+    for (var i = 0; i < CoverWaveAnimation.barCount; i++) {
+      var lo = 1.0, hi = 0.0;
+      for (var k = 0; k < 20; k++) {
+        final h = CoverWaveAnimation.heightFor(i, k / 20);
+        if (h < lo) lo = h;
+        if (h > hi) hi = h;
+      }
+      expect(hi - lo, lessThan(0.35));
+    }
+  });
+  test('wave colour adapts: white bg black wave, dark bg light', () {
+    const tint = Color(0xFFFF3B5C);
+    final onWhite =
+        CoverWaveAnimation.waveColorForBackground(Colors.white, tint);
+    expect(onWhite.computeLuminance(), lessThan(0.05));
+    final onBlack =
+        CoverWaveAnimation.waveColorForBackground(Colors.black, tint);
+    expect(onBlack.computeLuminance(),
+        greaterThan(tint.computeLuminance()));
+    // Real ambient: even a white cover sits under the dark
+    // overlay, so its effective background stays dark and the
+    // wave stays light — colour follows the actual background.
+    final eff = CoverWaveAnimation.effectiveBackground(Colors.white);
+    expect(eff.computeLuminance(), lessThan(0.45));
+    expect(
+        CoverWaveAnimation.waveColorForBackground(eff, tint)
+            .computeLuminance(),
+        greaterThan(0.05));
+  });
   test('split layout: dark left, light right, cover centred', () {
     expect(CoverWaveAnimation.splitDarkFraction, inInclusiveRange(0.2, 0.5));
     expect(CoverWaveAnimation.splitCoverInsetX, greaterThan(0));
