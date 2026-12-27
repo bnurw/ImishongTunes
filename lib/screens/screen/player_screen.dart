@@ -432,21 +432,13 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
                                 fit: StackFit.expand,
                                 clipBehavior: Clip.none,
                                 children: [
-                                  // Lyrics mode: cover full-bleed under
-                                  // a dark scrim so big white / grey
-                                  // lines read (Nur reference).
+                                  // Lyrics mode: ONLY lyrics (Nur,
+                                  // 2026-12-27) — no cover image card
+                                  // and no scrim behind the lines;
+                                  // the panel is transparent over the
+                                  // player's dark ambient background.
                                   // Character/wave: split background.
-                                  if (_tapMode == 3) ...[
-                                    cover,
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(20),
-                                      child: ColoredBox(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.55),
-                                      ),
-                                    ),
-                                  ] else
-                                    splitBackground,
+                                  if (_tapMode != 3) splitBackground,
                                   if (_tapMode == 1)
                                     // Sprite is opaque, so it sits inset
                                     // as a panel over the split + cover;
@@ -483,7 +475,8 @@ class _CoverImageVolSliderState extends State<CoverImageVolSlider> {
                                       ),
                                     )
                                   else
-                                    // Lyrics in the marked cover area:
+                                    // Only lyrics in the marked cover
+                                    // area, no image behind them:
                                     // synced big white current line,
                                     // grey upcoming, auto-scroll;
                                     // honest empty state if none.

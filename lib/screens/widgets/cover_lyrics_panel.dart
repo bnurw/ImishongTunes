@@ -26,7 +26,11 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 /// never fake lines, never the previous track's lyrics.
 ///
 /// Nur (2026-12-26): lyrics live only inside the marked cover
-/// area, no separate box. Lines rise and fade away inside it —
+/// area, no separate box. Nur (2026-12-27): ONLY lyrics — no
+/// cover image card and no scrim behind the lines; this panel
+/// is transparent over the player's dark ambient background
+/// (the player renders no artwork in lyrics mode). Lines rise
+/// and fade away inside it —
 /// rounded fade at top/bottom edges, top lines very light, bottom
 /// lighter, middle current line bold. Tap a line to seek the song
 /// to it, scroll inside the area, side target button returns to
