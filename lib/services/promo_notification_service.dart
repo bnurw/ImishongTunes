@@ -32,10 +32,14 @@ import 'package:timezone/timezone.dart' as tz;
 class PromoNotificationService {
   PromoNotificationService._();
 
-  static const _channelId = 'imishong_tunes_messages';
+  // v2: the v1 channel was created at default importance and Android
+  // never raises a channel's importance afterwards — occasion
+  // greetings need heads-up, like other music apps' New Year card.
+  static const _channelId = 'imishong_tunes_messages_v2';
   static const _channelName = 'Imishong Tunes messages';
   static const _winBackId = 9001;
   static const _specialBaseId = 9100;
+  static const _occasionBaseId = 9200;
 
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _initialized = false;
@@ -85,13 +89,13 @@ class PromoNotificationService {
     await _plugin.initialize(
       settings,
       onDidReceiveNotificationResponse: (response) =>
-          _openAnnouncements(),
+          _openForPayload(response.payload),
     );
     _initialized = true;
-    // App was opened by tapping a message: go straight to Announcements.
+    // App was opened by tapping a message: go where it points.
     final launch = await _plugin.getNotificationAppLaunchDetails();
     if (launch?.didNotificationLaunchApp ?? false) {
-      _openAnnouncements();
+      _openForPayload(launch?.notificationResponse?.payload);
     }
   }
 
@@ -102,8 +106,10 @@ class PromoNotificationService {
           _channelId,
           _channelName,
           channelDescription: 'Special events, updates and gentle reminders',
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.message,
+          visibility: NotificationVisibility.public,
           largeIcon:
               cardPath == null ? null : FilePathAndroidBitmap(cardPath),
           styleInformation: cardPath == null
@@ -117,8 +123,27 @@ class PromoNotificationService {
         ),
       );
 
-  /// Tap on a system message opens the full Announcements page,
-  /// where every announcement that arrived is kept in full.
+  /// Occasion greetings open Home (the occasion mix is there);
+  /// announcements open the full Announcements page.
+  static void _openForPayload(String? payload) {
+    if (payload != null && payload.startsWith('occasion:')) {
+      void tryGo(int attempt) {
+        try {
+          AppRouter.globalRouter.go('/Explore');
+        } catch (_) {
+          if (attempt < 20) {
+            Future.delayed(
+                const Duration(milliseconds: 500), () => tryGo(attempt + 1));
+          }
+        }
+      }
+
+      tryGo(0);
+      return;
+    }
+    _openAnnouncements();
+  }
+
   static void _openAnnouncements() {
     void tryOpen(int attempt) {
       final navigator = AppRouter.globalRouterKey.currentState;
@@ -141,18 +166,105 @@ class PromoNotificationService {
     try {
       if (!await isEnabled()) return;
       await _ensureInit();
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission();
+      final permitted = await _ensurePermission();
 
       await _scheduleWinBack();
-      if (!await _checkServerAnnouncements() &&
-          !await _checkOccasionMessage()) {
+      // Schedule occasion greetings ahead (eve 10 AM, day 9 AM) so
+      // they arrive even if the app is not opened that day — the
+      // New Year card other music apps send on Dec 31 morning.
+      await _scheduleOccasions();
+      if (!permitted) return; // Never mark anything seen undelivered.
+      // Date-bound occasion first; an announcement can wait an open,
+      // New Year's Eve cannot.
+      if (!await _checkOccasionMessage() &&
+          !await _checkServerAnnouncements()) {
         await _checkSpecialMessages();
       }
     } catch (e) {
       log('Promo notification skipped: $e', name: 'PromoNotification');
+    }
+  }
+
+  static DateTime? _lastResumeCheck;
+
+  /// Back from background: a greeting/announcement that became due
+  /// while away still reaches the shade (30-min throttle).
+  static Future<void> onAppResumed() async {
+    if (!Platform.isAndroid) return;
+    final now = DateTime.now();
+    if (_lastResumeCheck != null &&
+        now.difference(_lastResumeCheck!) < const Duration(minutes: 30)) {
+      return;
+    }
+    _lastResumeCheck = now;
+    try {
+      if (!await isEnabled()) return;
+      await _ensureInit();
+      if (!await _ensurePermission()) return;
+      if (!await _checkOccasionMessage()) {
+        await _checkServerAnnouncements();
+      }
+    } catch (e) {
+      log('Promo resume check skipped: $e', name: 'PromoNotification');
+    }
+  }
+
+  /// True only when notifications will actually be delivered.
+  /// Requesting needs a running activity — callers run after the
+  /// first frame (see main.dart), never pre-runApp.
+  static Future<bool> _ensurePermission() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android == null) return false;
+    if (await android.areNotificationsEnabled() ?? false) return true;
+    return await android.requestNotificationsPermission() ?? false;
+  }
+
+  static int _occasionNotificationId(String id) =>
+      _occasionBaseId + (id.hashCode.abs() % 400);
+
+  /// Eve greeting (day before, 10 AM) + occasion day (9 AM) for the
+  /// next few occasions. Same stable ids every open, so rescheduling
+  /// replaces instead of duplicating; already-seen ones are skipped.
+  static Future<void> _scheduleOccasions() async {
+    try {
+      final now = DateTime.now();
+      final dao = SettingsDAO(DBProvider.db);
+      final seenRaw =
+          await dao.getSettingStr(SettingKeys.promoNotificationSeenIds);
+      final seen = <String>{
+        if (seenRaw != null && seenRaw.isNotEmpty)
+          ...(jsonDecode(seenRaw) as List).cast<String>(),
+      };
+      for (final (occasion, date) in upcomingOccasions(now)) {
+        final eve = DateTime(date.year, date.month, date.day - 1, 10);
+        final day = DateTime(date.year, date.month, date.day, 9);
+        final slots = <(DateTime, bool)>[
+          if (occasion.eveTitle != null) (eve, true),
+          (day, false),
+        ];
+        for (final (when, isEve) in slots) {
+          final id =
+              'occasion:${occasion.id}${isEve ? '-eve' : ''}:${date.year}';
+          if (seen.contains(id) || !when.isAfter(now)) continue;
+          final (title, body, _) =
+              occasionMessageFor(occasion, date, when);
+          await _plugin.cancel(_occasionNotificationId(id));
+          await _plugin.zonedSchedule(
+            _occasionNotificationId(id),
+            title,
+            body,
+            tz.TZDateTime.from(when.toUtc(), tz.UTC),
+            _details(body, cardTitle: title),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+            payload: id,
+          );
+        }
+      }
+    } catch (e) {
+      log('Occasion scheduling skipped: $e', name: 'PromoNotification');
     }
   }
 
@@ -188,7 +300,7 @@ class PromoNotificationService {
       _winBackId,
       title,
       body,
-      tz.TZDateTime.from(when, tz.local),
+      tz.TZDateTime.from(when.toUtc(), tz.UTC),
       _details(body, cardPath: cardPath, cardTitle: title),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
@@ -278,7 +390,11 @@ class PromoNotificationService {
       final active = activeOccasion(now);
       if (active == null) return false;
       final (occasion, date) = active;
-      final id = 'occasion:${occasion.id}:${date.year}';
+      if (occasionMessageTooEarly(occasion, date, now)) return false;
+      final (title, messageBody, isEve) =
+          occasionMessageFor(occasion, date, now);
+      final id =
+          'occasion:${occasion.id}${isEve ? '-eve' : ''}:${date.year}';
 
       final dao = SettingsDAO(DBProvider.db);
       final seenRaw =
@@ -292,7 +408,7 @@ class PromoNotificationService {
 
       // Song matched to the occasion + the user's taste feed.
       String? cardPath;
-      var body = occasion.body;
+      var body = messageBody;
       try {
         final cached = await FeedEngine.instance.cachedFeed();
         final withArt = cached.where((c) => c.artwork != null).toList();
@@ -309,7 +425,7 @@ class PromoNotificationService {
             fileName: 'occasion_card.png',
           );
           if (cardPath != null) {
-            body = '${occasion.body} '
+            body = '$messageBody '
                 'Now playing for you: ${song.title} — ${song.primaryArtist}.';
           }
         }
@@ -317,11 +433,13 @@ class PromoNotificationService {
         cardPath = null;
       }
 
+      // Cancel the scheduled copy first: shown now, not twice.
+      await _plugin.cancel(_occasionNotificationId(id));
       await _plugin.show(
-        _specialBaseId + (id.hashCode.abs() % 800),
-        occasion.title,
+        _occasionNotificationId(id),
+        title,
         body,
-        _details(body, cardPath: cardPath, cardTitle: occasion.title),
+        _details(body, cardPath: cardPath, cardTitle: title),
         payload: id,
       );
       seen.add(id);

@@ -38,6 +38,7 @@ import 'package:Bloomee/screens/widgets/global_event_listener.dart';
 import 'package:Bloomee/screens/widgets/shortcut_indicator_overlay.dart';
 import 'package:Bloomee/screens/widgets/snackbar.dart';
 import 'package:Bloomee/services/bootstrap.dart';
+import 'package:Bloomee/services/promo_notification_service.dart';
 import 'package:Bloomee/services/announcement_delivery.dart';
 import 'package:Bloomee/services/audio_service_initializer.dart';
 import 'package:Bloomee/services/keyboard_shortcuts_service.dart';
@@ -202,6 +203,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
     if (io.Platform.isAndroid) {
       initPlatformState();
+      // Phone (system) notifications: after the first frame so the
+      // permission dialog has an activity to show on.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(PromoNotificationService.onAppOpen());
+      });
     }
     if (io.Platform.isWindows || io.Platform.isLinux || io.Platform.isMacOS) {
       unawaited(_openDesktopArguments());
@@ -214,6 +220,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       unawaited(_ensurePlayerHealthyOnResume());
       // Check for plugin updates when app resumes (30-min cooldown enforced).
       unawaited(_checkPluginUpdatesOnResume());
+      // New announcement while away -> phone notification shade.
+      unawaited(PromoNotificationService.onAppResumed());
     }
   }
 

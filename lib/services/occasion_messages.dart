@@ -9,6 +9,12 @@ class Occasion {
   final String title;
   final String body;
 
+  /// Eve-of-occasion greeting (the day before), e.g. New Year's Eve:
+  /// "Make Tonight's Greeting — who do you want to start {year} with?"
+  /// `{year}` is replaced with the occasion year. Null = no eve message.
+  final String? eveTitle;
+  final String? eveBody;
+
   /// Keywords to find a matching song in the user's taste feed.
   final List<String> songKeywords;
 
@@ -24,6 +30,8 @@ class Occasion {
     required this.id,
     required this.title,
     required this.body,
+    this.eveTitle,
+    this.eveBody,
     this.songKeywords = const [],
     this.month,
     this.day,
@@ -58,6 +66,9 @@ const occasions = <Occasion>[
     title: '🎄 Merry Christmas!',
     body: 'Christmas songs picked for your taste are waiting. '
         'Celebrate the season with music.',
+    eveTitle: '🎄 Make Tonight\'s Greeting',
+    eveBody: 'Who do you want to wish first this Christmas? '
+        'Send them a song and tell them.',
     songKeywords: ['christmas', 'jingle', 'silent night', 'carol', 'santa'],
   ),
   Occasion(
@@ -65,8 +76,11 @@ const occasions = <Occasion>[
     month: 1,
     day: 1,
     windowDays: 2,
-    title: '🎆 Happy New Year!',
-    body: 'Start the year with songs you love — your fresh mix is ready.',
+    title: '🎆 Happy New Year {year}!',
+    body: 'Start {year} with songs you love — your fresh mix is ready.',
+    eveTitle: '🎆 Make Tonight\'s Greeting',
+    eveBody: 'Who do you want to start {year} with? '
+        'Send them a song and tell them.',
     songKeywords: ['new year', 'happy new year'],
   ),
   // ── Eid / Ramadan (approximate, moon sighting) ──
@@ -196,6 +210,8 @@ final _movableDates = <String, List<DateTime>>{
       id: occasion.id,
       title: occasion.title,
       body: occasion.body,
+      eveTitle: occasion.eveTitle,
+      eveBody: occasion.eveBody,
       songKeywords: occasion.songKeywords,
       month: occasion.month,
       day: occasion.day,
@@ -206,4 +222,60 @@ final _movableDates = <String, List<DateTime>>{
     if (date != null) return (occasion, date);
   }
   return null;
+}
+
+/// The message to show for [occasion] on [date] at [now]:
+/// (title, body, isEve). On the eve day the greeting variant wins;
+/// `{year}` becomes the occasion year (New Year's Eve 2026 greets 2027).
+(String, String, bool) occasionMessageFor(
+    Occasion occasion, DateTime date, DateTime now) {
+  final eveDay = DateTime(date.year, date.month, date.day)
+      .subtract(const Duration(days: 1));
+  final isEveDay = now.year == eveDay.year &&
+      now.month == eveDay.month &&
+      now.day == eveDay.day;
+  String fill(String text) => text.replaceAll('{year}', '${date.year}');
+  if (isEveDay && occasion.eveTitle != null && occasion.eveBody != null) {
+    return (fill(occasion.eveTitle!), fill(occasion.eveBody!), true);
+  }
+  return (fill(occasion.title), fill(occasion.body), false);
+}
+
+/// True when [now] is inside the occasion window but before its eve
+/// day — the greeting must not fire early ("tonight" on Dec 30 is
+/// wrong); the scheduled eve notification covers it.
+bool occasionMessageTooEarly(
+    Occasion occasion, DateTime date, DateTime now) {
+  if (occasion.eveTitle == null) return false;
+  final eveStart = DateTime(date.year, date.month, date.day)
+      .subtract(const Duration(days: 1));
+  return now.isBefore(eveStart);
+}
+
+/// Next [count] upcoming occasions (date at/after today), soonest
+/// first — used to schedule notifications ahead so they arrive even
+/// if the app is not opened on the day.
+List<(Occasion, DateTime)> upcomingOccasions(DateTime now,
+    {int count = 3}) {
+  final today = DateTime(now.year, now.month, now.day);
+  final all = <(Occasion, DateTime)>[];
+  for (final occasion in occasions) {
+    final dates = <DateTime>[
+      if (occasion.month != null && occasion.day != null) ...[
+        DateTime(now.year, occasion.month!, occasion.day!),
+        DateTime(now.year + 1, occasion.month!, occasion.day!),
+      ],
+      ...?_movableDates[occasion.id],
+    ];
+    for (final date in dates) {
+      if (!date.isBefore(today)) all.add((occasion, date));
+    }
+  }
+  all.sort((a, b) => a.$2.compareTo(b.$2));
+  // One entry per occasion (its nearest date).
+  final seen = <String>{};
+  return [
+    for (final entry in all)
+      if (seen.add(entry.$1.id)) entry,
+  ].take(count).toList();
 }
