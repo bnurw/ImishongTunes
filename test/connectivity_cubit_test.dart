@@ -105,6 +105,40 @@ void main() {
       expect(cubit.state, ConnectivityState.disconnected);
     });
 
+    // Second round (Nur, 2027-01-01): a [none] measurement with no
+    // correcting stream event must not pin the app offline forever.
+    test('refresh recovers after a stale none, no stream event',
+        () async {
+      var online = false;
+      final cubit = build(
+          check: () async => online
+              ? [ConnectivityResult.wifi]
+              : [ConnectivityResult.none]);
+      await settle();
+      expect(cubit.state, ConnectivityState.disconnected);
+      online = true;
+      await cubit.refresh();
+      expect(cubit.state, ConnectivityState.connected);
+    });
+
+    test('auto-recheck recovers while disconnected, no stream event',
+        () async {
+      var online = false;
+      final cubit = ConnectivityCubit(
+        check: () async => online
+            ? [ConnectivityResult.wifi]
+            : [ConnectivityResult.none],
+        changes: () => changes.stream,
+        recheckInterval: const Duration(milliseconds: 20),
+      );
+      addTearDown(cubit.close);
+      await settle();
+      expect(cubit.state, ConnectivityState.disconnected);
+      online = true;
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(cubit.state, ConnectivityState.connected);
+    });
+
     test('stream error fails open to unknown', () async {
       final cubit = build(check: () async => [ConnectivityResult.none]);
       await settle();

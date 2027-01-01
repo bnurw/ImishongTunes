@@ -308,6 +308,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             contentBloc: _contentBloc,
                             activePluginNotifier: _activePluginIdNotifier,
                             onSearch: _doSearch,
+                            query: _textEditingController.text,
                           ),
                       ],
                     );
@@ -1180,21 +1181,69 @@ class _ContentSliver extends StatelessWidget {
   final ValueNotifier<String?> activePluginNotifier;
   final void Function(String query) onSearch;
 
+  /// Query currently in the search field, so Retry can re-run it.
+  final String query;
+
   const _ContentSliver(
       {required this.contentBloc,
       required this.activePluginNotifier,
-      required this.onSearch});
+      required this.onSearch,
+      this.query = ''});
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ConnectivityCubit, ConnectivityState>(
       builder: (context, connState) {
         if (connState == ConnectivityState.disconnected) {
-          return SliverFillRemaining(
-              hasScrollBody: false,
-              child: SignBoardWidget(
-                  icon: MingCute.wifi_off_line,
-                  message: AppLocalizations.of(context)!.emptyNoInternet));
+          // A measured "disconnected" can still be stale (the
+          // platform stream misses reconnects on some devices;
+          // Nur, 2027-01-01). Never hide results we already have
+          // behind the signboard, and give Retry: it forces a
+          // fresh connectivity measurement and re-runs the query.
+          // The cubit also re-measures by itself every few
+          // seconds while disconnected, so this clears on its own
+          // once the network is really back.
+          return BlocBuilder<ContentBloc, ContentState>(
+            bloc: contentBloc,
+            builder: (context, state) {
+              final hasResults = state.searchResults != null &&
+                  state.searchResults!.items.isNotEmpty;
+              if (hasResults) {
+                return _SliverSearchResults(
+                    state: state,
+                    activePluginNotifier: activePluginNotifier,
+                    onSearch: onSearch);
+              }
+              return SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: SignBoardWidget(
+                            icon: MingCute.wifi_off_line,
+                            message: AppLocalizations.of(context)!
+                                .emptyNoInternet),
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: () async {
+                          final cubit = context.read<ConnectivityCubit>();
+                          await cubit.refresh();
+                          if (cubit.state !=
+                                  ConnectivityState.disconnected &&
+                              query.trim().isNotEmpty) {
+                            onSearch(query);
+                          }
+                        },
+                        child: Text(AppLocalizations.of(context)!
+                            .pluginRepositoryActionRetry),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  ));
+            },
+          );
         }
 
         return BlocBuilder<ContentBloc, ContentState>(
