@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
+import 'package:Bloomee/plugins/utils/media_id.dart';
+import 'package:Bloomee/services/download/download_reconcile.dart';
 import 'package:Bloomee/services/download/download_storage.dart';
+import 'package:Bloomee/src/rust/api/local_music.dart';
 
 import 'package:Bloomee/blocs/library/cubit/library_items_cubit.dart';
 import 'package:Bloomee/services/plugin/plugin_service.dart';
@@ -138,6 +141,13 @@ class DownloaderCubit extends Cubit<DownloaderState> {
 
     final completer = Completer<void>();
     _activeLoadFuture = completer.future;
+    // Callers often fire-and-forget this load; without a listener a failure
+    // would surface only as an unhandled error and a silently empty
+    // Offline list. Awaiting callers still see the error on the future.
+    completer.future.then((_) {}, onError: (Object error, StackTrace st) {
+      log('Failed to load downloaded songs',
+          name: 'DownloaderCubit', error: error, stackTrace: st);
+    });
     _needsReload = false;
 
     _executeLoad(completer);
@@ -147,6 +157,7 @@ class DownloaderCubit extends Cubit<DownloaderState> {
 
   Future<void> _executeLoad(Completer<void> completer) async {
     try {
+      await _reconcileOrphanedDownloads();
       _downloadedSongs = await _downloadRepo.getDownloadedTracks();
       _emitUpdatedState();
       // Signal that initial load is complete
@@ -261,10 +272,25 @@ class DownloaderCubit extends Cubit<DownloaderState> {
         throw StateError('Completed download has no target path');
       }
 
-      final fileName = snapshot.fileName.isNotEmpty
-          ? snapshot.fileName
-          : path.basename(filePath);
-      final downloadDirectory = await DownloadStorage.publish(filePath);
+      // The finished file's real basename is authoritative: snapshot
+      // fileName is derived before the final extension is known and can
+      // disagree with the file on disk, which then never resolves and the
+      // download silently vanishes from Offline.
+      final fileName = path.basename(filePath);
+      String downloadDirectory;
+      var published = false;
+      try {
+        downloadDirectory = await DownloadStorage.publish(filePath);
+        published = DownloadStorage.isDocument(downloadDirectory);
+      } catch (error, stackTrace) {
+        // SAF publish failed (revoked grant, provider error, ...). The
+        // audio file itself is complete in staging; record it there so it
+        // appears in Offline and stays playable instead of being orphaned
+        // with no record at all.
+        log('Publish failed; recording download in place',
+            name: 'DownloaderCubit', error: error, stackTrace: stackTrace);
+        downloadDirectory = path.dirname(filePath);
+      }
 
       await _downloadRepo.saveDownload(
         fileName: fileName,
@@ -272,12 +298,16 @@ class DownloaderCubit extends Cubit<DownloaderState> {
         lastDownloaded: DateTime.now(),
         track: snapshot.track,
       );
+      await _downloadRepo.removeAdoptedDuplicates(fileName,
+          keepMediaId: snapshot.track.id);
       await _downloadService.acknowledgePersisted(snapshot.taskId);
-      try {
-        await DownloadStorage.cleanStaging(filePath);
-      } catch (error) {
-        log('Could not clean download staging: $error',
-            name: 'DownloaderCubit');
+      if (published) {
+        try {
+          await DownloadStorage.cleanStaging(filePath);
+        } catch (error) {
+          log('Could not clean download staging: $error',
+              name: 'DownloaderCubit');
+        }
       }
       SnackbarService.showMessage('Downloaded ${snapshot.track.title}');
       await _loadDownloadedSongs();
@@ -306,6 +336,116 @@ class DownloaderCubit extends Cubit<DownloaderState> {
     } finally {
       _persistingTaskIds.remove(snapshot.taskId);
     }
+  }
+
+  bool _reconciledOrphans = false;
+
+  /// Adopt completed download files that have no download record.
+  ///
+  /// A record can be missing when persisting failed after the file was
+  /// finished, after a reinstall / applicationId change (files survive in
+  /// shared storage, the database does not), or when a backup restored
+  /// files without records. Such files used to show only under Local (via
+  /// MediaStore) while Offline stayed empty. Only files carrying the
+  /// downloader's naming pattern in known download locations are adopted,
+  /// so the user's own music is never claimed. Runs once per session;
+  /// failures are logged and never block loading the recorded downloads.
+  Future<void> _reconcileOrphanedDownloads() async {
+    if (_reconciledOrphans) return;
+    var adoptionFailed = false;
+    try {
+      // local:: rows are MediaStore scan entries, not download records:
+      // they must not block adoption of the very files they point at.
+      final records = (await _downloadRepo.getDownloadRecords())
+          .where((r) => !isLocalMediaId(r.mediaId))
+          .toList();
+      final recordedNames = records.map((r) => r.fileName).toSet();
+      final recordedPaths = records
+          .where((r) => !DownloadStorage.isDocument(r.filePath))
+          .map((r) => path.join(r.filePath, r.fileName))
+          .toSet();
+
+      final candidateDirs = <String>{};
+      final saved =
+          await _settingsDao.getSettingStr(SettingKeys.downPathSetting);
+      if (saved != null &&
+          saved.isNotEmpty &&
+          !DownloadStorage.isDocument(saved)) {
+        candidateDirs.add(saved);
+      }
+      try {
+        final downloads = await getDownloadsDirectory();
+        if (downloads != null) candidateDirs.add(downloads.path);
+      } catch (_) {}
+      try {
+        final support = await getApplicationSupportDirectory();
+        final staging =
+            Directory(path.join(support.path, 'download_staging'));
+        if (await staging.exists()) {
+          await for (final entity in staging.list()) {
+            if (entity is Directory) candidateDirs.add(entity.path);
+          }
+        }
+      } catch (_) {}
+
+      final tempDir = await getTemporaryDirectory();
+      final coverCacheDir =
+          path.join(tempDir.path, 'bloomee_runtime_embedded_art');
+
+      for (final dirPath in candidateDirs) {
+        final dir = Directory(dirPath);
+        if (!await dir.exists()) continue;
+        await for (final entity in dir.list()) {
+          if (entity is! File) continue;
+          final fileName = path.basename(entity.path);
+          if (!isAppDownloadFileName(fileName)) continue;
+          if (recordedNames.contains(fileName) ||
+              recordedPaths.contains(entity.path)) {
+            continue;
+          }
+          try {
+            final meta = await readAudioMetadata(
+              filePath: entity.path,
+              coverCacheDir: coverCacheDir,
+            );
+            final track = Track(
+              id: adoptedDownloadMediaId(entity.path),
+              title: meta.title ?? path.basenameWithoutExtension(entity.path),
+              artists: meta.artists
+                  .map((name) => ArtistSummary(id: '', name: name))
+                  .toList(),
+              durationMs: meta.durationMs,
+              thumbnail: Artwork(
+                url: meta.coverArtPath ?? '',
+                urlLow: meta.coverArtPath,
+                layout: ImageLayout.square,
+              ),
+              isExplicit: false,
+            );
+            await _downloadRepo.saveDownload(
+              fileName: fileName,
+              filePath: dirPath,
+              lastDownloaded: await entity.lastModified(),
+              track: track,
+            );
+            recordedNames.add(fileName);
+            log('Adopted orphaned download $fileName',
+                name: 'DownloaderCubit');
+          } catch (error) {
+            adoptionFailed = true;
+            log('Could not adopt orphaned download ${entity.path}: $error',
+                name: 'DownloaderCubit');
+          }
+        }
+      }
+    } catch (error, stackTrace) {
+      adoptionFailed = true;
+      log('Download reconciliation failed',
+          name: 'DownloaderCubit', error: error, stackTrace: stackTrace);
+    }
+    // Retry on a later load if anything failed (e.g. Rust not ready yet on
+    // the very first load); a clean pass runs only once per session.
+    _reconciledOrphans = !adoptionFailed;
   }
 
   void _upsertSnapshot(

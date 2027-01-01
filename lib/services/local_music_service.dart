@@ -1,3 +1,4 @@
+import 'package:Bloomee/services/download/download_reconcile.dart';
 import 'package:Bloomee/services/download/download_storage.dart';
 import 'dart:convert';
 import 'dart:developer';
@@ -40,7 +41,12 @@ class LocalMusicService {
   };
 
   static bool supportsPhotoManagerThumbnail(AssetType type) {
-    return type == AssetType.image || type == AssetType.video;
+    // Audio included: on Android, MediaStore serves embedded album art as
+    // the asset thumbnail. Excluding audio left every local/downloaded
+    // track whose file has no embedded art with a placeholder cover.
+    return type == AssetType.image ||
+        type == AssetType.video ||
+        type == AssetType.audio;
   }
 
   LocalMusicService({
@@ -145,20 +151,18 @@ class LocalMusicService {
 
     final coverCacheDir = await _getCoverCacheDir();
 
-    // Load the download playlist ONCE. A file is Downloaded only when a
-    // download record points at this exact file, or the file name carries
-    // the song id — never by title (same-title local files were hidden,
-    // renamed downloads reappeared as Local duplicates).
-    final downloadPlaylist =
-        await _playlistDao.loadPlaylist(SettingKeys.downloadPlaylist);
-    final downloadedIds = downloadPlaylist.tracks
-        .map((t) => t.id)
-        .where((id) => id.isNotEmpty)
-        .toSet();
+    // Load download records ONCE. A file is Downloaded when a record points
+    // at this exact file or carries this exact file name — never by title
+    // (same-title local files were hidden). File-name matching matters for
+    // SAF downloads: the record stores a content:// document URI, so the
+    // joined record path never equals the MediaStore asset path, and the
+    // file name carries only an 8-hex hash of the track id, never the id.
     final downloadedPaths = <String>{};
-    for (final id in downloadedIds) {
-      final record = await _downloadDao.getDownloadRecord(id);
-      if (record != null) {
+    final downloadedFileNames = <String>{};
+    for (final record in await _downloadDao.getValidDownloads()) {
+      if (isLocalMediaId(record.mediaId)) continue;
+      downloadedFileNames.add(record.fileName);
+      if (!DownloadStorage.isDocument(record.filePath)) {
         downloadedPaths.add(p.join(record.filePath, record.fileName));
       }
     }
@@ -180,11 +184,13 @@ class LocalMusicService {
         if (file == null) continue;
 
         final filePath = file.path;
-        final downloaded = downloadedPaths.contains(filePath) ||
-            downloadedIds.any((id) => p.basename(filePath).contains(id));
+        final downloaded = isRecordedDownloadFile(
+          filePath,
+          downloadedPaths: downloadedPaths,
+          downloadedFileNames: downloadedFileNames,
+        );
         if (downloaded) continue;
         final mediaId = buildMobileLocalMediaId(asset.id);
-        scannedMediaIds.add(mediaId);
 
         try {
           final meta = await readAudioMetadata(
@@ -199,6 +205,25 @@ class LocalMusicService {
             coverCacheDir: coverCacheDir,
           );
 
+          // A file with the downloader's naming pattern but no download
+          // record is a completed download whose record was lost or never
+          // persisted (persist failure, reinstall, applicationId change).
+          // Adopt it into Offline instead of listing it under Local.
+          if (isAppDownloadFileName(filePath)) {
+            final adopted = _metaToTrack(
+                meta, adoptedDownloadMediaId(filePath), artPath);
+            await _downloadDao.putDownload(
+              fileName: p.basename(filePath),
+              filePath: p.dirname(filePath),
+              track: adopted,
+              lastDownloaded: file.lastModifiedSync(),
+            );
+            await _removeStaleLocalEntry(playlistId, mediaId);
+            downloadedFileNames.add(p.basename(filePath));
+            continue;
+          }
+
+          scannedMediaIds.add(mediaId);
           final track = _metaToTrack(meta, mediaId, artPath);
           tracks.add(track);
 
@@ -215,6 +240,31 @@ class LocalMusicService {
           // of making it invisible (or leaving a ghost entry).
           log('Metadata fallback for $filePath: $e',
               name: 'LocalMusicService');
+          if (isAppDownloadFileName(filePath)) {
+            // Even unparseable, an app-download file belongs in Offline,
+            // not Local; title falls back to the file name.
+            final adopted = Track(
+              id: adoptedDownloadMediaId(filePath),
+              title: p.basenameWithoutExtension(filePath),
+              artists: const [],
+              durationMs: asset.duration > 0
+                  ? BigInt.from(asset.duration * 1000)
+                  : null,
+              thumbnail:
+                  const Artwork(url: '', layout: ImageLayout.square),
+              isExplicit: false,
+            );
+            await _downloadDao.putDownload(
+              fileName: p.basename(filePath),
+              filePath: p.dirname(filePath),
+              track: adopted,
+              lastDownloaded: file.lastModifiedSync(),
+            );
+            await _removeStaleLocalEntry(playlistId, mediaId);
+            downloadedFileNames.add(p.basename(filePath));
+            continue;
+          }
+          scannedMediaIds.add(mediaId);
           final fallback = Track(
             id: mediaId,
             title: p.basenameWithoutExtension(filePath),
@@ -273,11 +323,44 @@ class LocalMusicService {
     final playlistId =
         await _playlistDao.ensurePlaylist(SettingKeys.localMusicPlaylist);
 
+    // Recorded downloads (and unrecorded app-download files, adopted
+    // below) belong in Offline, not duplicated under Local — the default
+    // desktop folders include Downloads, where downloads land.
+    final downloadedPaths = <String>{};
+    final downloadedFileNames = <String>{};
+    for (final record in await _downloadDao.getValidDownloads()) {
+      if (isLocalMediaId(record.mediaId)) continue;
+      downloadedFileNames.add(record.fileName);
+      if (!DownloadStorage.isDocument(record.filePath)) {
+        downloadedPaths.add(p.join(record.filePath, record.fileName));
+      }
+    }
+
     final tracks = <Track>[];
     final scannedMediaIds = <String>{};
 
     for (final meta in metas) {
       final mediaId = buildLocalMediaId(meta.filePath);
+      if (isRecordedDownloadFile(
+        meta.filePath,
+        downloadedPaths: downloadedPaths,
+        downloadedFileNames: downloadedFileNames,
+      )) {
+        continue;
+      }
+      if (isAppDownloadFileName(meta.filePath)) {
+        final adopted = _metaToTrack(
+            meta, adoptedDownloadMediaId(meta.filePath), meta.coverArtPath);
+        await _downloadDao.putDownload(
+          fileName: p.basename(meta.filePath),
+          filePath: p.dirname(meta.filePath),
+          track: adopted,
+          lastDownloaded: _fileLastModified(meta.filePath),
+        );
+        await _removeStaleLocalEntry(playlistId, mediaId);
+        downloadedFileNames.add(p.basename(meta.filePath));
+        continue;
+      }
       scannedMediaIds.add(mediaId);
       final track = _metaToTrack(meta, mediaId, meta.coverArtPath);
       tracks.add(track);
@@ -607,6 +690,13 @@ class LocalMusicService {
       );
       return null;
     }
+  }
+
+  /// Drop a stale Local entry for a file just adopted into Offline, so it
+  /// never shows in both places (pruning alone only runs with full access).
+  Future<void> _removeStaleLocalEntry(int playlistId, String mediaId) async {
+    await _playlistDao.removeTrackFromPlaylist(playlistId, mediaId);
+    await _downloadDao.removeDownloadRecord(mediaId);
   }
 
   Future<void> _pruneDeletedTracks(

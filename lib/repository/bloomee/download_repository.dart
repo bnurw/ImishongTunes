@@ -21,6 +21,11 @@ class DownloadRepository {
         lastDownloaded: lastDownloaded,
       );
 
+  Future<void> removeAdoptedDuplicates(String fileName,
+          {required String keepMediaId}) =>
+      _downloadDao.removeAdoptedDuplicates(fileName,
+          keepMediaId: keepMediaId);
+
   Future<void> removeDownload(String mediaId) =>
       _downloadDao.removeDownload(mediaId);
 
@@ -31,6 +36,10 @@ class DownloadRepository {
       _downloadDao.updateDownloadRecord(downloadDB);
 
   Future<List<DownloadDB>> getDownloadedSongs() =>
+      _downloadDao.getValidDownloads();
+
+  /// All download records whose files still resolve (incl. local:: rows).
+  Future<List<DownloadDB>> getDownloadRecords() =>
       _downloadDao.getValidDownloads();
 
   Future<List<Track>> getDownloadedTracks() =>

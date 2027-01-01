@@ -469,19 +469,40 @@ fn extension_for_file_type(file_type: FileType) -> &'static str {
 }
 
 async fn fetch_cover_picture(track: &Track) -> Result<Option<Picture>, String> {
-    let artwork_url = track
-        .thumbnail
-        .url_high
-        .clone()
-        .or_else(|| track.thumbnail.url_low.clone())
-        .unwrap_or_else(|| track.thumbnail.url.clone());
-
-    if artwork_url.trim().is_empty() {
+    // Try every artwork URL the plugin gave us, best first. Previously only
+    // the first non-empty URL was attempted, so one dead/unsupported
+    // high-res URL meant no embedded cover at all.
+    let mut urls: Vec<&str> = Vec::new();
+    for url in [
+        track.thumbnail.url_high.as_deref(),
+        track.thumbnail.url_low.as_deref(),
+        Some(track.thumbnail.url.as_str()),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        let url = url.trim();
+        if !url.is_empty() && !urls.contains(&url) {
+            urls.push(url);
+        }
+    }
+    if urls.is_empty() {
         return Ok(None);
     }
 
+    let mut last_error = String::new();
+    for url in urls {
+        match fetch_cover_from_url(url).await {
+            Ok(picture) => return Ok(Some(picture)),
+            Err(error) => last_error = error,
+        }
+    }
+    Err(last_error)
+}
+
+async fn fetch_cover_from_url(url: &str) -> Result<Picture, String> {
     let response = http::client()
-        .get(&artwork_url)
+        .get(url)
         .send()
         .await
         .map_err(|e| format!("Failed to fetch artwork: {e}"))?;
@@ -493,11 +514,34 @@ async fn fetch_cover_picture(track: &Track) -> Result<Option<Picture>, String> {
         .bytes()
         .await
         .map_err(|e| format!("Failed to read artwork bytes: {e}"))?;
-    let mut picture = Picture::from_reader(&mut Cursor::new(bytes.as_ref()))
+    picture_from_bytes(&bytes)
+}
+
+/// Build an embeddable cover picture from downloaded artwork bytes.
+///
+/// `Picture::from_reader` only recognises the formats lofty can tag
+/// (JPEG/PNG/GIF/BMP/TIFF). Plugin thumbnails are frequently WebP, which
+/// made every cover embed fail and left downloaded songs with placeholder
+/// art. Transcode anything decodable to JPEG first.
+fn picture_from_bytes(bytes: &[u8]) -> Result<Picture, String> {
+    if let Ok(mut picture) = Picture::from_reader(&mut Cursor::new(bytes)) {
+        picture.set_pic_type(PictureType::CoverFront);
+        picture.set_description(Some("Cover".to_string()));
+        return Ok(picture);
+    }
+
+    let image = image::load_from_memory(bytes)
         .map_err(|e| format!("Artwork is not in a supported image format: {e}"))?;
+    let mut jpeg = Vec::new();
+    image
+        .thumbnail(1024, 1024)
+        .write_to(&mut Cursor::new(&mut jpeg), image::ImageFormat::Jpeg)
+        .map_err(|e| format!("Could not transcode artwork to JPEG: {e}"))?;
+    let mut picture = Picture::from_reader(&mut Cursor::new(jpeg.as_slice()))
+        .map_err(|e| format!("Transcoded artwork is not embeddable: {e}"))?;
     picture.set_pic_type(PictureType::CoverFront);
     picture.set_description(Some("Cover".to_string()));
-    Ok(Some(picture))
+    Ok(picture)
 }
 
 fn combine_warnings(first: Option<String>, second: Option<String>) -> Option<String> {
@@ -514,6 +558,28 @@ mod tests {
     use crate::api::downloader::types::PersistedDownloadTask;
     use std::io::Read;
     use std::net::TcpListener;
+
+    #[test]
+    fn webp_cover_is_transcoded_to_an_embeddable_picture() {
+        // WebP is the format plugin thumbnails commonly use, which
+        // lofty's Picture::from_reader cannot embed directly.
+        // 4x4 lossless WebP generated with Pillow.
+        let webp: &[u8] = &[
+            0x52, 0x49, 0x46, 0x46, 0x1e, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+            0x56, 0x50, 0x38, 0x4c, 0x11, 0x00, 0x00, 0x00, 0x2f, 0x03, 0xc0, 0x00,
+            0x00, 0x07, 0x50, 0x8f, 0x22, 0xd7, 0xa3, 0xff, 0x81, 0x88, 0xe8, 0x7f,
+            0x00, 0x00,
+        ];
+        assert!(Picture::from_reader(&mut Cursor::new(webp)).is_err());
+        let picture = picture_from_bytes(webp).expect("webp cover must transcode");
+        assert_eq!(picture.pic_type(), PictureType::CoverFront);
+        assert!(!picture.data().is_empty());
+    }
+
+    #[test]
+    fn garbage_cover_bytes_are_an_error_not_a_panic() {
+        assert!(picture_from_bytes(b"not an image").is_err());
+    }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn rejected_signed_urls_are_invalidated_but_server_errors_keep_the_stream() {

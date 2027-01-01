@@ -112,6 +112,36 @@ class DownloadDAO {
     });
   }
 
+  /// Remove adopted (`downloaded::`) records for [fileName] other than
+  /// [keepMediaId]. When a song first adopted from disk is downloaded again
+  /// under its plugin id, both records would point at the same file and
+  /// Offline would list it twice.
+  Future<void> removeAdoptedDuplicates(String fileName,
+      {required String keepMediaId}) async {
+    final isar = await _db;
+    final duplicates = (await isar.downloadDBs
+            .filter()
+            .fileNameEqualTo(fileName)
+            .findAll())
+        .where((r) =>
+            r.mediaId.startsWith('downloaded::') && r.mediaId != keepMediaId)
+        .toList();
+    if (duplicates.isEmpty) return;
+    await isar.writeTxn(() async {
+      for (final record in duplicates) {
+        await isar.downloadDBs.delete(record.id);
+      }
+    });
+    final playlist =
+        await _playlistDAO.getPlaylistByName(downloadsPlaylistName);
+    if (playlist != null) {
+      for (final record in duplicates) {
+        await _playlistDAO.removeTrackFromPlaylist(
+            playlist.id, record.mediaId);
+      }
+    }
+  }
+
   /// Remove a [DownloadDB] record without deleting the underlying file.
   Future<void> removeDownloadRecord(String mediaId) async {
     final isar = await _db;
